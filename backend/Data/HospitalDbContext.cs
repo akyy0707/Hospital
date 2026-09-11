@@ -1,0 +1,749 @@
+using Microsoft.EntityFrameworkCore;
+using backend.Models;
+
+namespace backend.Data;
+
+public class HospitalDbContext : DbContext
+{
+    public HospitalDbContext(DbContextOptions<HospitalDbContext> options)
+        : base(options)
+    {
+    }
+
+    // =========================
+    // DbSets
+    // =========================
+
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Role> Roles => Set<Role>();
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+
+    public DbSet<Patient> Patients => Set<Patient>();
+    public DbSet<Doctor> Doctors => Set<Doctor>();
+    public DbSet<Department> Departments => Set<Department>();
+    public DbSet<Service> Services => Set<Service>();
+
+    public DbSet<DoctorSchedule> DoctorSchedules => Set<DoctorSchedule>();
+    public DbSet<AppointmentSlot> AppointmentSlots => Set<AppointmentSlot>();
+    public DbSet<Appointment> Appointments => Set<Appointment>();
+
+    public DbSet<MedicalRecord> MedicalRecords => Set<MedicalRecord>();
+    public DbSet<Diagnosis> Diagnoses => Set<Diagnosis>();
+
+    public DbSet<Medicine> Medicines => Set<Medicine>();
+    public DbSet<Prescription> Prescriptions => Set<Prescription>();
+    public DbSet<PrescriptionItem> PrescriptionItems => Set<PrescriptionItem>();
+
+    public DbSet<LabResult> LabResults => Set<LabResult>();
+    public DbSet<ImagingResult> ImagingResults => Set<ImagingResult>();
+
+    public DbSet<News> News => Set<News>();
+    public DbSet<HealthArticle> HealthArticles => Set<HealthArticle>();
+    public DbSet<Notification> Notifications => Set<Notification>();
+
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+
+        // =========================================================
+        // 1. USER
+        // =========================================================
+
+        modelBuilder.Entity<User>(entity =>
+        {
+            entity.HasKey(x => x.UserId);
+
+            entity.Property(x => x.Username)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Email)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.PasswordHash)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.FullName)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(x => x.Phone)
+                .HasMaxLength(15);
+
+            entity.Property(x => x.AvatarUrl)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.Gender)
+                .HasMaxLength(10);
+
+            entity.Property(x => x.Address)
+                .HasMaxLength(255);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasIndex(x => x.Username)
+                .IsUnique();
+
+            entity.HasIndex(x => x.Email)
+                .IsUnique();
+        });
+
+
+        // =========================================================
+        // 2. ROLE
+        // =========================================================
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            entity.HasKey(x => x.RoleId);
+
+            entity.Property(x => x.RoleName)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.Description)
+                .HasMaxLength(255);
+
+            entity.HasIndex(x => x.RoleName)
+                .IsUnique();
+        });
+
+
+        // =========================================================
+        // 3. USER ROLE
+        // =========================================================
+
+        modelBuilder.Entity<UserRole>(entity =>
+        {
+            entity.HasKey(x => new
+            {
+                x.UserId,
+                x.RoleId
+            });
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.UserRoles)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Role)
+                .WithMany(x => x.UserRoles)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 4. PATIENT
+        // =========================================================
+
+        modelBuilder.Entity<Patient>(entity =>
+        {
+            entity.HasKey(x => x.PatientId);
+
+            entity.Property(x => x.PatientCode)
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(x => x.CCCD)
+                .HasMaxLength(20);
+
+            entity.Property(x => x.EmergencyContact)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.EmergencyPhone)
+                .HasMaxLength(15);
+
+            entity.Property(x => x.InsuranceNumber)
+                .HasMaxLength(30);
+
+            entity.Property(x => x.BloodType)
+                .HasMaxLength(5);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasIndex(x => x.PatientCode)
+                .IsUnique();
+
+            // CCCD có thể NULL và vẫn cho phép nhiều bệnh nhân NULL
+            entity.HasIndex(x => x.CCCD)
+                .IsUnique()
+                .HasFilter("[CCCD] IS NOT NULL");
+
+            entity.HasOne(x => x.User)
+                .WithOne(x => x.Patient)
+                .HasForeignKey<Patient>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 5. DEPARTMENT
+        // =========================================================
+
+        modelBuilder.Entity<Department>(entity =>
+        {
+            entity.HasKey(x => x.DepartmentId);
+
+            entity.Property(x => x.DepartmentName)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.Property(x => x.ImageUrl)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+        });
+
+
+        // =========================================================
+        // 6. DOCTOR
+        // =========================================================
+
+        modelBuilder.Entity<Doctor>(entity =>
+        {
+            entity.HasKey(x => x.DoctorId);
+
+            entity.Property(x => x.DoctorCode)
+                .HasMaxLength(20)
+                .IsRequired();
+
+            entity.Property(x => x.Degree)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Position)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Specialization)
+                .HasMaxLength(255);
+
+            entity.Property(x => x.ConsultationFee)
+                .HasColumnType("decimal(18,2)");
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasIndex(x => x.DoctorCode)
+                .IsUnique();
+
+            entity.HasOne(x => x.User)
+                .WithOne(x => x.Doctor)
+                .HasForeignKey<Doctor>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Department)
+                .WithMany(x => x.Doctors)
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 7. SERVICE
+        // =========================================================
+
+        modelBuilder.Entity<Service>(entity =>
+        {
+            entity.HasKey(x => x.ServiceId);
+
+            entity.Property(x => x.ServiceName)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Price)
+                .HasColumnType("decimal(18,2)");
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasOne(x => x.Department)
+                .WithMany(x => x.Services)
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 8. DOCTOR SCHEDULE
+        // =========================================================
+
+        modelBuilder.Entity<DoctorSchedule>(entity =>
+        {
+            entity.HasKey(x => x.ScheduleId);
+
+            entity.Property(x => x.Session)
+                .HasMaxLength(20);
+
+            entity.Property(x => x.MaxPatients)
+                .HasDefaultValue(20);
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.Property(x => x.StartTime)
+                .HasColumnType("time");
+
+            entity.Property(x => x.EndTime)
+                .HasColumnType("time");
+
+            entity.HasOne(x => x.Doctor)
+                .WithMany(x => x.DoctorSchedules)
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 9. APPOINTMENT SLOT
+        // =========================================================
+
+        modelBuilder.Entity<AppointmentSlot>(entity =>
+        {
+            // QUAN TRỌNG:
+            // Fix lỗi:
+            // "The entity type 'AppointmentSlot' requires a primary key"
+
+            entity.HasKey(x => x.SlotId);
+
+            entity.Property(x => x.SlotDate)
+                .HasColumnType("date");
+
+            entity.Property(x => x.StartTime)
+                .HasColumnType("time");
+
+            entity.Property(x => x.EndTime)
+                .HasColumnType("time");
+
+            entity.Property(x => x.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Available");
+
+            entity.Property(x => x.MaxPatients)
+                .HasDefaultValue(1);
+
+            entity.Property(x => x.BookedCount)
+                .HasDefaultValue(0);
+
+            entity.HasOne(x => x.Schedule)
+                .WithMany(x => x.AppointmentSlots)
+                .HasForeignKey(x => x.ScheduleId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 10. APPOINTMENT
+        // =========================================================
+
+        modelBuilder.Entity<Appointment>(entity =>
+        {
+            entity.HasKey(x => x.AppointmentId);
+
+            entity.Property(x => x.AppointmentCode)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.AppointmentDate)
+                .HasColumnType("date");
+
+            entity.Property(x => x.Status)
+                .HasMaxLength(30)
+                .HasDefaultValue("Pending");
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasIndex(x => x.AppointmentCode)
+                .IsUnique();
+
+            // Patient
+            entity.HasOne(x => x.Patient)
+                .WithMany(x => x.Appointments)
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Doctor
+            entity.HasOne(x => x.Doctor)
+                .WithMany(x => x.Appointments)
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Department
+            entity.HasOne(x => x.Department)
+                .WithMany(x => x.Appointments)
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Service
+            entity.HasOne(x => x.Service)
+                .WithMany(x => x.Appointments)
+                .HasForeignKey(x => x.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Slot
+            entity.HasOne(x => x.Slot)
+                .WithMany(x => x.Appointments)
+                .HasForeignKey(x => x.SlotId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 11. MEDICAL RECORD
+        // =========================================================
+
+        modelBuilder.Entity<MedicalRecord>(entity =>
+        {
+            entity.HasKey(x => x.MedicalRecordId);
+
+            entity.Property(x => x.VisitDate)
+                .HasDefaultValueSql("GETDATE()");
+
+            // 1 Appointment = 1 MedicalRecord
+            entity.HasIndex(x => x.AppointmentId)
+                .IsUnique();
+
+            entity.HasOne(x => x.Patient)
+                .WithMany(x => x.MedicalRecords)
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Doctor)
+                .WithMany(x => x.MedicalRecords)
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Appointment)
+                .WithOne(x => x.MedicalRecord)
+                .HasForeignKey<MedicalRecord>(x => x.AppointmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 12. DIAGNOSIS
+        // =========================================================
+
+        modelBuilder.Entity<Diagnosis>(entity =>
+        {
+            entity.HasKey(x => x.DiagnosisId);
+
+            entity.Property(x => x.DiagnosisCode)
+                .HasMaxLength(20);
+
+            entity.Property(x => x.DiagnosisName)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.Property(x => x.IsPrimary)
+                .HasDefaultValue(false);
+
+            entity.HasOne(x => x.MedicalRecord)
+                .WithMany(x => x.Diagnoses)
+                .HasForeignKey(x => x.MedicalRecordId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 13. MEDICINE
+        // =========================================================
+
+        modelBuilder.Entity<Medicine>(entity =>
+        {
+            entity.HasKey(x => x.MedicineId);
+
+            entity.Property(x => x.MedicineCode)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.MedicineName)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Unit)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.Price)
+                .HasColumnType("decimal(18,2)");
+
+            entity.Property(x => x.IsActive)
+                .HasDefaultValue(true);
+
+            entity.HasIndex(x => x.MedicineCode)
+                .IsUnique();
+        });
+
+
+        // =========================================================
+        // 14. PRESCRIPTION
+        // =========================================================
+
+        modelBuilder.Entity<Prescription>(entity =>
+        {
+            entity.HasKey(x => x.PrescriptionId);
+
+            entity.Property(x => x.PrescriptionCode)
+                .HasMaxLength(30)
+                .IsRequired();
+
+            entity.Property(x => x.PrescriptionDate)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasIndex(x => x.PrescriptionCode)
+                .IsUnique();
+
+            entity.HasOne(x => x.MedicalRecord)
+                .WithMany(x => x.Prescriptions)
+                .HasForeignKey(x => x.MedicalRecordId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Doctor)
+                .WithMany(x => x.Prescriptions)
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Patient)
+                .WithMany(x => x.Prescriptions)
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 15. PRESCRIPTION ITEM
+        // =========================================================
+
+        modelBuilder.Entity<PrescriptionItem>(entity =>
+        {
+            entity.HasKey(x => x.PrescriptionItemId);
+
+            entity.Property(x => x.Dosage)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Frequency)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Duration)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.Instruction)
+                .HasMaxLength(500);
+
+            entity.HasOne(x => x.Prescription)
+                .WithMany(x => x.PrescriptionItems)
+                .HasForeignKey(x => x.PrescriptionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Medicine)
+                .WithMany(x => x.PrescriptionItems)
+                .HasForeignKey(x => x.MedicineId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 16. LAB RESULT
+        // =========================================================
+
+        modelBuilder.Entity<LabResult>(entity =>
+        {
+            entity.HasKey(x => x.LabResultId);
+
+            entity.Property(x => x.TestName)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Result)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.Unit)
+                .HasMaxLength(50);
+
+            entity.Property(x => x.ReferenceRange)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.FileUrl)
+                .HasMaxLength(500);
+
+            entity.HasOne(x => x.MedicalRecord)
+                .WithMany(x => x.LabResults)
+                .HasForeignKey(x => x.MedicalRecordId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Patient)
+                .WithMany(x => x.LabResults)
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 17. IMAGING RESULT
+        // =========================================================
+
+        modelBuilder.Entity<ImagingResult>(entity =>
+        {
+            entity.HasKey(x => x.ImagingResultId);
+
+            entity.Property(x => x.ImagingType)
+                .HasMaxLength(50)
+                .IsRequired();
+
+            entity.Property(x => x.FileUrl)
+                .HasMaxLength(500);
+
+            entity.HasOne(x => x.MedicalRecord)
+                .WithMany(x => x.ImagingResults)
+                .HasForeignKey(x => x.MedicalRecordId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Patient)
+                .WithMany(x => x.ImagingResults)
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 18. NEWS
+        // =========================================================
+
+        modelBuilder.Entity<News>(entity =>
+        {
+            entity.HasKey(x => x.NewsId);
+
+            entity.Property(x => x.Title)
+                .HasMaxLength(300)
+                .IsRequired();
+
+            entity.Property(x => x.Slug)
+                .HasMaxLength(350)
+                .IsRequired();
+
+            entity.Property(x => x.Summary)
+                .HasMaxLength(1000);
+
+            entity.Property(x => x.ThumbnailUrl)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasIndex(x => x.Slug)
+                .IsUnique();
+
+            entity.HasOne(x => x.Author)
+                .WithMany(x => x.News)
+                .HasForeignKey(x => x.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 19. HEALTH ARTICLE
+        // =========================================================
+
+        modelBuilder.Entity<HealthArticle>(entity =>
+        {
+            entity.HasKey(x => x.ArticleId);
+
+            entity.Property(x => x.Title)
+                .HasMaxLength(300)
+                .IsRequired();
+
+            entity.Property(x => x.Slug)
+                .HasMaxLength(350)
+                .IsRequired();
+
+            entity.Property(x => x.Summary)
+                .HasMaxLength(1000);
+
+            entity.Property(x => x.ThumbnailUrl)
+                .HasMaxLength(500);
+
+            entity.Property(x => x.Category)
+                .HasMaxLength(100);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasIndex(x => x.Slug)
+                .IsUnique();
+
+            entity.HasOne(x => x.Author)
+                .WithMany(x => x.HealthArticles)
+                .HasForeignKey(x => x.AuthorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // 20. NOTIFICATION
+        // =========================================================
+
+        modelBuilder.Entity<Notification>(entity =>
+        {
+            entity.HasKey(x => x.NotificationId);
+
+            entity.Property(x => x.Title)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Message)
+                .HasMaxLength(1000)
+                .IsRequired();
+
+            entity.Property(x => x.Type)
+                .HasMaxLength(50);
+
+            entity.Property(x => x.IsRead)
+                .HasDefaultValue(false);
+
+            entity.Property(x => x.CreatedAt)
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.Notifications)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+
+        // =========================================================
+        // SEED ROLES
+        // =========================================================
+
+        modelBuilder.Entity<Role>().HasData(
+            new Role
+            {
+                RoleId = 1,
+                RoleName = "ADMIN",
+                Description = "Quản trị hệ thống"
+            },
+            new Role
+            {
+                RoleId = 2,
+                RoleName = "DOCTOR",
+                Description = "Bác sĩ"
+            },
+            new Role
+            {
+                RoleId = 3,
+                RoleName = "PATIENT",
+                Description = "Bệnh nhân"
+            }
+        );
+    }
+}

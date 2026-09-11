@@ -1,0 +1,26 @@
+namespace backend.Models;
+
+public class DoctorSchedule
+{
+    public int ScheduleId { get; set; }
+
+    public int DoctorId { get; set; }
+
+    public byte DayOfWeek { get; set; }
+
+    public TimeSpan StartTime { get; set; }
+
+    public TimeSpan EndTime { get; set; }
+
+    public string? Session { get; set; }
+
+    public int MaxPatients { get; set; } = 20;
+
+    public bool IsActive { get; set; } = true;
+
+    // Navigation
+    public Doctor Doctor { get; set; } = null!;
+
+    public ICollection<AppointmentSlot> AppointmentSlots { get; set; }
+        = new List<AppointmentSlot>();
+}

@@ -1,0 +1,384 @@
+# 🏥 Hospital Management System
+
+Hệ thống quản lý bệnh viện được xây dựng theo mô hình **ASP.NET Core Web API + Entity Framework Core + SQL Server**, phục vụ quản lý bệnh nhân, bác sĩ, khoa, lịch khám, đặt lịch hẹn, hồ sơ bệnh án, đơn thuốc, kết quả xét nghiệm và các nội dung thông tin bệnh viện.
+
+## 📌 Công nghệ sử dụng
+
+### Backend
+
+* ASP.NET Core Web API
+* .NET 10
+* Entity Framework Core 10
+* SQL Server
+* Swagger / OpenAPI
+* C# 14
+
+### Database
+
+* Microsoft SQL Server
+* Entity Framework Core Code First
+* EF Core Migration
+
+### Kiến trúc
+
+Project sử dụng kiến trúc:
+
+```text
+Model
+   ↓
+Service
+   ↓
+Controller
+   ↓
+API
+```
+
+Trong đó:
+
+* **Model**: Đại diện cho các bảng dữ liệu.
+* **Service**: Xử lý nghiệp vụ.
+* **Controller**: Tiếp nhận HTTP Request và trả HTTP Response.
+* **DbContext**: Quản lý kết nối và thao tác với SQL Server.
+
+---
+
+# 📁 Cấu trúc Project
+
+```text
+Hospital/
+│
+├── backend/
+│   │
+│   ├── Controllers/
+│   │
+│   ├── Data/
+│   │   └── HospitalDbContext.cs
+│   │
+│   ├── Models/
+│   │   ├── User.cs
+│   │   ├── Role.cs
+│   │   ├── UserRole.cs
+│   │   ├── Patient.cs
+│   │   ├── Doctor.cs
+│   │   ├── Department.cs
+│   │   ├── Service.cs
+│   │   ├── DoctorSchedule.cs
+│   │   ├── AppointmentSlot.cs
+│   │   ├── Appointment.cs
+│   │   ├── MedicalRecord.cs
+│   │   ├── Diagnosis.cs
+│   │   ├── Medicine.cs
+│   │   ├── Prescription.cs
+│   │   ├── PrescriptionItem.cs
+│   │   ├── LabResult.cs
+│   │   ├── ImagingResult.cs
+│   │   ├── News.cs
+│   │   ├── HealthArticle.cs
+│   │   └── Notification.cs
+│   │
+│   ├── Services/
+│   │
+│   ├── Migrations/
+│   │
+│   ├── Properties/
+│   │
+│   ├── appsettings.json
+│   ├── Program.cs
+│   └── backend.csproj
+│
+└── README.md
+```
+
+---
+
+# 🚀 1. Clone Project
+
+Mở **PowerShell** hoặc Terminal.
+
+Clone repository:
+
+```powershell
+git clone https://github.com/tuanPeo27/Hospital.git
+```
+
+Di chuyển vào project:
+
+```powershell
+cd Hospital
+```
+
+Nếu repository đã có thư mục `backend`:
+
+```powershell
+cd backend
+```
+
+Kiểm tra project:
+
+```powershell
+dir
+```
+
+Bạn phải thấy file:
+
+```text
+backend.csproj
+Program.cs
+appsettings.json
+Models/
+Data/
+```
+
+---
+
+# 🔧 2. Kiểm tra .NET SDK
+
+Project sử dụng **.NET 10**.
+
+Kiểm tra:
+
+```powershell
+dotnet --version
+```
+
+Ví dụ:
+
+```text
+10.0.12
+```
+
+Kiểm tra các SDK đã cài:
+
+```powershell
+dotnet --list-sdks
+```
+
+Nếu máy chưa có .NET 10 SDK, cài **.NET 10 SDK** trước khi tiếp tục.
+
+---
+
+# 📦 3. Restore Dependencies
+
+Sau khi clone project, chạy:
+
+```powershell
+dotnet restore
+```
+
+Sau đó build:
+
+```powershell
+dotnet build
+```
+
+Nếu hiển thị:
+
+```text
+Build succeeded.
+```
+
+thì backend đã build thành công.
+
+---
+
+# 📚 4. Cài các package cần thiết
+
+Project sử dụng Entity Framework Core và SQL Server.
+
+Cài EF Core:
+
+```powershell
+dotnet add package Microsoft.EntityFrameworkCore --version 10.0.12
+```
+
+Cài SQL Server provider:
+
+```powershell
+dotnet add package Microsoft.EntityFrameworkCore.SqlServer --version 10.0.12
+```
+
+Cài EF Core Design:
+
+```powershell
+dotnet add package Microsoft.EntityFrameworkCore.Design --version 10.0.12
+```
+
+Cài Swagger:
+
+```powershell
+dotnet add package Swashbuckle.AspNetCore --version 10.0.1
+```
+
+Sau đó:
+
+```powershell
+dotnet restore
+```
+
+và:
+
+```powershell
+dotnet build
+```
+
+---
+
+# 🛠️ 5. Cài Entity Framework CLI
+
+Kiểm tra:
+
+```powershell
+dotnet ef --version
+```
+
+Nếu chưa có:
+
+```powershell
+dotnet tool install --global dotnet-ef --version 10.0.12
+```
+
+Nếu đã cài nhưng phiên bản cũ:
+
+```powershell
+dotnet tool update --global dotnet-ef --version 10.0.12
+```
+
+Kiểm tra lại:
+
+```powershell
+dotnet ef --version
+```
+
+Kết quả nên tương ứng với EF Core runtime của project.
+
+---
+
+# 🗄️ 6. Cài và kiểm tra SQL Server
+
+Project sử dụng:
+
+```text
+Microsoft SQL Server
+```
+
+Bạn có thể sử dụng:
+
+* SQL Server Developer
+* SQL Server Express
+* SQL Server LocalDB
+
+Có thể sử dụng SQL Server Management Studio (SSMS) để quản lý database.
+
+Kiểm tra SQL Server đang chạy trước khi migration.
+
+---
+
+# ⚙️ 7. Cấu hình Database
+
+Mở:
+
+```text
+backend/appsettings.json
+```
+
+Cấu hình:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True;"
+  },
+
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+
+  "AllowedHosts": "*"
+}
+```
+
+## Nếu SQL Server sử dụng SQLEXPRESS
+
+Thay bằng:
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=localhost\\SQLEXPRESS;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True;"
+  }
+}
+```
+
+## Nếu sử dụng LocalDB
+
+```json
+{
+  "ConnectionStrings": {
+    "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=HospitalDB;Trusted_Connection=True;TrustServerCertificate=True;"
+  }
+}
+```
+
+> Không commit username/password database thật lên GitHub.
+
+---
+
+# 🔌 8. Cấu hình HospitalDbContext
+
+File:
+
+```text
+Data/HospitalDbContext.cs
+```
+
+DbContext quản lý toàn bộ 20 bảng của hệ thống.
+
+```text
+Users
+Roles
+UserRoles
+Patients
+Doctors
+Departments
+Services
+DoctorSchedules
+AppointmentSlots
+Appointments
+MedicalRecords
+Diagnoses
+Medicines
+Prescriptions
+PrescriptionItems
+LabResults
+ImagingResults
+News
+HealthArticles
+Notifications
+```
+
+Đăng ký DbContext trong:
+
+```text
+Program.cs
+```
+
+Ví dụ:
+
+```csharp
+using backend.Data;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddDbContext<HospitalDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    ));
+
+builder.Services.AddControllers();
+
+builder.Services.AddEndpointsApi
+```

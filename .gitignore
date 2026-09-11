@@ -1,0 +1,115 @@
+# Visual Studio / VS Code
+
+.vs/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Build output
+
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+
+# .NET
+
+*.dll
+*.exe
+*.pdb
+*.cache
+*.nupkg
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# NuGet
+
+packages/
+.nuget/
+
+# ASP.NET
+
+wwwroot/lib/
+
+# Logs
+
+*.log
+logs/
+
+# Test results
+
+TestResults/
+*.trx
+
+# Code coverage
+
+coverage/
+coverage.opencover.xml
+coverage.cobertura.xml
+
+# User secrets
+
+secrets.json
+
+# Environment variables
+
+.env
+.env.*
+!.env.example
+
+# Database files
+
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# OS files
+
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+
+*.tmp
+*.temp
+*.bak
+*.swp
+
+# SQL Server local database
+
+*.mdf
+*.ldf
+
+# Publish
+
+publish/
+*.Publish.xml
+*.pubxml.user
+
+# Docker
+
+docker-compose.override.yml
+docker-compose.local.yml
+
+# Certificates
+
+*.pfx
+*.cer
+
+# Azure / deployment
+
+appsettings.Development.json
+appsettings.Local.json
+
+# Keep example configuration
+
+!appsettings.json
+!appsettings.example.json
