@@ -4,40 +4,51 @@ import LabResults from "./pages/LabResults";
 import ImagingResults from "./pages/ImagingResults";
 import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
-
+import Welcome from "./pages/Welcome";
+import Dashboard from "./pages/Dashboard";
 function App() {
-    return (
-        <BrowserRouter>
-            <Routes>
+  return (
+    <BrowserRouter>
+      <Routes>
 
-                <Route
-                    path="/lab-results"
-                    element={<LabResults />}
-                />
+        <Route
+          path="/dashboard"
+          element={<Dashboard />}
+        />
 
-                <Route
-                    path="/imaging-results"
-                    element={<ImagingResults />}
-                />
+        <Route
+          path="/welcome"
+          element={<Welcome />}
+        />
 
-                <Route
-                    path="/news"
-                    element={<News />}
-                />
+        <Route
+          path="/lab-results"
+          element={<LabResults />}
+        />
 
-                <Route
-                    path="/health-articles"
-                    element={<HealthArticles />}
-                />
+        <Route
+          path="/imaging-results"
+          element={<ImagingResults />}
+        />
 
-                <Route
-                    path="*"
-                    element={<LabResults />}
-                />
+        <Route
+          path="/news"
+          element={<News />}
+        />
 
-            </Routes>
-        </BrowserRouter>
-    );
+        <Route
+          path="/health-articles"
+          element={<HealthArticles />}
+        />
+
+        <Route
+          path="*"
+          element={<LabResults />}
+        />
+
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
 export default App;
