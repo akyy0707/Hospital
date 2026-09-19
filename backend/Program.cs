@@ -1,16 +1,129 @@
+using System.Text;
 using backend.Data;
 using backend.Services;
+using backend.Hubs;
+
+using backend.Services.AuthService;
+using backend.Services.UserService;
+using backend.Services.Notification;
+
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Database
+
+// =====================================================
+// DATABASE
+// =====================================================
+
 builder.Services.AddDbContext<HospitalDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+        builder.Configuration.GetConnectionString(
+            "DefaultConnection"
+        )
+    )
+);
 
-// Controllers
+
+// =====================================================
+// SERVICES
+// =====================================================
+
+builder.Services.AddScoped<IAuthService, AuthService>();
+
+builder.Services.AddScoped<IUserService, UserService>();
+
+builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// =====================================================
+// JWT
+// =====================================================
+
+var jwtKey = builder.Configuration["Jwt:Key"];
+
+if (string.IsNullOrWhiteSpace(jwtKey))
+{
+    throw new Exception(
+        "JWT Key chưa được cấu hình."
+    );
+}
+
+if (jwtKey.Length < 16)
+{
+    throw new Exception(
+        "JWT Key phải có ít nhất 16 ký tự."
+    );
+}
+
+builder.Services
+    .AddAuthentication(
+        JwtBearerDefaults.AuthenticationScheme
+    )
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters =
+            new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+
+                ValidateAudience = true,
+
+                ValidateLifetime = true,
+
+                ValidateIssuerSigningKey = true,
+
+                ValidIssuer =
+                    builder.Configuration["Jwt:Issuer"],
+
+                ValidAudience =
+                    builder.Configuration["Jwt:Audience"],
+
+                IssuerSigningKey =
+                    new SymmetricSecurityKey(
+                        Encoding.UTF8.GetBytes(jwtKey)
+                    ),
+
+                ClockSkew = TimeSpan.Zero
+            };
+        
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken =
+                    context.Request.Query["access_token"];
+
+                var path =
+                    context.HttpContext.Request.Path;
+
+                if (!string.IsNullOrEmpty(accessToken)
+                    &&
+                    path.StartsWithSegments(
+                        "/hubs/notification"))
+                {
+                    context.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+
+// =====================================================
+// AUTHORIZATION
+// =====================================================
+
+builder.Services.AddAuthorization();
+
+
+// =====================================================
+// CONTROLLERS
+// =====================================================
+
 builder.Services.AddControllers();
 
 // Services - Người 5
@@ -31,22 +144,69 @@ builder.Services.AddCors(options =>
 });
 
 // Swagger
+// =====================================================
+// SWAGGER
+// =====================================================
+
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition(
+        "Bearer",
+        new OpenApiSecurityScheme
+        {
+            Name = "Authorization",
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            In = ParameterLocation.Header,
+            Description = "Nhập JWT token."
+        }
+    );
+
+    options.AddSecurityRequirement(document =>
+        new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference(
+                "Bearer",
+                document
+            )] = []
+        }
+    );
+});
+
+// =====================================================
+// SIGNALR
+// =====================================================
+
+builder.Services.AddSignalR();
 
 var app = builder.Build();
 
-// Swagger
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
+
     app.UseSwaggerUI();
 }
 
+// =====================================================
+// HTTP PIPELINE
+// =====================================================
+
 app.UseHttpsRedirection();
 app.UseCors("Frontend");
+
+app.UseAuthentication();
+
 app.UseAuthorization();
 
+
 app.MapControllers();
+
+app.MapHub<NotificationHub>(
+    "/hubs/notification"
+);
 
 app.Run();

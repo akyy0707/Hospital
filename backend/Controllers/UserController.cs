@@ -1,0 +1,269 @@
+using System.Security.Claims;
+using backend.DTOs.User;
+using backend.Services.UserService;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class UserController : ControllerBase
+{
+    private readonly IUserService _userService;
+
+    public UserController(IUserService userService)
+    {
+        _userService = userService;
+    }
+
+
+    // =====================================================
+    // GET CURRENT USER
+    // =====================================================
+
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMe()
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized(new
+            {
+                message = "Token không hợp lệ."
+            });
+
+        var user =
+            await _userService.GetCurrentUserAsync(
+                userId.Value
+            );
+
+        if (user == null)
+            return NotFound(new
+            {
+                message = "Không tìm thấy tài khoản."
+            });
+
+        return Ok(user);
+    }
+
+
+    // =====================================================
+    // UPDATE CURRENT USER
+    // =====================================================
+
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateMe(
+        UpdateUserRequest request)
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        var user =
+            await _userService.UpdateCurrentUserAsync(
+                userId.Value,
+                request
+            );
+
+        if (user == null)
+            return NotFound(new
+            {
+                message = "Không tìm thấy tài khoản."
+            });
+
+        return Ok(new
+        {
+            message = "Cập nhật thông tin thành công.",
+            data = user
+        });
+    }
+
+
+    // =====================================================
+    // CHANGE PASSWORD
+    // =====================================================
+
+    [HttpPut("me/change-password")]
+    public async Task<IActionResult> ChangePassword(
+        ChangePasswordRequest request)
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        var result =
+            await _userService.ChangePasswordAsync(
+                userId.Value,
+                request
+            );
+
+        if (!result)
+        {
+            return BadRequest(new
+            {
+                message =
+                    "Mật khẩu hiện tại không đúng hoặc mật khẩu mới không khớp."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Đổi mật khẩu thành công."
+        });
+    }
+
+
+    // =====================================================
+    // ADMIN - GET ALL USERS
+    // =====================================================
+
+    [HttpGet]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> GetAllUsers()
+    {
+        var users =
+            await _userService.GetAllUsersAsync();
+
+        return Ok(users);
+    }
+
+
+    // =====================================================
+    // ADMIN - GET USER BY ID
+    // =====================================================
+
+    [HttpGet("{userId:int}")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> GetUserById(
+        int userId)
+    {
+        var user =
+            await _userService.GetUserByIdAsync(
+                userId
+            );
+
+        if (user == null)
+        {
+            return NotFound(new
+            {
+                message = "Không tìm thấy tài khoản."
+            });
+        }
+
+        return Ok(user);
+    }
+
+
+    // =====================================================
+    // ADMIN - LOCK / UNLOCK
+    // =====================================================
+
+    [HttpPut("{userId:int}/status")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> SetAccountStatus(
+        int userId,
+        AccountStatusRequest request)
+    {
+        var result =
+            await _userService.SetAccountStatusAsync(
+                userId,
+                request.IsActive
+            );
+
+        if (!result)
+        {
+            return NotFound(new
+            {
+                message = "Không tìm thấy tài khoản."
+            });
+        }
+
+        return Ok(new
+        {
+            message = request.IsActive
+                ? "Mở khóa tài khoản thành công."
+                : "Khóa tài khoản thành công."
+        });
+    }
+
+
+    // =====================================================
+    // ADMIN - CHANGE ROLE
+    // =====================================================
+
+    [HttpPut("{userId:int}/role")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> ChangeRole(
+        int userId,
+        ChangeRoleRequest request)
+    {
+        var result =
+            await _userService.ChangeRoleAsync(
+                userId,
+                request.Role
+            );
+
+        if (!result)
+        {
+            return BadRequest(new
+            {
+                message =
+                    "User hoặc role không hợp lệ."
+            });
+        }
+
+        return Ok(new
+        {
+            message = "Thay đổi quyền thành công."
+        });
+    }
+
+
+    // =====================================================
+    // TEST AUTHENTICATION
+    // =====================================================
+
+    [HttpGet("check-auth")]
+    public IActionResult CheckAuthentication()
+    {
+        var userId = GetCurrentUserId();
+
+        var username =
+            User.FindFirst(ClaimTypes.Name)?.Value;
+
+        var roles =
+            User.FindAll(ClaimTypes.Role)
+                .Select(x => x.Value)
+                .ToList();
+
+        return Ok(new
+        {
+            authenticated = User.Identity?.IsAuthenticated,
+            userId = userId,
+            username = username,
+            roles = roles
+        });
+    }
+
+
+    // =====================================================
+    // GET CURRENT USER ID
+    // =====================================================
+
+    private int? GetCurrentUserId()
+    {
+        var userIdString =
+            User.FindFirst(
+                ClaimTypes.NameIdentifier
+            )?.Value;
+
+        if (int.TryParse(userIdString, out var userId))
+            return userId;
+
+        return null;
+    }
+}

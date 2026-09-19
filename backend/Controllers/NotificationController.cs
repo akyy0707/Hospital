@@ -1,0 +1,208 @@
+using System.Security.Claims;
+using backend.DTOs.Notification;
+using backend.Services.Notification;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Authorize]
+public class NotificationController : ControllerBase
+{
+    private readonly INotificationService _notificationService;
+
+    public NotificationController(
+        INotificationService notificationService)
+    {
+        _notificationService = notificationService;
+    }
+
+
+    // =====================================================
+    // GET MY NOTIFICATIONS
+    // =====================================================
+
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyNotifications()
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        var notifications =
+            await _notificationService
+                .GetMyNotificationsAsync(userId.Value);
+
+        return Ok(notifications);
+    }
+
+
+    // =====================================================
+    // CREATE NOTIFICATION
+    // ADMIN ONLY
+    // =====================================================
+
+    [HttpPost]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Create(
+        CreateNotificationRequest request)
+    {
+        try
+        {
+            var notification =
+                await _notificationService
+                    .CreateAsync(request);
+
+            return Ok(new
+            {
+                message =
+                    "Tạo thông báo thành công.",
+
+                data = notification
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+
+
+    // =====================================================
+    // MARK AS READ
+    // =====================================================
+
+    [HttpPut("{notificationId:int}/read")]
+    public async Task<IActionResult> MarkAsRead(
+        int notificationId)
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        var result =
+            await _notificationService
+                .MarkAsReadAsync(
+                    notificationId,
+                    userId.Value
+                );
+
+        if (!result)
+        {
+            return NotFound(new
+            {
+                message =
+                    "Không tìm thấy thông báo."
+            });
+        }
+
+        return Ok(new
+        {
+            message =
+                "Đã đánh dấu thông báo là đã đọc."
+        });
+    }
+
+
+    // =====================================================
+    // MARK AS UNREAD
+    // =====================================================
+
+    [HttpPut("{notificationId:int}/unread")]
+    public async Task<IActionResult> MarkAsUnread(
+        int notificationId)
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        var result =
+            await _notificationService
+                .MarkAsUnreadAsync(
+                    notificationId,
+                    userId.Value
+                );
+
+        if (!result)
+        {
+            return NotFound(new
+            {
+                message =
+                    "Không tìm thấy thông báo."
+            });
+        }
+
+        return Ok(new
+        {
+            message =
+                "Đã đánh dấu thông báo là chưa đọc."
+        });
+    }
+
+
+    // =====================================================
+    // DELETE
+    // =====================================================
+
+    [HttpDelete("{notificationId:int}")]
+    public async Task<IActionResult> Delete(
+        int notificationId)
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+            return Unauthorized();
+
+        var result =
+            await _notificationService
+                .DeleteAsync(
+                    notificationId,
+                    userId.Value
+                );
+
+        if (!result)
+        {
+            return NotFound(new
+            {
+                message =
+                    "Không tìm thấy thông báo."
+            });
+        }
+
+        return Ok(new
+        {
+            message =
+                "Xóa thông báo thành công."
+        });
+    }
+
+
+    // =====================================================
+    // GET USER ID FROM JWT
+    // =====================================================
+
+    private int? GetCurrentUserId()
+    {
+        var userIdString =
+            User.FindFirst(
+                ClaimTypes.NameIdentifier
+            )?.Value;
+
+        if (int.TryParse(
+            userIdString,
+            out var userId))
+        {
+            return userId;
+        }
+
+        return null;
+    }
+}
