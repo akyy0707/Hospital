@@ -94,7 +94,7 @@ public class HospitalDbContext : DbContext
 
             entity.HasIndex(x => x.Email)
                 .IsUnique();
-            
+
             entity.Property(x => x.PasswordResetTokenHash)
                 .HasMaxLength(255);
 
@@ -208,6 +208,11 @@ public class HospitalDbContext : DbContext
 
             entity.Property(x => x.IsActive)
                 .HasDefaultValue(true);
+
+            entity.Property(x => x.CreatedAt)
+.HasDefaultValueSql("GETDATE()");
+
+            entity.Property(x => x.UpdatedAt);
         });
 
 
@@ -250,6 +255,11 @@ public class HospitalDbContext : DbContext
                 .WithMany(x => x.Doctors)
                 .HasForeignKey(x => x.DepartmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(x => x.CreatedAt)
+.HasDefaultValueSql("GETDATE()");
+
+            entity.Property(x => x.UpdatedAt);
         });
 
 

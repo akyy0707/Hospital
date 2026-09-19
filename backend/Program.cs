@@ -38,6 +38,10 @@ builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+
+builder.Services.AddScoped<IDoctorService, DoctorService>();
+
 // =====================================================
 // JWT
 // =====================================================
@@ -88,7 +92,7 @@ builder.Services
 
                 ClockSkew = TimeSpan.Zero
             };
-        
+
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -131,6 +135,12 @@ builder.Services.AddScoped<LabResultService>();
 builder.Services.AddScoped<ImagingResultService>();
 builder.Services.AddScoped<NewsService>();
 builder.Services.AddScoped<HealthArticleService>();
+
+builder.Services.AddScoped<
+    IDoctorScheduleService,
+    DoctorScheduleService>();
+
+
 // CORS cho frontend chạy bằng Live Server
 builder.Services.AddCors(options =>
 {
