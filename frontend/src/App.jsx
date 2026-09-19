@@ -47,11 +47,10 @@ function App() {
 
         <Route
           path="*"
-          element={<LabResults />}
+          element={<Dashboard />}
         />
 
       </Routes>
-      <AuthModal />
 
     </BrowserRouter>
 
