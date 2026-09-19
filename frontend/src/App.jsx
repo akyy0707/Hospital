@@ -4,22 +4,25 @@ import LabResults from "./pages/LabResults";
 import ImagingResults from "./pages/ImagingResults";
 import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
+import MainLayout from "./layouts/MainLayout";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
-import AuthModal from "./components/auth/AuthModal";
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-
         <Route
-          path="/dashboard"
-          element={<Dashboard />}
+          path="/"
+          element={<Welcome />}
         />
 
         <Route
-          path="/welcome"
-          element={<Welcome />}
+          path="/dashboard"
+          element={
+            <MainLayout>
+              <Dashboard />
+            </MainLayout>
+          }
         />
 
         <Route
