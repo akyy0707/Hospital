@@ -6,6 +6,7 @@ import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
+import AuthModal from "./components/auth/AuthModal";
 function App() {
   return (
     <BrowserRouter>
@@ -47,7 +48,11 @@ function App() {
         />
 
       </Routes>
+      <AuthModal />
+
     </BrowserRouter>
+
+    
   );
 }
 

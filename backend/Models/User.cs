@@ -18,17 +18,16 @@ public class User
 
     public string? Gender { get; set; }
 
-    public DateTime? DateOfBirth { get; set; }
-
     public string? Address { get; set; }
 
+    public DateTime CreatedAt { get; set; }
+    
     public bool IsActive { get; set; } = true;
+    
+    public string? PasswordResetTokenHash { get; set; }
 
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? PasswordResetTokenExpiry { get; set; }
 
-    public DateTime? UpdatedAt { get; set; }
-
-    // Relationships
     public ICollection<UserRole> UserRoles { get; set; }
         = new List<UserRole>();
 
@@ -38,10 +37,4 @@ public class User
 
     public ICollection<Notification> Notifications { get; set; }
         = new List<Notification>();
-
-    public ICollection<News> News { get; set; }
-        = new List<News>();
-
-    public ICollection<HealthArticle> HealthArticles { get; set; }
-        = new List<HealthArticle>();
 }
