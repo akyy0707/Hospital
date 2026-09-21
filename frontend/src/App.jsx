@@ -1,20 +1,50 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+// Layout
+import MainLayout from "./layouts/MainLayout";
+import PatientLayout from "./layouts/PatientLayout";
+
+// Pages
+import Welcome from "./pages/Welcome";
+import Dashboard from "./pages/Dashboard";
 
 import LabResults from "./pages/LabResults";
 import ImagingResults from "./pages/ImagingResults";
 import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
-import MainLayout from "./layouts/MainLayout";
-import Welcome from "./pages/Welcome";
-import Dashboard from "./pages/Dashboard";
+
+// Patient
+import PatientProfilePage from "./pages/patient/PatientProfilePage";
+import MedicalHistoryPage from "./pages/patient/MedicalHistoryPage";
+import PatientAppointmentsPage from "./pages/patient/PatientAppointmentsPage";
+
+// Appointment
+import DoctorSearchPage from "./pages/appointment/DoctorSearchPage";
+import BookAppointmentPage from "./pages/appointment/BookAppointmentPage";
+import AppointmentDetailPage from "./pages/appointment/AppointmentDetailPage";
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+
+        {/* =========================
+            PUBLIC
+        ========================= */}
+
         <Route
           path="/"
           element={<Welcome />}
         />
+
+        {/* =========================
+            DASHBOARD
+        ========================= */}
 
         <Route
           path="/dashboard"
@@ -24,6 +54,10 @@ function App() {
             </MainLayout>
           }
         />
+
+        {/* =========================
+            OTHER MODULES
+        ========================= */}
 
         <Route
           path="/lab-results"
@@ -45,16 +79,70 @@ function App() {
           element={<HealthArticles />}
         />
 
+        {/* =========================
+            PATIENT MODULE
+        ========================= */}
+
+        <Route element={<PatientLayout />}>
+
+          {/* Patient Profile */}
+          <Route
+            path="/patient/profile"
+            element={<PatientProfilePage />}
+          />
+
+          {/* Medical History */}
+          <Route
+            path="/patient/medical-history"
+            element={<MedicalHistoryPage />}
+          />
+
+          {/* My Appointments */}
+          <Route
+            path="/patient/appointments"
+            element={<PatientAppointmentsPage />}
+          />
+
+          {/* =========================
+              APPOINTMENT MODULE
+          ========================= */}
+
+          {/* Search Doctor */}
+          <Route
+            path="/appointments/doctors"
+            element={<DoctorSearchPage />}
+          />
+
+          {/* Book Appointment */}
+          <Route
+            path="/appointments/book"
+            element={<BookAppointmentPage />}
+          />
+
+          {/* Appointment Detail */}
+          <Route
+            path="/appointments/:id"
+            element={<AppointmentDetailPage />}
+          />
+
+        </Route>
+
+        {/* =========================
+            404
+        ========================= */}
+
         <Route
           path="*"
-          element={<Dashboard />}
+          element={
+            <Navigate
+              to="/"
+              replace
+            />
+          }
         />
 
       </Routes>
-
     </BrowserRouter>
-
-    
   );
 }
 

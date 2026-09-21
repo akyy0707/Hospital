@@ -6,6 +6,8 @@ using backend.Hubs;
 using backend.Services.AuthService;
 using backend.Services.UserService;
 using backend.Services.Notification;
+using backend.Services.PatientService;
+using backend.Services.AppointmentService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +43,10 @@ builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 
 builder.Services.AddScoped<IDoctorService, DoctorService>();
+
+builder.Services.AddScoped<IPatientService, PatientService>();
+
+builder.Services.AddScoped<IAppointmentService,AppointmentService>();
 
 // =====================================================
 // JWT
