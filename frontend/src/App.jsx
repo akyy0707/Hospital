@@ -53,13 +53,17 @@ function App() {
 
         <Route
           path="*"
-          element={<LabResults />}
+          element={<Dashboard />}
         />
 
+<<<<<<< HEAD
         <Route
           path="/login"
           element={<Login />}
         />
+=======
+      </Routes>
+>>>>>>> 7e1907630791d73623fecec2eb76f872e7aece25
 
         <Route
           path="/register"

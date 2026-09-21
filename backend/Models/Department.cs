@@ -12,6 +12,9 @@ public class Department
 
     public bool IsActive { get; set; } = true;
 
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
+
     // Navigation
     public ICollection<Doctor> Doctors { get; set; }
         = new List<Doctor>();

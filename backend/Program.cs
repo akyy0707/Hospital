@@ -1,5 +1,6 @@
 using System.Text;
 using backend.Data;
+using backend.Services;
 using backend.Hubs;
 
 using backend.Services.AuthService;
@@ -47,6 +48,10 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+builder.Services.AddScoped<IDepartmentService, DepartmentService>();
+
+builder.Services.AddScoped<IDoctorService, DoctorService>();
 
 // =====================================================
 // JWT
@@ -98,7 +103,7 @@ builder.Services
 
                 ClockSkew = TimeSpan.Zero
             };
-        
+
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>
@@ -136,6 +141,30 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddControllers();
 
+// Services - Người 5
+builder.Services.AddScoped<LabResultService>();
+builder.Services.AddScoped<ImagingResultService>();
+builder.Services.AddScoped<NewsService>();
+builder.Services.AddScoped<HealthArticleService>();
+
+builder.Services.AddScoped<
+    IDoctorScheduleService,
+    DoctorScheduleService>();
+
+
+// CORS cho frontend chạy bằng Live Server
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// Swagger
 // =====================================================
 // SWAGGER
 // =====================================================
@@ -188,6 +217,7 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 
 app.UseHttpsRedirection();
+app.UseCors("Frontend");
 
 app.UseCors("Frontend");
 

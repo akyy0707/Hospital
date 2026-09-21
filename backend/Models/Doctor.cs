@@ -23,6 +23,8 @@ public class Doctor
     public decimal? ConsultationFee { get; set; }
 
     public bool IsActive { get; set; } = true;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
 
     // Navigation
     public User User { get; set; } = null!;
