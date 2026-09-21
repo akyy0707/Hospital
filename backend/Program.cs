@@ -29,6 +29,17 @@ builder.Services.AddDbContext<HospitalDbContext>(options =>
     )
 );
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
 
 // =====================================================
 // SERVICES
@@ -212,6 +223,8 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 
 app.UseHttpsRedirection();
+app.UseCors("Frontend");
+
 app.UseCors("Frontend");
 
 app.UseAuthentication();
