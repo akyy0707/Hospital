@@ -65,3 +65,15 @@ export async function forgotPassword(email) {
 
   return handleResponse(response);
 }
+
+export async function resetPassword(resetData) {
+  const response = await fetch(`${API_URL}/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      token: resetData.token,
+      newPassword: resetData.newPassword,
+    }),
+  });
+  return handleResponse(response);
+}

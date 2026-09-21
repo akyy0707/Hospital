@@ -7,6 +7,12 @@ import News from "./pages/News";
 import MainLayout from "./layouts/MainLayout";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
+
+import Login from "./pages/login";
+import Register from "./pages/Register";
+import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/resetPassword";
+
 function App() {
   return (
     <BrowserRouter>
@@ -50,9 +56,27 @@ function App() {
           element={<LabResults />}
         />
 
-      </Routes>
-      <AuthModal />
+        <Route
+          path="/login"
+          element={<Login />}
+        />
 
+        <Route
+          path="/register"
+          element={<Register />}
+        />
+
+        <Route
+          path="/forgot-password"
+          element={<ForgotPassword />}
+        />
+
+        <Route
+          path="/reset-password"
+          element={<ResetPassword />}
+        />
+
+      </Routes>
     </BrowserRouter>
 
     
