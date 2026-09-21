@@ -8,10 +8,19 @@ import MainLayout from "./layouts/MainLayout";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 
-import Login from "./pages/login";
+import Login from "./pages/Login";
 import Register from "./pages/Register";
 import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/resetPassword";
+import ResetPassword from "./pages/ResetPassword";
+
+
+import Departments from "./pages/departments/Departments";
+import DepartmentDetail from "./pages/departments/DepartmentDetail";
+
+import Doctors from "./pages/doctors/Doctors";
+import DoctorDetail from "./pages/doctors/DoctorDetail";
+
+import DoctorSchedules from "./pages/schedules/DoctorSchedules";
 
 function App() {
   return (
@@ -56,14 +65,10 @@ function App() {
           element={<Dashboard />}
         />
 
-<<<<<<< HEAD
         <Route
           path="/login"
           element={<Login />}
         />
-=======
-      </Routes>
->>>>>>> 7e1907630791d73623fecec2eb76f872e7aece25
 
         <Route
           path="/register"
@@ -80,10 +85,36 @@ function App() {
           element={<ResetPassword />}
         />
 
-      </Routes>
-    </BrowserRouter>
 
-    
+        <Route
+          path="/departments"
+          element={<Departments />}
+        />
+
+        <Route
+          path="/departments/:id"
+          element={<DepartmentDetail />}
+        />
+
+        <Route
+          path="/doctors"
+          element={<Doctors />}
+        />
+
+        <Route
+          path="/doctors/:id"
+          element={<DoctorDetail />}
+        />
+
+        <Route
+          path="/doctor-schedules"
+          element={<DoctorSchedules />}
+        />
+
+      </Routes >
+    </BrowserRouter >
+
+
   );
 }
 
