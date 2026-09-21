@@ -80,8 +80,14 @@ public class HospitalDbContext : DbContext
             entity.Property(x => x.Gender)
                 .HasMaxLength(10);
 
+            entity.Property(x => x.DateOfBirth)
+                .HasColumnType("date");
+
             entity.Property(x => x.Address)
                 .HasMaxLength(255);
+
+            entity.Property(x => x.UpdatedAt)
+                .HasColumnType("datetime2");
 
             entity.Property(x => x.CreatedAt)
                 .HasDefaultValueSql("GETDATE()");

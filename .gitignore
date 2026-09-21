@@ -111,5 +111,5 @@ appsettings.Local.json
 
 # Keep example configuration
 
-!appsettings.json
-!appsettings.example.json
+appsettings.json
+appsettings.example.json
