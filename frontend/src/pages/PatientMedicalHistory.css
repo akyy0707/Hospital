@@ -1,0 +1,88 @@
+.pmh-container {
+  display: flex;
+  width: 340px;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+  background-color: white;
+}
+
+.pmh-header {
+  border-bottom-width: 1px;
+  border-style: solid;
+  padding: 1rem;
+}
+
+.pmh-header-title-bar {
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pmh-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.pmh-search-wrapper { position: relative; }
+
+.pmh-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.pmh-search-input {
+  width: 100%;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.5rem 0.75rem 0.5rem 2.25rem;
+  font-size: 0.875rem;
+  outline: none;
+  box-sizing: border-box;
+}
+.pmh-search-input:focus { box-shadow: 0 0 0 2px var(--tw-ring-color); }
+
+.pmh-list { flex: 1; overflow-y: auto; }
+
+.pmh-empty {
+  padding: 1.5rem;
+  text-align: center;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.pmh-item-btn {
+  display: block;
+  width: 100%;
+  border-bottom-width: 1px;
+  border-style: solid;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  padding: 0.875rem 1rem;
+  text-align: left;
+  transition: background-color 0.2s;
+  cursor: pointer;
+}
+
+.pmh-item-header {
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pmh-item-name { font-size: 0.84375rem; font-weight: 600; }
+.pmh-item-date { font-size: 0.75rem; }
+
+.pmh-item-doctor {
+  margin-bottom: 0.375rem;
+  font-size: 0.75rem;
+}

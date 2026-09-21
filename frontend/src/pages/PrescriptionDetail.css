@@ -1,0 +1,74 @@
+.pd-info-grid {
+  margin-bottom: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.pd-info-label { display: block; font-size: 0.75rem; }
+.pd-info-value { font-weight: 500; }
+
+.pd-table {
+  width: 100%;
+  font-size: 0.875rem;
+  border-collapse: collapse;
+}
+
+.pd-table-header th {
+  padding-bottom: 0.5rem;
+  font-weight: 500;
+  text-align: left;
+  border-bottom-width: 1px;
+  border-style: solid;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.pd-table-row {
+  border-bottom-width: 1px;
+  border-style: solid;
+  vertical-align: top;
+}
+
+.pd-td { padding-right: 0.5rem; }
+.pd-py3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.pd-font-medium { font-weight: 500; }
+.pd-right { text-align: right; white-space: nowrap; }
+
+.pd-instructions {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+}
+
+.pd-instruction-line { margin: 0 0 0.25rem 0; }
+
+.pd-add-box {
+  margin-top: 1rem;
+  border-radius: 0.75rem;
+  border-width: 1px;
+  border-style: solid;
+  padding: 0.75rem;
+}
+
+.pd-add-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.pd-col-4 { grid-column: span 4 / span 4; }
+.pd-col-2 { grid-column: span 2 / span 2; }
+.pd-col-10 { grid-column: span 10 / span 10; }
+.pd-flex-end {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.pd-add-btn-trigger {
+  margin-top: 1rem;
+}

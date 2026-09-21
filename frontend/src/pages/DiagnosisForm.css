@@ -1,0 +1,77 @@
+.diagnosis-form-container {
+  /* No special wrapper styles needed */
+}
+
+.diagnosis-header {
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.diagnosis-description {
+  font-size: 0.875rem;
+}
+
+.diagnosis-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem; /* space-y-2.5 */
+}
+
+.diagnosis-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  border-radius: 0.75rem; /* rounded-xl */
+  border-width: 1px;
+  border-style: solid;
+  padding: 1rem;
+}
+
+.diagnosis-item-content {
+  /* wrapper */
+}
+
+.diagnosis-item-title-group {
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.diagnosis-code {
+  border-radius: 0.375rem;
+  background-color: #f1f5f9; /* slate-100 */
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  font-family: monospace;
+}
+
+.diagnosis-name {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.diagnosis-item-desc {
+  font-size: 0.875rem;
+}
+
+.diagnosis-item-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.25rem;
+}
+
+.diagnosis-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem; /* space-y-4 */
+}
+
+.diagnosis-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
