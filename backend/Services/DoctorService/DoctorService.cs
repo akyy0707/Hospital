@@ -22,6 +22,7 @@ public class DoctorService : IDoctorService
             {
                 DoctorId = d.DoctorId,
                 UserId = d.UserId,
+                FullName = d.User.FullName,
                 DepartmentId = d.DepartmentId,
                 DoctorCode = d.DoctorCode,
                 Degree = d.Degree,
@@ -47,6 +48,7 @@ public class DoctorService : IDoctorService
             {
                 DoctorId = d.DoctorId,
                 UserId = d.UserId,
+                FullName = d.User.FullName,
                 DepartmentId = d.DepartmentId,
                 DoctorCode = d.DoctorCode,
                 Degree = d.Degree,

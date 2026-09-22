@@ -6,6 +6,8 @@ public class DoctorDto
 
     public int UserId { get; set; }
 
+    public string FullName { get; set; } = string.Empty;
+
     public int DepartmentId { get; set; }
 
     public string DoctorCode { get; set; } = string.Empty;

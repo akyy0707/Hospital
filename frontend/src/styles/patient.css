@@ -1,0 +1,469 @@
+.patient-page {
+  padding: 32px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 24px;
+}
+
+.page-header h1 {
+  margin: 0;
+  font-size: 30px;
+  color: #1f2937;
+}
+
+.page-header p {
+  margin-top: 8px;
+  color: #6b7280;
+}
+
+.profile-container {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 24px;
+}
+
+.profile-sidebar {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  height: fit-content;
+}
+
+.avatar {
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 18px;
+
+  border-radius: 50%;
+
+  background: #e8f3ff;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatar span {
+  font-size: 42px;
+  font-weight: 700;
+  color: #2563eb;
+}
+
+.profile-sidebar h2 {
+  margin: 0;
+  color: #111827;
+}
+
+.patient-code {
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+.profile-info {
+  margin-top: 28px;
+  text-align: left;
+}
+
+.profile-info div {
+  padding: 14px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.profile-info span {
+  display: block;
+  font-size: 13px;
+  color: #9ca3af;
+  margin-bottom: 5px;
+}
+
+.profile-info strong {
+  color: #374151;
+  word-break: break-word;
+}
+
+.profile-form {
+  background: white;
+  border-radius: 16px;
+  padding: 32px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.profile-form h2 {
+  margin-top: 0;
+  margin-bottom: 22px;
+  color: #1f2937;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group.full {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  margin-bottom: 7px;
+  font-weight: 600;
+  color: #374151;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  box-sizing: border-box;
+
+  padding: 12px 14px;
+
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+
+  font-size: 15px;
+
+  outline: none;
+
+  transition: 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.profile-form hr {
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+  margin: 32px 0;
+}
+
+.form-actions {
+  margin-top: 30px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.btn-primary {
+  border: 0;
+  border-radius: 9px;
+
+  padding: 12px 24px;
+
+  background: #2563eb;
+  color: white;
+
+  font-weight: 600;
+  font-size: 15px;
+
+  cursor: pointer;
+}
+
+.btn-primary:hover {
+  background: #1d4ed8;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.alert {
+  padding: 14px 18px;
+  border-radius: 10px;
+  margin-bottom: 20px;
+}
+
+.alert.error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.alert.success {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.loading {
+  padding: 60px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.error-message {
+  padding: 30px;
+  text-align: center;
+  color: #b91c1c;
+}
+
+@media (max-width: 900px) {
+  .profile-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .patient-page {
+    padding: 16px;
+  }
+
+  .profile-form {
+    padding: 20px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-group.full {
+    grid-column: auto;
+  }
+}
+
+.empty-state {
+  background: white;
+  border-radius: 16px;
+  padding: 60px 20px;
+  text-align: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.empty-icon {
+  font-size: 50px;
+  margin-bottom: 15px;
+}
+
+.empty-state h2 {
+  margin: 0;
+  color: #1f2937;
+}
+
+.empty-state p {
+  color: #6b7280;
+}
+
+.medical-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.medical-record-card {
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+.medical-record-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 20px;
+  align-items: center;
+  padding: 22px 24px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.medical-record-date {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.date-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #eff6ff;
+  font-size: 22px;
+}
+
+.medical-record-date strong {
+  display: block;
+  color: #111827;
+}
+
+.medical-record-date small {
+  color: #9ca3af;
+}
+
+.doctor-info strong {
+  display: block;
+  color: #1f2937;
+}
+
+.doctor-info span {
+  display: block;
+  margin-top: 5px;
+  color: #6b7280;
+}
+
+.btn-outline {
+  padding: 9px 16px;
+
+  border: 1px solid #2563eb;
+  border-radius: 8px;
+
+  background: white;
+  color: #2563eb;
+
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-outline:hover {
+  background: #eff6ff;
+}
+
+.medical-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+
+  padding: 20px 24px;
+}
+
+.medical-summary span {
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.medical-summary p {
+  margin: 7px 0 0;
+  color: #374151;
+}
+
+.medical-detail {
+  padding: 24px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+}
+
+.detail-section {
+  margin-bottom: 24px;
+}
+
+.detail-section:last-child {
+  margin-bottom: 0;
+}
+
+.detail-section h3 {
+  margin: 0 0 10px;
+  color: #1f2937;
+  font-size: 16px;
+}
+
+.detail-section p {
+  margin: 0;
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.medical-tag {
+  padding: 7px 12px;
+  border-radius: 20px;
+
+  background: #dbeafe;
+  color: #1d4ed8;
+
+  font-size: 14px;
+}
+
+.prescription-card {
+  padding: 15px;
+
+  background: white;
+  border-radius: 10px;
+
+  margin-bottom: 10px;
+}
+
+.medicine-item {
+  display: flex;
+  justify-content: space-between;
+
+  padding: 10px 0;
+
+  border-bottom: 1px solid #f3f4f6;
+
+  color: #4b5563;
+}
+
+.result-list {
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.result-item {
+  display: flex;
+  justify-content: space-between;
+
+  padding: 14px 16px;
+
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.result-item:last-child {
+  border-bottom: none;
+}
+
+.result-item span {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.imaging-item {
+  padding: 16px;
+  background: white;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.imaging-item p {
+  margin-top: 8px;
+}
+
+@media (max-width: 800px) {
+  .medical-record-header {
+    grid-template-columns: 1fr;
+  }
+
+  .medical-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .btn-outline {
+    width: fit-content;
+  }
+}

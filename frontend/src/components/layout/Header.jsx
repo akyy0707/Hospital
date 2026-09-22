@@ -61,7 +61,7 @@ export default function Header() {
                         <div className="d-flex align-items-center">
 
                             <Link
-                                to="/appointments"
+                                to="/appointments/book"
                                 className="text-white text-decoration-none px-3 fw-semibold"
                             >
                                 Đặt lịch khám

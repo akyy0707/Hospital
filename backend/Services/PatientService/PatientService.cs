@@ -1,16 +1,20 @@
 using backend.Data;
 using backend.DTOs.Patient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http;
 
 namespace backend.Services.PatientService;
 
 public class PatientService : IPatientService
 {
     private readonly HospitalDbContext _context;
+    private readonly IWebHostEnvironment _environment;
 
-    public PatientService(HospitalDbContext context)
+    public PatientService(HospitalDbContext context, IWebHostEnvironment environment)
     {
+
         _context = context;
+        _environment = environment;
     }
 
     // =========================================================
@@ -220,6 +224,157 @@ public class PatientService : IPatientService
                 .ToList()
 
         }).ToList();
+    }
+
+    // =========================================================
+    // Update My Avatar
+    // =========================================================
+
+    public async Task<PatientProfileDto?> UpdateMyAvatarAsync( int userId, IFormFile file){
+        // ==========================================
+        // 1. Kiểm tra file
+        // ==========================================
+
+        if (file == null || file.Length == 0)
+            throw new Exception("Vui lòng chọn ảnh.");
+
+        // 5 MB
+        const long maxFileSize = 5 * 1024 * 1024;
+
+        if (file.Length > maxFileSize)
+            throw new Exception(
+                "Ảnh không được vượt quá 5MB."
+            );
+
+        // ==========================================
+        // 2. Kiểm tra extension
+        // ==========================================
+
+        var allowedExtensions = new[]
+        {
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
+        var extension =
+            Path.GetExtension(file.FileName)
+                .ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(extension))
+        {
+            throw new Exception(
+                "Chỉ hỗ trợ ảnh JPG, JPEG, PNG hoặc WEBP."
+            );
+        }
+
+        // ==========================================
+        // 3. Tìm Patient
+        // ==========================================
+
+        var patient = await _context.Patients
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.UserId == userId);
+
+        if (patient == null)
+            return null;
+
+        // ==========================================
+        // 4. Tạo thư mục upload
+        // ==========================================
+
+        var uploadFolder = Path.Combine(
+            _environment.WebRootPath ?? "wwwroot",
+            "uploads",
+            "avatars"
+        );
+
+        if (!Directory.Exists(uploadFolder))
+        {
+            Directory.CreateDirectory(uploadFolder);
+        }
+
+        // ==========================================
+        // 5. Xóa avatar cũ nếu là file local
+        // ==========================================
+
+        if (!string.IsNullOrWhiteSpace(
+                patient.User.AvatarUrl))
+        {
+            var oldAvatarUrl =
+                patient.User.AvatarUrl;
+
+            if (oldAvatarUrl.StartsWith(
+                    "/uploads/avatars/",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                var oldFileName =
+                    Path.GetFileName(oldAvatarUrl);
+
+                var oldFilePath =
+                    Path.Combine(
+                        uploadFolder,
+                        oldFileName
+                    );
+
+                if (File.Exists(oldFilePath))
+                {
+                    try
+                    {
+                        File.Delete(oldFilePath);
+                    }
+                    catch
+                    {
+                        // Không làm fail request
+                        // nếu không xóa được file cũ
+                    }
+                }
+            }
+        }
+
+        // ==========================================
+        // 6. Tạo tên file mới
+        // ==========================================
+
+        var fileName =
+            $"{Guid.NewGuid():N}{extension}";
+
+        var filePath =
+            Path.Combine(
+                uploadFolder,
+                fileName
+            );
+
+        // ==========================================
+        // 7. Lưu file
+        // ==========================================
+
+        await using (var stream =
+            new FileStream(
+                filePath,
+                FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        // ==========================================
+        // 8. Lưu URL vào User
+        // ==========================================
+
+        patient.User.AvatarUrl =
+            $"/uploads/avatars/{fileName}";
+
+        patient.User.UpdatedAt =
+            DateTime.Now;
+
+        await _context.SaveChangesAsync();
+
+        // ==========================================
+        // 9. Trả về profile mới
+        // ==========================================
+
+        return await GetMyProfileAsync(userId);
     }
 
     // =========================================================
