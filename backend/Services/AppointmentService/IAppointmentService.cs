@@ -1,0 +1,25 @@
+using backend.DTOs.Appointment;
+
+namespace backend.Services.AppointmentService;
+
+public interface IAppointmentService
+{
+    Task<List<AppointmentDto>> GetMyAppointmentsAsync(
+        int userId);
+
+    Task<AppointmentDetailDto?> GetAppointmentByIdAsync(
+        int userId,
+        int appointmentId);
+
+    Task<List<AvailableSlotDto>> GetAvailableSlotsAsync(
+        int doctorId,
+        DateTime date);
+
+    Task<AppointmentDto?> CreateAppointmentAsync(
+        int userId,
+        CreateAppointmentDto dto);
+
+    Task<bool> CancelAppointmentAsync(
+        int userId,
+        int appointmentId);
+}

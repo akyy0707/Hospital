@@ -80,8 +80,14 @@ public class HospitalDbContext : DbContext
             entity.Property(x => x.Gender)
                 .HasMaxLength(10);
 
+            entity.Property(x => x.DateOfBirth)
+                .HasColumnType("date");
+
             entity.Property(x => x.Address)
                 .HasMaxLength(255);
+
+            entity.Property(x => x.UpdatedAt)
+                .HasColumnType("datetime2");
 
             entity.Property(x => x.CreatedAt)
                 .HasDefaultValueSql("GETDATE()");
@@ -94,6 +100,11 @@ public class HospitalDbContext : DbContext
 
             entity.HasIndex(x => x.Email)
                 .IsUnique();
+
+            entity.Property(x => x.PasswordResetTokenHash)
+                .HasMaxLength(255);
+
+            entity.Property(x => x.PasswordResetTokenExpiry);
         });
 
 
@@ -203,6 +214,11 @@ public class HospitalDbContext : DbContext
 
             entity.Property(x => x.IsActive)
                 .HasDefaultValue(true);
+
+            entity.Property(x => x.CreatedAt)
+.HasDefaultValueSql("GETDATE()");
+
+            entity.Property(x => x.UpdatedAt);
         });
 
 
@@ -245,6 +261,11 @@ public class HospitalDbContext : DbContext
                 .WithMany(x => x.Doctors)
                 .HasForeignKey(x => x.DepartmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(x => x.CreatedAt)
+.HasDefaultValueSql("GETDATE()");
+
+            entity.Property(x => x.UpdatedAt);
         });
 
 
@@ -644,10 +665,10 @@ public class HospitalDbContext : DbContext
             entity.HasIndex(x => x.Slug)
                 .IsUnique();
 
-            entity.HasOne(x => x.Author)
-                .WithMany(x => x.News)
-                .HasForeignKey(x => x.AuthorId)
-                .OnDelete(DeleteBehavior.Restrict);
+            // entity.HasOne(x => x.Author)
+            //     .WithMany(x => x.News)
+            //     .HasForeignKey(x => x.AuthorId)
+            //     .OnDelete(DeleteBehavior.Restrict);
         });
 
 
@@ -682,10 +703,10 @@ public class HospitalDbContext : DbContext
             entity.HasIndex(x => x.Slug)
                 .IsUnique();
 
-            entity.HasOne(x => x.Author)
-                .WithMany(x => x.HealthArticles)
-                .HasForeignKey(x => x.AuthorId)
-                .OnDelete(DeleteBehavior.Restrict);
+            // entity.HasOne(x => x.Author)
+            //     .WithMany(x => x.HealthArticles)
+            //     .HasForeignKey(x => x.AuthorId)
+            //     .OnDelete(DeleteBehavior.Restrict);
         });
 
 

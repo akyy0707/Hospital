@@ -11,5 +11,6 @@ ReactDOM.createRoot(
 ).render(
     <React.StrictMode>
         <App />
+
     </React.StrictMode>
 );

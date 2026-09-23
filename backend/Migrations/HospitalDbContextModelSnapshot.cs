@@ -144,6 +144,11 @@ namespace backend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DepartmentId"));
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
                     b.Property<string>("DepartmentName")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -160,6 +165,9 @@ namespace backend.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("bit")
                         .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.HasKey("DepartmentId");
 
@@ -212,6 +220,11 @@ namespace backend.Migrations
                     b.Property<decimal?>("ConsultationFee")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
                     b.Property<string>("Degree")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -242,6 +255,9 @@ namespace backend.Migrations
                     b.Property<string>("Specialization")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -885,7 +901,7 @@ namespace backend.Migrations
                         .HasDefaultValueSql("GETDATE()");
 
                     b.Property<DateTime?>("DateOfBirth")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("date");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -908,6 +924,13 @@ namespace backend.Migrations
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime?>("PasswordResetTokenExpiry")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PasswordResetTokenHash")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
@@ -1047,9 +1070,9 @@ namespace backend.Migrations
             modelBuilder.Entity("backend.Models.HealthArticle", b =>
                 {
                     b.HasOne("backend.Models.User", "Author")
-                        .WithMany("HealthArticles")
+                        .WithMany()
                         .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Author");
@@ -1123,9 +1146,9 @@ namespace backend.Migrations
             modelBuilder.Entity("backend.Models.News", b =>
                 {
                     b.HasOne("backend.Models.User", "Author")
-                        .WithMany("News")
+                        .WithMany()
                         .HasForeignKey("AuthorId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Author");
@@ -1311,10 +1334,6 @@ namespace backend.Migrations
             modelBuilder.Entity("backend.Models.User", b =>
                 {
                     b.Navigation("Doctor");
-
-                    b.Navigation("HealthArticles");
-
-                    b.Navigation("News");
 
                     b.Navigation("Notifications");
 
