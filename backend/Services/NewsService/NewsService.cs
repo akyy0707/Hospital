@@ -2,7 +2,7 @@ using backend.Data;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services;
+namespace backend.Services.NewsService;
 
 public class NewsService
 {
@@ -40,6 +40,9 @@ public class NewsService
     public async Task<News> CreateAsync(News news)
     {
         news.CreatedAt = DateTime.Now;
+        news.PublishedAt = news.IsPublished
+            ? news.PublishedAt ?? DateTime.Now
+            : null;
 
         _context.News.Add(news);
         await _context.SaveChangesAsync();
@@ -61,8 +64,10 @@ public class NewsService
         news.Content = data.Content;
         news.ThumbnailUrl = data.ThumbnailUrl;
         news.AuthorId = data.AuthorId;
-        news.PublishedAt = data.PublishedAt;
         news.IsPublished = data.IsPublished;
+        news.PublishedAt = data.IsPublished
+            ? data.PublishedAt ?? news.PublishedAt ?? DateTime.Now
+            : null;
 
         await _context.SaveChangesAsync();
 

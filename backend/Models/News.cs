@@ -13,6 +13,8 @@ public class News
     public string Content { get; set; } = string.Empty;
 
     public string? ThumbnailUrl { get; set; }
+    
+    public string Category { get; set; } = "Tin tức";
 
     public int AuthorId { get; set; }
 

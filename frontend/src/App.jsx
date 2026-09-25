@@ -1,3 +1,4 @@
+
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import LabResults from "./pages/LabResults";
@@ -17,11 +18,16 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route
-          path="/"
-          element={<Welcome />}
-        />
+        {/* Trang Welcome */}
+        <Route path="/" element={<Welcome />} />
 
+        {/* Authentication */}
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+
+        {/* Dashboard */}
         <Route
           path="/dashboard"
           element={
@@ -31,59 +37,37 @@ function App() {
           }
         />
 
+        {/* Xét nghiệm */}
         <Route
           path="/lab-results"
           element={<LabResults />}
         />
 
+        {/* Hình ảnh */}
         <Route
           path="/imaging-results"
           element={<ImagingResults />}
         />
 
+        {/* Tin tức */}
         <Route
           path="/news"
           element={<News />}
         />
 
+        {/* Bài viết sức khỏe */}
         <Route
           path="/health-articles"
           element={<HealthArticles />}
         />
 
+        {/* Không tìm thấy route */}
         <Route
           path="*"
-          element={<Dashboard />}
+          element={<Welcome />}
         />
-
-<<<<<<< HEAD
-        <Route
-          path="/login"
-          element={<Login />}
-        />
-=======
-      </Routes>
->>>>>>> 7e1907630791d73623fecec2eb76f872e7aece25
-
-        <Route
-          path="/register"
-          element={<Register />}
-        />
-
-        <Route
-          path="/forgot-password"
-          element={<ForgotPassword />}
-        />
-
-        <Route
-          path="/reset-password"
-          element={<ResetPassword />}
-        />
-
       </Routes>
     </BrowserRouter>
-
-    
   );
 }
 

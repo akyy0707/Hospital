@@ -1,11 +1,15 @@
 using System.Text;
 using backend.Data;
-using backend.Services;
 using backend.Hubs;
 
+using backend.Services;
 using backend.Services.AuthService;
 using backend.Services.UserService;
 using backend.Services.Notification;
+using backend.Services.ImagingResultService;
+using backend.Services.LabResultService;
+using backend.Services.NewsService;
+using backend.Services.HealthArticleService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;

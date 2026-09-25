@@ -1,5 +1,5 @@
 using backend.Models;
-using backend.Services;
+using backend.Services.HealthArticleService;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
