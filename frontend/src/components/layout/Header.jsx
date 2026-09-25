@@ -1,10 +1,26 @@
 import { Link, NavLink } from "react-router-dom";
-import logo from "../assets/logo.png";
-
+import logo from "../../assets/logo.png";
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 export default function Header() {
     const navClass = ({ isActive }) =>
         `nav-link fw-semibold px-3 ${isActive ? "text-primary" : "text-dark"
         }`;
+
+    const navigate = useNavigate();
+
+    const [isLoggedIn, setIsLoggedIn] = useState(
+        !!localStorage.getItem("token")
+    );
+
+    const handleLogout = () => {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+
+        setIsLoggedIn(false);
+
+        navigate("/");
+    };
 
     return (
         <header className="sticky-top bg-white">
@@ -45,7 +61,7 @@ export default function Header() {
                         <div className="d-flex align-items-center">
 
                             <Link
-                                to="/appointments"
+                                to="/appointments/book"
                                 className="text-white text-decoration-none px-3 fw-semibold"
                             >
                                 Đặt lịch khám
@@ -70,13 +86,84 @@ export default function Header() {
                             </Link>
 
                             {/* User */}
-                            <button
-                                className="btn text-white rounded-0 px-3 py-3"
-                                type="button"
-                            >
-                                <i className="bi bi-person fs-4"></i>
-                            </button>
+                            <div className="dropdown">
+                                <button
+                                    className="btn text-white rounded-0 px-3 py-3 dropdown-toggle"
+                                    type="button"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i className="bi bi-person fs-4"></i>
+                                </button>
 
+                                <ul className="dropdown-menu dropdown-menu-end shadow">
+
+                                    {!isLoggedIn ? (
+                                        <>
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() => navigate("/login")}
+                                                >
+                                                    <i className="bi bi-box-arrow-in-right me-2"></i>
+                                                    Đăng nhập
+                                                </button>
+                                            </li>
+
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() => navigate("/register")}
+                                                >
+                                                    <i className="bi bi-person-plus me-2"></i>
+                                                    Đăng ký
+                                                </button>
+                                            </li>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() =>
+                                                        navigate("/patient/profile")
+                                                    }
+                                                >
+                                                    <i className="bi bi-person-circle me-2"></i>
+                                                    Thông tin cá nhân
+                                                </button>
+                                            </li>
+
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() =>
+                                                        navigate("/dashboard")
+                                                    }
+                                                >
+                                                    <i className="bi bi-key me-2"></i>
+                                                    Đổi mật khẩu
+                                                </button>
+                                            </li>
+
+                                            <li>
+                                                <hr className="dropdown-divider" />
+                                            </li>
+
+                                            <li>
+                                                <button
+                                                    className="dropdown-item text-danger"
+                                                    onClick={handleLogout}
+                                                >
+                                                    <i className="bi bi-box-arrow-right me-2"></i>
+                                                    Đăng xuất
+                                                </button>
+                                            </li>
+                                        </>
+                                    )}
+
+                                </ul>
+                            </div>
                             {/* Search */}
                             <button
                                 className="btn btn-info text-white rounded-0 px-3 py-3"

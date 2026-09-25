@@ -32,29 +32,42 @@ public class AuthService : IAuthService
     // =========================================================
 
     public async Task<AuthResponse> RegisterAsync(
-        RegisterRequest request)
+     RegisterRequest request)
     {
         var username = request.Username.Trim();
         var email = request.Email.Trim().ToLower();
 
-        // Check username
+        // =====================================================
+        // CHECK USERNAME
+        // =====================================================
+
         var usernameExists = await _context.Users
             .AnyAsync(x => x.Username == username);
 
         if (usernameExists)
             throw new Exception("Username đã tồn tại.");
 
-        // Check email
+        // =====================================================
+        // CHECK EMAIL
+        // =====================================================
+
         var emailExists = await _context.Users
             .AnyAsync(x => x.Email == email);
 
         if (emailExists)
             throw new Exception("Email đã tồn tại.");
 
-        // Hash password
+        // =====================================================
+        // HASH PASSWORD
+        // =====================================================
+
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(
             request.Password
         );
+
+        // =====================================================
+        // CREATE USER
+        // =====================================================
 
         var user = new User
         {
@@ -63,16 +76,17 @@ public class AuthService : IAuthService
             PasswordHash = passwordHash,
             FullName = request.FullName.Trim(),
             Phone = request.Phone,
-            IsActive = true
+            IsActive = true,
+            CreatedAt = DateTime.Now
         };
 
         _context.Users.Add(user);
 
+        // Save trước để lấy UserId
         await _context.SaveChangesAsync();
 
         // =====================================================
-        // Default role = PATIENT
-        // RoleId = 3 theo seed database hiện tại
+        // GET ROLE PATIENT
         // =====================================================
 
         var patientRole = await _context.Roles
@@ -80,6 +94,10 @@ public class AuthService : IAuthService
 
         if (patientRole == null)
             throw new Exception("Không tìm thấy role PATIENT.");
+
+        // =====================================================
+        // CREATE USER ROLE
+        // =====================================================
 
         var userRole = new UserRole
         {
@@ -89,9 +107,29 @@ public class AuthService : IAuthService
 
         _context.UserRoles.Add(userRole);
 
+        // =====================================================
+        // CREATE PATIENT
+        // =====================================================
+
+        var patient = new Patient
+        {
+            UserId = user.UserId,
+
+            // Ví dụ: BN000001
+            PatientCode = $"BN{user.UserId:D6}",
+
+            CreatedAt = DateTime.Now
+        };
+
+        _context.Patients.Add(patient);
+
+        // Save UserRole + Patient
         await _context.SaveChangesAsync();
 
-        // Generate JWT
+        // =====================================================
+        // GENERATE JWT
+        // =====================================================
+
         var token = await GenerateJwtTokenAsync(user);
 
         return new AuthResponse
@@ -104,7 +142,7 @@ public class AuthService : IAuthService
             Token = token
         };
     }
-    
+
     public async Task<AuthResponse> RegisterAdminAsync(
         RegisterRequest request)
     {

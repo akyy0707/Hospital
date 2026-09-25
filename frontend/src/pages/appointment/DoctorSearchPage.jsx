@@ -1,0 +1,490 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import doctorService from "../../services/doctorService";
+
+export default function DoctorSearchPage() {
+    const navigate = useNavigate();
+
+    const [doctors, setDoctors] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
+
+    const [search, setSearch] = useState("");
+    const [department, setDepartment] = useState("");
+    const [specialization, setSpecialization] = useState("");
+
+    useEffect(() => {
+        loadDoctors();
+    }, []);
+
+    const loadDoctors = async () => {
+        try {
+            setLoading(true);
+            setError("");
+
+            const data = await doctorService.getAll();
+
+            setDoctors(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Load doctors error:", err);
+
+            setError(
+                err?.response?.data?.message ||
+                "Không thể tải danh sách bác sĩ."
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    /*
+     * Lấy danh sách khoa không trùng
+     */
+    const departments = useMemo(() => {
+        return [
+            ...new Map(
+                doctors
+                    .filter((doctor) => doctor.departmentId)
+                    .map((doctor) => [
+                        doctor.departmentId,
+                        doctor.departmentName,
+                    ])
+            ).entries(),
+        ];
+    }, [doctors]);
+
+    /*
+     * Lấy danh sách chuyên môn không trùng
+     */
+    const specializations = useMemo(() => {
+        return [
+            ...new Set(
+                doctors
+                    .map((doctor) => doctor.specialization)
+                    .filter(Boolean)
+            ),
+        ];
+    }, [doctors]);
+
+    /*
+     * Filter bác sĩ
+     */
+    const filteredDoctors = useMemo(() => {
+        const keyword = search.trim().toLowerCase();
+
+        return doctors.filter((doctor) => {
+            const doctorName =
+                doctor.fullName ||
+                doctor.doctorName ||
+                doctor.userName ||
+                "";
+
+            const matchesSearch =
+                !keyword ||
+                doctorName.toLowerCase().includes(keyword) ||
+                doctor.doctorCode?.toLowerCase().includes(keyword) ||
+                doctor.specialization
+                    ?.toLowerCase()
+                    .includes(keyword);
+
+            const matchesDepartment =
+                !department ||
+                String(doctor.departmentId) === String(department);
+
+            const matchesSpecialization =
+                !specialization ||
+                doctor.specialization === specialization;
+
+            return (
+                matchesSearch &&
+                matchesDepartment &&
+                matchesSpecialization
+            );
+        });
+    }, [
+        doctors,
+        search,
+        department,
+        specialization,
+    ]);
+
+    const getDoctorName = (doctor) => {
+        return (
+            doctor.fullName ||
+            doctor.doctorName ||
+            doctor.userName ||
+            `Bác sĩ #${doctor.doctorId}`
+        );
+    };
+
+    const formatCurrency = (value) => {
+        if (value === null || value === undefined) {
+            return "Liên hệ";
+        }
+
+        return new Intl.NumberFormat("vi-VN", {
+            style: "currency",
+            currency: "VND",
+        }).format(value);
+    };
+
+    const handleBookAppointment = (doctor) => {
+        navigate("/appointments/book", {
+            state: {
+                doctor,
+            },
+        });
+    };
+
+    const handleViewDoctor = (doctorId) => {
+        navigate(`/doctors/${doctorId}`);
+    };
+
+    const clearFilters = () => {
+        setSearch("");
+        setDepartment("");
+        setSpecialization("");
+    };
+
+    return (
+        <div className="container py-4">
+            {/* Header */}
+            <div className="mb-4">
+                <h2 className="fw-bold mb-2">
+                    Tìm bác sĩ
+                </h2>
+
+                <p className="text-muted mb-0">
+                    Tìm kiếm bác sĩ phù hợp và đặt lịch khám
+                    trực tuyến.
+                </p>
+            </div>
+
+            {/* Search + Filter */}
+            <div className="card border-0 shadow-sm mb-4">
+                <div className="card-body p-4">
+                    <div className="row g-3">
+
+                        {/* Search */}
+                        <div className="col-lg-5">
+                            <label className="form-label fw-semibold">
+                                Tìm kiếm bác sĩ
+                            </label>
+
+                            <div className="input-group">
+                                <span className="input-group-text">
+                                    🔎
+                                </span>
+
+                                <input
+                                    type="text"
+                                    className="form-control"
+                                    placeholder="Tên bác sĩ, mã bác sĩ, chuyên môn..."
+                                    value={search}
+                                    onChange={(e) =>
+                                        setSearch(e.target.value)
+                                    }
+                                />
+                            </div>
+                        </div>
+
+                        {/* Department */}
+                        <div className="col-lg-3">
+                            <label className="form-label fw-semibold">
+                                Chuyên khoa
+                            </label>
+
+                            <select
+                                className="form-select"
+                                value={department}
+                                onChange={(e) =>
+                                    setDepartment(e.target.value)
+                                }
+                            >
+                                <option value="">
+                                    Tất cả chuyên khoa
+                                </option>
+
+                                {departments.map(
+                                    ([id, name]) => (
+                                        <option
+                                            key={id}
+                                            value={id}
+                                        >
+                                            {name}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
+
+                        {/* Specialization */}
+                        <div className="col-lg-3">
+                            <label className="form-label fw-semibold">
+                                Chuyên môn
+                            </label>
+
+                            <select
+                                className="form-select"
+                                value={specialization}
+                                onChange={(e) =>
+                                    setSpecialization(
+                                        e.target.value
+                                    )
+                                }
+                            >
+                                <option value="">
+                                    Tất cả chuyên môn
+                                </option>
+
+                                {specializations.map(
+                                    (item) => (
+                                        <option
+                                            key={item}
+                                            value={item}
+                                        >
+                                            {item}
+                                        </option>
+                                    )
+                                )}
+                            </select>
+                        </div>
+
+                        {/* Clear */}
+                        <div className="col-lg-1 d-flex align-items-end">
+                            <button
+                                type="button"
+                                className="btn btn-outline-secondary w-100"
+                                onClick={clearFilters}
+                                title="Xóa bộ lọc"
+                            >
+                                ↻
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* Result */}
+            <div className="d-flex justify-content-between align-items-center mb-3">
+                <h5 className="fw-bold mb-0">
+                    Danh sách bác sĩ
+                </h5>
+
+                {!loading && (
+                    <span className="text-muted">
+                        {filteredDoctors.length} bác sĩ
+                    </span>
+                )}
+            </div>
+
+            {/* Loading */}
+            {loading && (
+                <div className="text-center py-5">
+                    <div
+                        className="spinner-border text-primary"
+                        role="status"
+                    />
+
+                    <p className="text-muted mt-3">
+                        Đang tải danh sách bác sĩ...
+                    </p>
+                </div>
+            )}
+
+            {/* Error */}
+            {!loading && error && (
+                <div className="alert alert-danger">
+                    <strong>Lỗi:</strong> {error}
+
+                    <button
+                        className="btn btn-sm btn-outline-danger ms-3"
+                        onClick={loadDoctors}
+                    >
+                        Thử lại
+                    </button>
+                </div>
+            )}
+
+            {/* Empty */}
+            {!loading &&
+                !error &&
+                filteredDoctors.length === 0 && (
+                    <div className="card border-0 shadow-sm">
+                        <div className="card-body text-center py-5">
+                            <div className="fs-1 mb-3">
+                                🔍
+                            </div>
+
+                            <h5>
+                                Không tìm thấy bác sĩ
+                            </h5>
+
+                            <p className="text-muted">
+                                Hãy thử thay đổi từ khóa hoặc
+                                bộ lọc tìm kiếm.
+                            </p>
+
+                            <button
+                                className="btn btn-outline-primary"
+                                onClick={clearFilters}
+                            >
+                                Xóa bộ lọc
+                            </button>
+                        </div>
+                    </div>
+                )}
+
+            {/* Doctor cards */}
+            {!loading &&
+                !error &&
+                filteredDoctors.length > 0 && (
+                    <div className="row g-4">
+                        {filteredDoctors.map((doctor) => (
+                            <div
+                                className="col-md-6 col-xl-4"
+                                key={doctor.doctorId}
+                            >
+                                <div className="card h-100 border-0 shadow-sm">
+
+                                    <div className="card-body p-4">
+
+                                        {/* Avatar */}
+                                        <div className="d-flex align-items-center mb-3">
+
+                                            <div
+                                                className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center me-3"
+                                                style={{
+                                                    width: 64,
+                                                    height: 64,
+                                                    fontSize: 28,
+                                                }}
+                                            >
+                                                👨‍⚕️
+                                            </div>
+
+                                            <div>
+                                                <h5 className="fw-bold mb-1">
+                                                    {doctor.degree
+                                                        ? `${doctor.degree} `
+                                                        : ""}
+                                                    {getDoctorName(
+                                                        doctor
+                                                    )}
+                                                </h5>
+
+                                                <span className="text-primary">
+                                                    {doctor.position ||
+                                                        "Bác sĩ"}
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        {/* Department */}
+                                        <div className="mb-2">
+                                            <span className="text-muted">
+                                                🏥 Khoa:
+                                            </span>{" "}
+                                            <strong>
+                                                {doctor.departmentName ||
+                                                    "Chưa cập nhật"}
+                                            </strong>
+                                        </div>
+
+                                        {/* Specialization */}
+                                        <div className="mb-2">
+                                            <span className="text-muted">
+                                                🩺 Chuyên môn:
+                                            </span>{" "}
+                                            <span>
+                                                {doctor.specialization ||
+                                                    "Chưa cập nhật"}
+                                            </span>
+                                        </div>
+
+                                        {/* Experience */}
+                                        <div className="mb-2">
+                                            <span className="text-muted">
+                                                🎓 Kinh nghiệm:
+                                            </span>{" "}
+                                            <span>
+                                                {doctor.experienceYears !=
+                                                null
+                                                    ? `${doctor.experienceYears} năm`
+                                                    : "Chưa cập nhật"}
+                                            </span>
+                                        </div>
+
+                                        {/* Fee */}
+                                        <div className="mb-3">
+                                            <span className="text-muted">
+                                                💰 Phí khám:
+                                            </span>{" "}
+                                            <strong className="text-danger">
+                                                {formatCurrency(
+                                                    doctor.consultationFee
+                                                )}
+                                            </strong>
+                                        </div>
+
+                                        {/* Introduction */}
+                                        {doctor.introduction && (
+                                            <p
+                                                className="text-muted small mb-3"
+                                                style={{
+                                                    display:
+                                                        "-webkit-box",
+                                                    WebkitLineClamp: 2,
+                                                    WebkitBoxOrient:
+                                                        "vertical",
+                                                    overflow:
+                                                        "hidden",
+                                                }}
+                                            >
+                                                {
+                                                    doctor.introduction
+                                                }
+                                            </p>
+                                        )}
+
+                                        {/* Actions */}
+                                        <div className="d-flex gap-2 mt-auto">
+
+                                            <button
+                                                type="button"
+                                                className="btn btn-outline-primary flex-fill"
+                                                onClick={() =>
+                                                    handleViewDoctor(
+                                                        doctor.doctorId
+                                                    )
+                                                }
+                                            >
+                                                Xem hồ sơ
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                className="btn btn-primary flex-fill"
+                                                disabled={
+                                                    doctor.isActive ===
+                                                    false
+                                                }
+                                                onClick={() =>
+                                                    handleBookAppointment(
+                                                        doctor
+                                                    )
+                                                }
+                                            >
+                                                Đặt lịch
+                                            </button>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+        </div>
+    );
+}
