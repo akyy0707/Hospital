@@ -2,6 +2,8 @@ import { Link, NavLink } from "react-router-dom";
 import logo from "../../assets/logo.png";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
+import NotificationBell from "../../components/Notification/NotificationBell";
+
 export default function Header() {
     const navClass = ({ isActive }) =>
         `nav-link fw-semibold px-3 ${isActive ? "text-primary" : "text-dark"
@@ -84,6 +86,8 @@ export default function Header() {
                             >
                                 Liên hệ
                             </Link>
+
+                            <NotificationBell />
 
                             {/* User */}
                             <div className="dropdown">

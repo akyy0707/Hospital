@@ -46,7 +46,7 @@ public class NotificationController : ControllerBase
     // =====================================================
 
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [Authorize(Roles = "DOCTOR")]
     public async Task<IActionResult> Create(
         CreateNotificationRequest request)
     {
@@ -79,6 +79,7 @@ public class NotificationController : ControllerBase
     // =====================================================
 
     [HttpPut("{notificationId:int}/read")]
+    [Authorize]
     public async Task<IActionResult> MarkAsRead(
         int notificationId)
     {
@@ -116,6 +117,7 @@ public class NotificationController : ControllerBase
     // =====================================================
 
     [HttpPut("{notificationId:int}/unread")]
+    [Authorize]
     public async Task<IActionResult> MarkAsUnread(
         int notificationId)
     {
@@ -153,6 +155,7 @@ public class NotificationController : ControllerBase
     // =====================================================
 
     [HttpDelete("{notificationId:int}")]
+    [Authorize]
     public async Task<IActionResult> Delete(
         int notificationId)
     {

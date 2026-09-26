@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { forgotPassword } from "../services/authService";
-import "./Auth.css";
+import { forgotPassword } from "../../services/authService";
+import "../Auth.css";
 
 function ForgotPassword() {
     const navigate = useNavigate();
@@ -43,7 +43,7 @@ function ForgotPassword() {
             }
 
             setError(
-                "Không nhận được reset token từ máy chủ."
+                "Email không tồn tại"
             );
         } catch (err) {
             setError(

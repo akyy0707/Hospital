@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { registerUser } from "../services/authService";
-import "./Auth.css";
+import { registerUser } from "../../services/authService";
+import "../Auth.css";
 
 function Register() {
     const navigate = useNavigate();

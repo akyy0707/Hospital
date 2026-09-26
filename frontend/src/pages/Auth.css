@@ -5,7 +5,7 @@
 .auth-page {
     min-height: 100vh;
     display: flex;
-    justify-content: center;
+    justify-content: right;
     align-items: center;
 
     padding: 30px;
@@ -13,16 +13,18 @@
     background:
         linear-gradient(
             135deg,
-            #e8f3ff,
+            #007bff,
             #f7fbff
         );
 }
 
 .auth-card {
     width: 100%;
-    max-width: 430px;
+    max-width: 700px;
 
-    padding: 35px;
+    margin-right: 100px;
+
+    padding: 50px;
 
     background: white;
 
@@ -33,7 +35,7 @@
 }
 
 .register-card {
-    max-width: 470px;
+    max-width: 700px;
 }
 
 .auth-header {
