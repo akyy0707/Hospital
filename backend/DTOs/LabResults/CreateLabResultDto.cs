@@ -1,0 +1,23 @@
+
+namespace backend.DTOs.LabResults;
+
+public class CreateLabResultDto
+{
+    public int MedicalRecordId { get; set; }
+
+    public int PatientId { get; set; }
+
+    public string TestName { get; set; } = string.Empty;
+
+    public string? Result { get; set; }
+
+    public string? Unit { get; set; }
+
+    public string? ReferenceRange { get; set; }
+
+    public string? Conclusion { get; set; }
+
+    public DateTime ResultDate { get; set; }
+
+    public string? FileUrl { get; set; }
+}

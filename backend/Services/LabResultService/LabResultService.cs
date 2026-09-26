@@ -1,8 +1,9 @@
 using backend.Data;
+using backend.DTOs.LabResults;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services;
+namespace backend.Services.LabResultService;
 
 public class LabResultService
 {
@@ -40,43 +41,71 @@ public class LabResultService
             .FirstOrDefaultAsync(x => x.LabResultId == id);
     }
 
-    // CREATE
-    public async Task<LabResult> CreateAsync(LabResult result)
+    // CREATE - DTO
+    public async Task<LabResultDto> CreateAsync(
+        CreateLabResultDto dto)
     {
-        // Kiểm tra MedicalRecord tồn tại
+        // Kiểm tra MedicalRecord
         var medicalRecord = await _context.MedicalRecords
             .FirstOrDefaultAsync(x =>
-                x.MedicalRecordId == result.MedicalRecordId);
+                x.MedicalRecordId == dto.MedicalRecordId);
 
         if (medicalRecord == null)
         {
             throw new Exception(
-                $"MedicalRecordId {result.MedicalRecordId} không tồn tại.");
+                $"MedicalRecordId {dto.MedicalRecordId} không tồn tại.");
         }
 
-        // Kiểm tra Patient tồn tại
+        // Kiểm tra Patient
         var patient = await _context.Patients
             .FirstOrDefaultAsync(x =>
-                x.PatientId == result.PatientId);
+                x.PatientId == dto.PatientId);
 
         if (patient == null)
         {
             throw new Exception(
-                $"PatientId {result.PatientId} không tồn tại.");
+                $"PatientId {dto.PatientId} không tồn tại.");
         }
 
-        // Kiểm tra MedicalRecord có đúng bệnh nhân không
-        if (medicalRecord.PatientId != result.PatientId)
+        // Kiểm tra MedicalRecord thuộc Patient
+        if (medicalRecord.PatientId != dto.PatientId)
         {
             throw new Exception(
                 "MedicalRecordId không thuộc PatientId đã chọn.");
         }
 
-        _context.LabResults.Add(result);
+        // DTO -> Entity
+        var labResult = new LabResult
+        {
+            MedicalRecordId = dto.MedicalRecordId,
+            PatientId = dto.PatientId,
+            TestName = dto.TestName,
+            Result = dto.Result,
+            Unit = dto.Unit,
+            ReferenceRange = dto.ReferenceRange,
+            Conclusion = dto.Conclusion,
+            ResultDate = dto.ResultDate,
+            FileUrl = dto.FileUrl
+        };
+
+        _context.LabResults.Add(labResult);
 
         await _context.SaveChangesAsync();
 
-        return result;
+        // Entity -> DTO
+        return new LabResultDto
+        {
+            LabResultId = labResult.LabResultId,
+            MedicalRecordId = labResult.MedicalRecordId,
+            PatientId = labResult.PatientId,
+            TestName = labResult.TestName,
+            Result = labResult.Result,
+            Unit = labResult.Unit,
+            ReferenceRange = labResult.ReferenceRange,
+            Conclusion = labResult.Conclusion,
+            ResultDate = labResult.ResultDate,
+            FileUrl = labResult.FileUrl
+        };
     }
 
     // UPDATE
@@ -88,7 +117,6 @@ public class LabResultService
         if (result == null)
             return false;
 
-        // Kiểm tra MedicalRecord
         var medicalRecord = await _context.MedicalRecords
             .FirstOrDefaultAsync(x =>
                 x.MedicalRecordId == data.MedicalRecordId);
@@ -99,7 +127,6 @@ public class LabResultService
                 $"MedicalRecordId {data.MedicalRecordId} không tồn tại.");
         }
 
-        // Kiểm tra Patient
         var patient = await _context.Patients
             .FirstOrDefaultAsync(x =>
                 x.PatientId == data.PatientId);
@@ -110,7 +137,6 @@ public class LabResultService
                 $"PatientId {data.PatientId} không tồn tại.");
         }
 
-        // Kiểm tra MedicalRecord thuộc Patient
         if (medicalRecord.PatientId != data.PatientId)
         {
             throw new Exception(

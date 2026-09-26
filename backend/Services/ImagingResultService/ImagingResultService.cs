@@ -2,7 +2,7 @@ using backend.Data;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace backend.Services;
+namespace backend.Services.ImagingResultService;
 
 public class ImagingResultService
 {
@@ -39,6 +39,8 @@ public class ImagingResultService
 
     public async Task<ImagingResult> CreateAsync(ImagingResult result)
     {
+        await ValidateReferencesAsync(result.MedicalRecordId, result.PatientId);
+
         _context.ImagingResults.Add(result);
         await _context.SaveChangesAsync();
 
@@ -53,6 +55,8 @@ public class ImagingResultService
         if (result == null)
             return false;
 
+        await ValidateReferencesAsync(data.MedicalRecordId, data.PatientId);
+
         result.MedicalRecordId = data.MedicalRecordId;
         result.PatientId = data.PatientId;
         result.ImagingType = data.ImagingType;
@@ -64,6 +68,33 @@ public class ImagingResultService
         await _context.SaveChangesAsync();
 
         return true;
+    }
+
+    private async Task ValidateReferencesAsync(int medicalRecordId, int patientId)
+    {
+        var medicalRecord = await _context.MedicalRecords
+            .FirstOrDefaultAsync(x => x.MedicalRecordId == medicalRecordId);
+
+        if (medicalRecord == null)
+        {
+            throw new Exception(
+                $"MedicalRecordId {medicalRecordId} không tồn tại.");
+        }
+
+        var patientExists = await _context.Patients
+            .AnyAsync(x => x.PatientId == patientId);
+
+        if (!patientExists)
+        {
+            throw new Exception(
+                $"PatientId {patientId} không tồn tại.");
+        }
+
+        if (medicalRecord.PatientId != patientId)
+        {
+            throw new Exception(
+                "MedicalRecordId không thuộc PatientId đã chọn.");
+        }
     }
 
     public async Task<bool> DeleteAsync(int id)

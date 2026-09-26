@@ -1,13 +1,18 @@
 using System.Text;
 using backend.Data;
-using backend.Services;
 using backend.Hubs;
 
+using backend.Services;
 using backend.Services.AuthService;
 using backend.Services.UserService;
 using backend.Services.Notification;
+using backend.Services.ImagingResultService;
+using backend.Services.LabResultService;
+using backend.Services.NewsService;
+using backend.Services.HealthArticleService;
 using backend.Services.PatientService;
 using backend.Services.AppointmentService;
+using backend.Services.ServiceService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +62,9 @@ builder.Services.AddScoped<IDoctorService, DoctorService>();
 
 builder.Services.AddScoped<IPatientService, PatientService>();
 
-builder.Services.AddScoped<IAppointmentService,AppointmentService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+builder.Services.AddScoped<IServiceService, ServiceService>();
 
 // =====================================================
 // JWT
@@ -232,6 +239,8 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 
 app.UseHttpsRedirection();
+
+app.UseStaticFiles();
 
 app.UseCors("Frontend");
 

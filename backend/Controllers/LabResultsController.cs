@@ -1,6 +1,8 @@
+
 using backend.Models;
-using backend.Services;
+using backend.Services.LabResultService;
 using Microsoft.AspNetCore.Mvc;
+using backend.DTOs.LabResults;
 
 namespace backend.Controllers;
 
@@ -15,18 +17,21 @@ public class LabResultsController : ControllerBase
         _service = service;
     }
 
+    // GET: api/LabResults
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
     }
 
+    // GET: api/LabResults/patient/1
     [HttpGet("patient/{patientId}")]
     public async Task<IActionResult> GetByPatient(int patientId)
     {
         return Ok(await _service.GetByPatientIdAsync(patientId));
     }
 
+    // GET: api/LabResults/1
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -38,19 +43,31 @@ public class LabResultsController : ControllerBase
         return Ok(result);
     }
 
+    // POST: api/LabResults
     [HttpPost]
-    public async Task<IActionResult> Create(LabResult result)
+    public async Task<IActionResult> Create(CreateLabResultDto dto)
     {
-        var created = await _service.CreateAsync(result);
+        try
+        {
+            var result = await _service.CreateAsync(dto);
 
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = created.LabResultId },
-            created);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = result.LabResultId },
+                result
+            );
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
+    // PUT: api/LabResults/1
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, LabResult result)
+    public async Task<IActionResult> Update(
+        int id,
+        LabResult result)
     {
         var success = await _service.UpdateAsync(id, result);
 
@@ -60,6 +77,7 @@ public class LabResultsController : ControllerBase
         return Ok(await _service.GetByIdAsync(id));
     }
 
+    // DELETE: api/LabResults/1
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {

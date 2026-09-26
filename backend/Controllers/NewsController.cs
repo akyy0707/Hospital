@@ -1,5 +1,5 @@
 using backend.Models;
-using backend.Services;
+using backend.Services.NewsService;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;

@@ -10,7 +10,7 @@ export default function Footer() {
                     <div className="col-lg-4">
 
                         <h4 className="fw-bold mb-3">
-                            Bệnh viện Đại học Y Dược
+                            Bệnh viện HealHub
                         </h4>
 
                         <p className="text-white-50">
@@ -138,7 +138,7 @@ export default function Footer() {
 
                         <p className="text-white-50 mb-2">
                             <i className="bi bi-geo-alt me-2"></i>
-                            215 Hồng Bàng, TP. Hồ Chí Minh
+                            515 An Dương Vương, TP. Hồ Chí Minh
                         </p>
 
                         <p className="text-white-50 mb-2">
@@ -148,7 +148,7 @@ export default function Footer() {
 
                         <p className="text-white-50 mb-2">
                             <i className="bi bi-envelope me-2"></i>
-                            bvdhyd@umc.edu.vn
+                            bvhh@umc.edu.vn
                         </p>
 
                         <p className="text-white-50">
