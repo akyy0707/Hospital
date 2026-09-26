@@ -1,7 +1,5 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { NotificationProvider } from "./context/NotificationContext";
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
 import {
   BrowserRouter,
   Routes,
@@ -12,22 +10,12 @@ import {
 // =====================================================
 // LAYOUT
 // =====================================================
-
-import MainLayout from "./layouts/MainLayout";
 import PatientLayout from "./layouts/PatientLayout";
+import MainLayout from "./layouts/MainLayout";
 
 // =====================================================
 // PUBLIC PAGES
 // =====================================================
-
-import Welcome from "./pages/Welcome";
-import Dashboard from "./pages/Dashboard";
-
-import LabResults from "./pages/LabResults";
-import ImagingResults from "./pages/ImagingResults";
-import HealthArticles from "./pages/HealthArticles";
-import News from "./pages/News";
-import MainLayout from "./layouts/MainLayout";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 
@@ -36,200 +24,227 @@ import Register from "./pages/auth/Register";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import ResetPassword from "./pages/auth/ResetPassword";
 
+// =====================================================
+// ADMIN
+// =====================================================
 import AdminDashboard from "./pages/AdminDashboard";
+
+// =====================================================
+// OTHER MODULES
+// =====================================================
+import LabResults from "./pages/LabResults";
+import ImagingResults from "./pages/ImagingResults";
+import HealthArticles from "./pages/HealthArticles";
+import News from "./pages/News";
+
+// =====================================================
+// PATIENT
+// =====================================================
+import PatientProfilePage from "./pages/patient/PatientProfilePage";
+import MedicalHistoryPage from "./pages/patient/MedicalHistoryPage";
+import PatientAppointmentsPage from "./pages/patient/PatientAppointmentsPage";
+
+// =====================================================
+// APPOINTMENTS
+// =====================================================
+import DoctorSearchPage from "./pages/appointment/DoctorSearchPage";
+import BookAppointmentPage from "./pages/appointment/BookAppointmentPage";
+import AppointmentDetailPage from "./pages/appointment/AppointmentDetailPage";
+
+// =====================================================
+// DEPARTMENT
+// =====================================================
+import Departments from "./pages/departments/Departments";
+import DepartmentDetail from "./pages/departments/DepartmentDetail";
+
+// =====================================================
+// DOCTOR
+// =====================================================
+import Doctors from "./pages/doctors/Doctors";
+import DoctorDetail from "./pages/doctors/DoctorDetail";
+
+// =====================================================
+// DOCTOR SCHEDULE
+// =====================================================
+import DoctorSchedules from "./pages/schedules/DoctorSchedules";
+
 
 function App() {
   return (
     <NotificationProvider>
-    <BrowserRouter>
-      <Routes>
-        {/* Trang Welcome */}
-        <Route path="/" element={<Welcome />} />
+      <BrowserRouter>
+        <Routes>
 
-        {/* Authentication */}
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
-        <Route path="/reset-password" element={<ResetPassword />} />
+          {/* =====================================================
+              PUBLIC
+          ===================================================== */}
 
-        {/* Dashboard */}
+          {/* Welcome */}
+          <Route path="/" element={<Welcome />} />
 
-        {/* =================================================
-            PUBLIC
-        ================================================= */}
-
-        <Route
-          path="/"
-          element={<Welcome />}
-        />
-
-        <Route
-          path="/dashboard"
-          element={
-            <MainLayout>
-              <Dashboard />
-            </MainLayout>
-          }
-        />
-
-        {/* Xét nghiệm */}
-        {/* =================================================
-            OTHER MODULES
-        ================================================= */}
-
-        <Route
-          path="/lab-results"
-          element={<LabResults />}
-        />
-
-        {/* Hình ảnh */}
-        <Route
-          path="/imaging-results"
-          element={<ImagingResults />}
-        />
-
-        {/* Tin tức */}
-        <Route
-          path="/news"
-          element={<News />}
-        />
-
-        {/* Bài viết sức khỏe */}
-        <Route
-          path="/health-articles"
-          element={<HealthArticles />}
-        />
-
-        {/* Không tìm thấy route */}
-        <Route
-          path="*"
-          element={<Welcome />}
-        />
-        {/* =================================================
-            PATIENT + APPOINTMENT
-        ================================================= */}
-
-        <Route element={<PatientLayout />}>
-
-          {/* Patient Profile */}
-
+          {/* Authentication */}
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route
-            path="/patient/profile"
-            element={<PatientProfilePage />}
+            path="/forgot-password"
+            element={<ForgotPassword />}
+          />
+          <Route
+            path="/reset-password"
+            element={<ResetPassword />}
           />
 
-          {/* Medical History */}
+
+          {/* =====================================================
+              DASHBOARD
+          ===================================================== */}
 
           <Route
-            path="/patient/medical-history"
-            element={<MedicalHistoryPage />}
+            path="/dashboard"
+            element={
+              <MainLayout>
+                <Dashboard />
+              </MainLayout>
+            }
           />
 
-          {/* My Appointments */}
+
+          {/* =====================================================
+              OTHER MODULES
+          ===================================================== */}
+
+          {/* Xét nghiệm */}
+          <Route
+            path="/lab-results"
+            element={<LabResults />}
+          />
+
+          {/* Hình ảnh */}
+          <Route
+            path="/imaging-results"
+            element={<ImagingResults />}
+          />
+
+          {/* Tin tức */}
+          <Route
+            path="/news"
+            element={<News />}
+          />
+
+          {/* Bài viết sức khỏe */}
+          <Route
+            path="/health-articles"
+            element={<HealthArticles />}
+          />
+
+
+          {/* =====================================================
+              PATIENT + APPOINTMENT
+          ===================================================== */}
+
+          <Route element={<PatientLayout />}>
+
+            {/* Patient Profile */}
+            <Route
+              path="/patient/profile"
+              element={<PatientProfilePage />}
+            />
+
+            {/* Medical History */}
+            <Route
+              path="/patient/medical-history"
+              element={<MedicalHistoryPage />}
+            />
+
+            {/* My Appointments */}
+            <Route
+              path="/patient/appointments"
+              element={<PatientAppointmentsPage />}
+            />
+
+            {/* Search Doctor */}
+            <Route
+              path="/appointments/doctors"
+              element={<DoctorSearchPage />}
+            />
+
+            {/* Book Appointment */}
+            <Route
+              path="/appointments/book"
+              element={<BookAppointmentPage />}
+            />
+
+            {/* Appointment Detail */}
+            <Route
+              path="/appointments/:id"
+              element={<AppointmentDetailPage />}
+            />
+
+          </Route>
+
+
+          {/* =====================================================
+              DEPARTMENT
+          ===================================================== */}
 
           <Route
-            path="/patient/appointments"
-            element={<PatientAppointmentsPage />}
+            path="/departments"
+            element={<Departments />}
           />
-
-          {/* Search Doctor */}
 
           <Route
-            path="/appointments/doctors"
-            element={<DoctorSearchPage />}
+            path="/departments/:id"
+            element={<DepartmentDetail />}
           />
 
-          {/* Book Appointment */}
+
+          {/* =====================================================
+              DOCTOR
+          ===================================================== */}
 
           <Route
-            path="/appointments/book"
-            element={<BookAppointmentPage />}
+            path="/doctors"
+            element={<Doctors />}
           />
-
-          {/* Appointment Detail */}
 
           <Route
-            path="/appointments/:id"
-            element={<AppointmentDetailPage />}
+            path="/doctors/:id"
+            element={<DoctorDetail />}
           />
 
-        </Route>
 
-        {/* =================================================
-            DEPARTMENT
-        ================================================= */}
+          {/* =====================================================
+              DOCTOR SCHEDULE
+          ===================================================== */}
 
-        <Route
-          path="/departments"
-          element={<Departments />}
-        />
+          <Route
+            path="/doctor-schedules"
+            element={<DoctorSchedules />}
+          />
 
-        <Route
-          path="/departments/:id"
-          element={<DepartmentDetail />}
-        />
 
-        {/* =================================================
-            DOCTOR
-        ================================================= */}
+          {/* =====================================================
+              ADMIN
+          ===================================================== */}
 
-        <Route
-          path="/doctors"
-          element={<Doctors />}
-        />
+          <Route
+            path="/admin"
+            element={<AdminDashboard />}
+          />
 
-        <Route
-          path="/doctors/:id"
-          element={<DoctorDetail />}
-        />
 
-        {/* =================================================
-            DOCTOR SCHEDULE
-        ================================================= */}
+          {/* =====================================================
+              404
+          ===================================================== */}
 
-        <Route
-          path="/doctor-schedules"
-          element={<DoctorSchedules />}
-        />
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
 
-        {/* =================================================
-            404
-        ================================================= */}
-
-        <Route
-          path="*"
-          element={<Dashboard />}
-        />
-
-        <Route
-          path="/login"
-          element={<Login />}
-        />
-
-        <Route
-          path="/register"
-          element={<Register />}
-        />
-
-        <Route
-          path="/forgot-password"
-          element={<ForgotPassword />}
-        />
-
-        <Route
-          path="/reset-password"
-          element={<ResetPassword />}
-        />
-
-        <Route
-          path="/admin"
-          element={<AdminDashboard />}
-        />
-
-      </Routes>
-    </BrowserRouter>
-</NotificationProvider>
-    
+        </Routes>
+      </BrowserRouter>
+    </NotificationProvider>
   );
 }
 

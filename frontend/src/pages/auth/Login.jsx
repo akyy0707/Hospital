@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { loginUser } from "../../services/authService";
-import "../Auth.css";
+import "../../styles/Auth.css";
 
 function Login() {
     const navigate = useNavigate();
@@ -68,11 +68,13 @@ function Login() {
                     <p>Đăng nhập vào hệ thống bệnh viện</p>
                 </div>
 
-                {error && (
-                    <div className="auth-error">
-                        {error}
-                    </div>
-                )}
+                <div className="auth-message">
+                    {error ? (
+                        <div className="auth-error">
+                            {error}
+                        </div>
+                    ) : null}
+                </div>
 
                 <form onSubmit={handleSubmit}>
                     <div className="form-group">

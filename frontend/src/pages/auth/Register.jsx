@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../../services/authService";
-import "../Auth.css";
+import "../../styles/Auth.css";
 
 function Register() {
     const navigate = useNavigate();
@@ -34,6 +34,7 @@ function Register() {
         setError("");
         setSuccess("");
 
+        // Validate
         if (
             !formData.username ||
             !formData.email ||
@@ -65,7 +66,7 @@ function Register() {
                 phone: formData.phone || null,
             });
 
-            // Register backend đang trả AuthResponse
+            // Backend trả AuthResponse có token
             if (data?.token) {
                 localStorage.setItem("token", data.token);
 
@@ -95,7 +96,9 @@ function Register() {
                 }, 800);
             }
         } catch (err) {
-            setError(err.message || "Đăng ký thất bại.");
+            setError(
+                err.message || "Đăng ký thất bại."
+            );
         } finally {
             setLoading(false);
         }
@@ -103,27 +106,41 @@ function Register() {
 
     return (
         <div className="auth-page">
+
             <div className="auth-card register-card">
+
+                {/* Header */}
                 <div className="auth-header">
                     <h1>Đăng ký</h1>
                     <p>Tạo tài khoản bệnh nhân</p>
                 </div>
 
-                {error && (
-                    <div className="auth-error">
-                        {error}
-                    </div>
-                )}
 
-                {success && (
-                    <div className="auth-success">
-                        {success}
-                    </div>
-                )}
+                {/* Message */}
+                <div className="auth-message">
+                    {error ? (
+                        <div className="auth-error">
+                            {error}
+                        </div>
+                    ) : success ? (
+                        <div className="auth-success">
+                            {success}
+                        </div>
+                    ) : null}
+                </div>
 
-                <form onSubmit={handleSubmit}>
+
+                {/* Register Form */}
+                <form
+                    className="auth-form"
+                    onSubmit={handleSubmit}
+                >
+
+                    {/* Họ và tên */}
                     <div className="form-group">
-                        <label>Họ và tên *</label>
+                        <label>
+                            Họ và tên *
+                        </label>
 
                         <input
                             type="text"
@@ -134,8 +151,12 @@ function Register() {
                         />
                     </div>
 
+
+                    {/* Username */}
                     <div className="form-group">
-                        <label>Username *</label>
+                        <label>
+                            Username *
+                        </label>
 
                         <input
                             type="text"
@@ -146,8 +167,12 @@ function Register() {
                         />
                     </div>
 
+
+                    {/* Email */}
                     <div className="form-group">
-                        <label>Email *</label>
+                        <label>
+                            Email *
+                        </label>
 
                         <input
                             type="email"
@@ -158,8 +183,12 @@ function Register() {
                         />
                     </div>
 
+
+                    {/* Phone */}
                     <div className="form-group">
-                        <label>Số điện thoại</label>
+                        <label>
+                            Số điện thoại
+                        </label>
 
                         <input
                             type="text"
@@ -170,8 +199,12 @@ function Register() {
                         />
                     </div>
 
+
+                    {/* Password */}
                     <div className="form-group">
-                        <label>Mật khẩu *</label>
+                        <label>
+                            Mật khẩu *
+                        </label>
 
                         <input
                             type="password"
@@ -182,8 +215,12 @@ function Register() {
                         />
                     </div>
 
+
+                    {/* Confirm Password */}
                     <div className="form-group">
-                        <label>Xác nhận mật khẩu *</label>
+                        <label>
+                            Xác nhận mật khẩu *
+                        </label>
 
                         <input
                             type="password"
@@ -194,22 +231,32 @@ function Register() {
                         />
                     </div>
 
+
+                    {/* Submit */}
                     <button
                         type="submit"
                         className="auth-button"
                         disabled={loading}
                     >
-                        {loading ? "Đang đăng ký..." : "Đăng ký"}
+                        {loading
+                            ? "Đang đăng ký..."
+                            : "Đăng ký"}
                     </button>
+
                 </form>
 
+
+                {/* Footer */}
                 <div className="auth-footer">
                     Đã có tài khoản?{" "}
+
                     <Link to="/login">
                         Đăng nhập
                     </Link>
                 </div>
+
             </div>
+
         </div>
     );
 }

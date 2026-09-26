@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { forgotPassword } from "../../services/authService";
-import "../Auth.css";
+import "../../styles/Auth.css";
 
 function ForgotPassword() {
     const navigate = useNavigate();
@@ -67,11 +67,13 @@ function ForgotPassword() {
                     </p>
                 </div>
 
-                {error && (
-                    <div className="auth-error">
-                        {error}
-                    </div>
-                )}
+                <div className="auth-message">
+                    {error ? (
+                        <div className="auth-error">
+                            {error}
+                        </div>
+                    ) : null}
+                </div>
 
                 <form onSubmit={handleSubmit}>
 
