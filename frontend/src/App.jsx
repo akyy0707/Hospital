@@ -116,25 +116,41 @@ function App() {
           {/* Xét nghiệm */}
           <Route
             path="/lab-results"
-            element={<LabResults />}
+            element={
+              <MainLayout>
+                <LabResults />
+              </MainLayout>
+            }
           />
 
           {/* Hình ảnh */}
           <Route
             path="/imaging-results"
-            element={<ImagingResults />}
+            element={
+              <MainLayout>
+                <ImagingResults />
+              </MainLayout>
+            }
           />
 
           {/* Tin tức */}
           <Route
             path="/news"
-            element={<News />}
+            element={
+              <MainLayout>
+                <News />
+              </MainLayout>
+            }
           />
 
           {/* Bài viết sức khỏe */}
           <Route
             path="/health-articles"
-            element={<HealthArticles />}
+            element={
+              <MainLayout>
+                <HealthArticles />
+              </MainLayout>
+            }
           />
 
 

@@ -189,99 +189,6 @@ function ImagingResults() {
 
     return (
         <>
-            {/* ================= TOP BAR ================= */}
-
-            <div className="top-bar py-2">
-                <div className="container d-flex justify-content-between">
-                    <span>
-                        <i className="bi bi-heart-pulse me-2"></i>
-                        Hệ thống Quản lý Bệnh viện
-                    </span>
-
-                    <span>
-                        Hotline: 1900 0000
-                    </span>
-                </div>
-            </div>
-
-            {/* ================= NAVBAR ================= */}
-
-            <nav className="navbar navbar-expand-lg sticky-top">
-                <div className="container">
-
-                    <a
-                        className="navbar-brand brand"
-                        href="/"
-                    >
-                        <i className="bi bi-hospital me-2"></i>
-                        HOSPITAL CARE
-                    </a>
-
-                    <button
-                        className="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#nav"
-                    >
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-
-                    <div
-                        id="nav"
-                        className="collapse navbar-collapse"
-                    >
-                        <ul className="navbar-nav ms-auto">
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/"
-                                >
-                                    Trang chủ
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/lab-results"
-                                >
-                                    Xét nghiệm
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link active"
-                                    href="/imaging-results"
-                                >
-                                    Hình ảnh
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/news"
-                                >
-                                    Tin tức
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/health-articles"
-                                >
-                                    Thư viện sức khỏe
-                                </a>
-                            </li>
-
-                        </ul>
-                    </div>
-                </div>
-            </nav>
-
             {/* ================= HERO ================= */}
 
             <section className="hero py-5">
@@ -977,21 +884,6 @@ function ImagingResults() {
 
             {/* ================= FOOTER ================= */}
 
-            <footer className="mt-5 py-5">
-
-                <div className="container">
-
-                    <h5>
-                        HOSPITAL CARE
-                    </h5>
-
-                    <p>
-                        Hệ thống quản lý và chăm sóc sức khỏe.
-                    </p>
-
-                </div>
-
-            </footer>
         </>
     );
 }

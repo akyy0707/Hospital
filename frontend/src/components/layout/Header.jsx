@@ -262,7 +262,7 @@ export default function Header() {
 
                             <li className="nav-item">
                                 <NavLink
-                                    to="/health-library"
+                                    to="/health-articles"
                                     className={navClass}
                                 >
                                     Thư viện sức khỏe
