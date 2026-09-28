@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 export default function Footer() {
     return (
         <footer className="bg-dark text-white mt-5">
@@ -6,181 +8,149 @@ export default function Footer() {
 
                 <div className="row g-4">
 
-                    {/* Logo + giới thiệu */}
-                    <div className="col-lg-4">
+                    {/* ==========================================
+                        BRAND
+                    ========================================== */}
+                    <div className="col-lg-5">
 
-                        <h4 className="fw-bold mb-3">
-                            Bệnh viện HealHub
-                        </h4>
+                        <div className="d-flex align-items-center gap-2 mb-3">
 
-                        <p className="text-white-50">
-                            Hệ thống quản lý bệnh viện cung cấp các
-                            dịch vụ quản lý bệnh nhân, bác sĩ,
-                            chuyên khoa và lịch khám.
-                        </p>
+                            <div
+                                className="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                style={{
+                                    width: "44px",
+                                    height: "44px",
+                                }}
+                            >
+                                <i className="bi bi-heart-pulse fs-5"></i>
+                            </div>
 
-                        <div className="d-flex gap-3">
+                            <div>
+                                <h4 className="fw-bold mb-0">
+                                    HealHub
+                                </h4>
 
-                            <button className="btn btn-outline-light rounded-circle">
-                                <i className="bi bi-facebook"></i>
-                            </button>
-
-                            <button className="btn btn-outline-light rounded-circle">
-                                <i className="bi bi-youtube"></i>
-                            </button>
-
-                            <button className="btn btn-outline-light rounded-circle">
-                                <i className="bi bi-envelope"></i>
-                            </button>
+                                <small className="text-white-50">
+                                    Trung tâm y tế
+                                </small>
+                            </div>
 
                         </div>
 
+                        <p className="text-white-50 mb-0">
+                            Nền tảng hỗ trợ người bệnh tra cứu thông tin
+                            chuyên khoa, bác sĩ và đặt lịch khám.
+                        </p>
+
                     </div>
 
-
-                    {/* Liên kết */}
+                    {/* ==========================================
+                        KHÁM BỆNH
+                    ========================================== */}
                     <div className="col-6 col-lg-2">
 
                         <h6 className="fw-bold mb-3">
-                            Liên kết
+                            Khám bệnh
                         </h6>
 
-                        <ul className="list-unstyled">
+                        <ul className="list-unstyled mb-0">
 
                             <li className="mb-2">
-                                <a
-                                    href="/dashboard"
-                                    className="text-white-50 text-decoration-none"
-                                >
-                                    Trang chủ
-                                </a>
-                            </li>
-
-                            <li className="mb-2">
-                                <a
-                                    href="/departments"
+                                <Link
+                                    to="/departments"
                                     className="text-white-50 text-decoration-none"
                                 >
                                     Chuyên khoa
-                                </a>
+                                </Link>
                             </li>
 
                             <li className="mb-2">
-                                <a
-                                    href="/doctors"
+                                <Link
+                                    to="/doctors"
                                     className="text-white-50 text-decoration-none"
                                 >
                                     Bác sĩ
-                                </a>
+                                </Link>
                             </li>
 
-                            <li className="mb-2">
-                                <a
-                                    href="/appointments"
+                            <li>
+                                <Link
+                                    to="/appointments/book"
                                     className="text-white-50 text-decoration-none"
                                 >
-                                    Lịch hẹn
-                                </a>
+                                    Đặt lịch
+                                </Link>
                             </li>
 
                         </ul>
 
                     </div>
 
-
-                    {/* Hỗ trợ */}
+                    {/* ==========================================
+                        THÔNG TIN
+                    ========================================== */}
                     <div className="col-6 col-lg-2">
 
                         <h6 className="fw-bold mb-3">
-                            Hỗ trợ
+                            Thông tin
                         </h6>
 
-                        <ul className="list-unstyled">
+                        <ul className="list-unstyled mb-0">
 
                             <li className="mb-2">
-                                <a
-                                    href="#"
+                                <Link
+                                    to="/news"
                                     className="text-white-50 text-decoration-none"
                                 >
-                                    Hướng dẫn
-                                </a>
+                                    Tin tức
+                                </Link>
                             </li>
 
-                            <li className="mb-2">
-                                <a
-                                    href="#"
+                            <li>
+                                <Link
+                                    to="/health-articles"
                                     className="text-white-50 text-decoration-none"
                                 >
-                                    Câu hỏi thường gặp
-                                </a>
-                            </li>
-
-                            <li className="mb-2">
-                                <a
-                                    href="#"
-                                    className="text-white-50 text-decoration-none"
-                                >
-                                    Chính sách
-                                </a>
+                                    Bài viết sức khỏe
+                                </Link>
                             </li>
 
                         </ul>
 
                     </div>
 
-
-                    {/* Liên hệ */}
-                    <div className="col-lg-4">
+                    {/* ==========================================
+                        CONTACT
+                    ========================================== */}
+                    <div className="col-lg-3">
 
                         <h6 className="fw-bold mb-3">
-                            Thông tin liên hệ
+                            Liên hệ
                         </h6>
 
                         <p className="text-white-50 mb-2">
                             <i className="bi bi-geo-alt me-2"></i>
-                            515 An Dương Vương, TP. Hồ Chí Minh
+                            TP. Hồ Chí Minh
                         </p>
 
                         <p className="text-white-50 mb-2">
                             <i className="bi bi-telephone me-2"></i>
-                            028 3855 4269
+                            Hotline: 1900 0000
                         </p>
 
-                        <p className="text-white-50 mb-2">
+                        <p className="text-white-50 mb-0">
                             <i className="bi bi-envelope me-2"></i>
-                            bvhh@umc.edu.vn
-                        </p>
-
-                        <p className="text-white-50">
-                            <i className="bi bi-clock me-2"></i>
-                            Thứ 2 - Thứ 6: 07:00 - 17:00
+                            support@healhub.vn
                         </p>
 
                     </div>
 
                 </div>
 
-            </div>
+                <hr className="border-secondary my-4" />
 
-
-            {/* Copyright */}
-            <div className="border-top border-secondary">
-
-                <div className="container py-3">
-
-                    <div className="d-flex justify-content-between
-                          align-items-center flex-wrap gap-2">
-
-                        <small className="text-white-50">
-                            © 2026 Hospital Management System
-                        </small>
-
-                        <small className="text-white-50">
-                            Designed with Bootstrap
-                        </small>
-
-                    </div>
-
+                <div className="text-center text-white-50 small">
+                    © 2026 HealHub - Trung tâm y tế
                 </div>
 
             </div>

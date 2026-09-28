@@ -19,20 +19,17 @@ namespace backend.Migrations
                 name: "FK_News_Users_AuthorId",
                 table: "News");
 
-            migrationBuilder.DropColumn(
-                name: "DateOfBirth",
-                table: "Users");
-
-            migrationBuilder.RenameColumn(
-                name: "UpdatedAt",
-                table: "Users",
-                newName: "PasswordResetTokenExpiry");
-
             migrationBuilder.AddColumn<string>(
                 name: "PasswordResetTokenHash",
                 table: "Users",
                 type: "nvarchar(255)",
                 maxLength: 255,
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTime>(
+                name: "PasswordResetTokenExpiry",
+                table: "Users",
+                type: "datetime2",
                 nullable: true);
 
             migrationBuilder.AddForeignKey(
@@ -67,16 +64,9 @@ namespace backend.Migrations
                 name: "PasswordResetTokenHash",
                 table: "Users");
 
-            migrationBuilder.RenameColumn(
+            migrationBuilder.DropColumn(
                 name: "PasswordResetTokenExpiry",
-                table: "Users",
-                newName: "UpdatedAt");
-
-            migrationBuilder.AddColumn<DateTime>(
-                name: "DateOfBirth",
-                table: "Users",
-                type: "datetime2",
-                nullable: true);
+                table: "Users");
 
             migrationBuilder.AddForeignKey(
                 name: "FK_HealthArticles_Users_AuthorId",

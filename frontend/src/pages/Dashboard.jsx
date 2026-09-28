@@ -1,199 +1,90 @@
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 
-function Dashboard() {
+export default function Dashboard() {
+
+    const [user, setUser] = useState(null);
+    const [role, setRole] = useState("");
+
+    useEffect(() => {
+
+        try {
+            const storedUser = JSON.parse(
+                localStorage.getItem("user") || "null"
+            );
+
+            setUser(storedUser);
+
+            const currentRole = String(
+                storedUser?.role ||
+                storedUser?.Role ||
+                ""
+            ).toUpperCase();
+
+            setRole(currentRole);
+
+        } catch {
+            setUser(null);
+            setRole("");
+        }
+
+    }, []);
+
+    const fullName =
+        user?.fullName ||
+        user?.FullName ||
+        user?.name ||
+        "Người dùng";
+
+    // ============================================================
+    // CHƯA CÓ ROLE
+    // ============================================================
+
+    if (!role) {
+        return (
+            <div className="container py-5">
+
+                <div className="alert alert-warning">
+                    Không xác định được vai trò tài khoản.
+                </div>
+
+            </div>
+        );
+    }
+
     return (
-        <>
+        <div className="bg-light min-vh-100">
 
-            {/* Services */}
-            <section className="container py-5">
-
-                <div className="text-center mb-5">
-
-                    <p className="text-primary fw-semibold">
-                        DỊCH VỤ Y TẾ
-                    </p>
-
-                    <h2 className="fw-bold">
-                        Bạn cần khám chữa bệnh?
-                    </h2>
-
-                </div>
-
-
-                <div className="row g-4">
-
-                    <ServiceCard
-                        icon="bi-calendar-check"
-                        title="Đặt lịch khám"
-                        description="Đặt lịch khám trực tuyến nhanh chóng và thuận tiện."
-                        link="/appointments"
-                    />
-
-                    <ServiceCard
-                        icon="bi-person-badge"
-                        title="Tìm bác sĩ"
-                        description="Tra cứu thông tin bác sĩ và chuyên môn."
-                        link="/doctors"
-                    />
-
-                    <ServiceCard
-                        icon="bi-hospital"
-                        title="Chuyên khoa"
-                        description="Tìm hiểu các chuyên khoa của bệnh viện."
-                        link="/departments"
-                    />
-
-                    <ServiceCard
-                        icon="bi-clock-history"
-                        title="Lịch làm việc"
-                        description="Xem lịch làm việc của các bác sĩ."
-                        link="/schedules"
-                    />
-
-                </div>
-
-            </section>
-
-
-            {/* Statistics */}
+            {/* =====================================================
+                HEADER DASHBOARD
+            ===================================================== */}
             <section className="bg-primary text-white">
 
-                <div className="container py-5">
+                <div className="container py-4">
 
-                    <div className="text-center mb-5">
-
-                        <p className="fw-semibold">
-                            BỆNH VIỆN ĐẠI HỌC Y DƯỢC
-                        </p>
-
-                        <h2 className="fw-bold">
-                            Chăm sóc sức khỏe toàn diện
-                        </h2>
-
-                    </div>
-
-
-                    <div className="row text-center">
-
-                        <Statistic
-                            number="2.7M+"
-                            title="Lượt khám bệnh"
-                        />
-
-                        <Statistic
-                            number="120K+"
-                            title="Lượt điều trị"
-                        />
-
-                        <Statistic
-                            number="44K+"
-                            title="Ca phẫu thuật"
-                        />
-
-                        <Statistic
-                            number="40+"
-                            title="Chuyên khoa"
-                        />
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            {/* About */}
-            <section className="container py-5">
-
-                <div className="row align-items-center g-5">
-
-                    <div className="col-lg-6">
-
-                        <img
-                            src="https://bvdaihoc.com.vn/_next/image?q=80&url=%2Fimages%2Fwelcome%2Fwelcome-medical.jpg&w=1600"
-                            alt="Medical"
-                            className="img-fluid rounded-4 shadow"
-                        />
-
-                    </div>
-
-
-                    <div className="col-lg-6">
-
-                        <p className="text-primary fw-semibold">
-                            VỀ BỆNH VIỆN
-                        </p>
-
-                        <h2 className="fw-bold mb-4">
-                            Tiên phong trong chăm sóc sức khỏe
-                        </h2>
-
-                        <p className="text-secondary fs-5">
-                            Bệnh viện hướng đến việc cung cấp dịch vụ
-                            chăm sóc sức khỏe chất lượng cao, kết hợp
-                            giữa điều trị, nghiên cứu và đào tạo.
-                        </p>
-
-                        <p className="text-secondary">
-                            Đội ngũ bác sĩ và nhân viên y tế luôn nỗ lực
-                            mang đến trải nghiệm khám chữa bệnh an toàn,
-                            hiệu quả và thuận tiện cho người bệnh.
-                        </p>
-
-                        <Link
-                            to="/departments"
-                            className="btn btn-primary px-4"
-                        >
-                            Tìm hiểu thêm
-                            <i className="bi bi-arrow-right ms-2"></i>
-                        </Link>
-
-                    </div>
-
-                </div>
-
-            </section>
-
-
-            {/* Departments */}
-            <section className="bg-light">
-
-                <div className="container py-5">
-
-                    <div className="d-flex justify-content-between align-items-center mb-4">
+                    <div className="d-flex justify-content-between align-items-center">
 
                         <div>
 
-                            <p className="text-primary fw-semibold mb-1">
-                                CHUYÊN MÔN
+                            <p className="mb-1 opacity-75">
+                                Xin chào,
                             </p>
 
-                            <h2 className="fw-bold">
-                                Chuyên khoa
+                            <h2 className="fw-bold mb-1">
+                                {fullName}
                             </h2>
+
+                            <span className="badge bg-light text-primary">
+                                {role}
+                            </span>
 
                         </div>
 
-                        <Link
-                            to="/departments"
-                            className="btn btn-outline-primary"
-                        >
-                            Xem tất cả
-                        </Link>
+                        <div className="d-none d-md-block">
 
-                    </div>
+                            <i className="bi bi-speedometer2 display-5"></i>
 
-
-                    <div className="row g-3">
-
-                        <Department name="Khoa Cấp cứu" />
-                        <Department name="Khoa Tim mạch" />
-                        <Department name="Khoa Thần kinh" />
-                        <Department name="Khoa Mắt" />
-                        <Department name="Khoa Tai Mũi Họng" />
-                        <Department name="Khoa Da liễu" />
-                        <Department name="Khoa Phụ sản" />
-                        <Department name="Khoa Ngoại" />
+                        </div>
 
                     </div>
 
@@ -201,80 +92,136 @@ function Dashboard() {
 
             </section>
 
+            {/* =====================================================
+                PATIENT DASHBOARD
+            ===================================================== */}
+            {role === "PATIENT" && (
+                <PatientDashboard />
+            )}
 
-            {/* News */}
-            <section className="container py-5">
+            {/* =====================================================
+                DOCTOR DASHBOARD
+            ===================================================== */}
+            {role === "DOCTOR" && (
+                <DoctorDashboard />
+            )}
 
-                <div className="d-flex justify-content-between align-items-center mb-4">
+            {/* =====================================================
+                ADMIN DASHBOARD
+            ===================================================== */}
+            {role === "ADMIN" && (
+                <AdminDashboard />
+            )}
 
-                    <div>
-
-                        <p className="text-primary fw-semibold mb-1">
-                            CẬP NHẬT
-                        </p>
-
-                        <h2 className="fw-bold">
-                            Tin tức & Sự kiện
-                        </h2>
-
-                    </div>
-
-                    <button className="btn btn-outline-primary">
-                        Xem tất cả
-                    </button>
-
-                </div>
-
-
-                <div className="row g-4">
-
-                    <NewsCard
-                        image="https://bvdaihoc.com.vn/_next/image?q=80&url=%2Fimages%2Fwelcome%2Fwelcome-medical.jpg&w=1200"
-                        title="Thông tin hoạt động bệnh viện"
-                    />
-
-                    <NewsCard
-                        image="https://bvdaihoc.com.vn/_next/image?q=80&url=%2Fimages%2Fwelcome%2Fwelcome-patient.jpg&w=1200"
-                        title="Thông tin chăm sóc sức khỏe"
-                    />
-
-                    <NewsCard
-                        image="https://bvdaihoc.com.vn/_next/image?q=80&url=%2Fimages%2Fwelcome%2Fwelcome-umcers-1.jpg&w=1200"
-                        title="Tin tức mới nhất"
-                    />
-
-                </div>
-
-            </section>
+        </div>
+    );
+}
 
 
-            {/* Booking */}
-            <section className="container pb-5">
+/* ================================================================
+   PATIENT DASHBOARD
+================================================================ */
 
-                <div className="bg-primary text-white rounded-4 p-5">
+function PatientDashboard() {
 
-                    <div className="row align-items-center">
+    return (
+        <main className="container py-5">
 
-                        <div className="col-lg-8">
+            {/* QUICK ACTIONS */}
 
-                            <h2 className="fw-bold">
-                                Bạn cần đặt lịch khám?
-                            </h2>
+            <h4 className="fw-bold mb-4">
+                Tổng quan bệnh nhân
+            </h4>
 
-                            <p className="mb-lg-0">
-                                Chủ động thời gian khám bệnh của bạn.
-                            </p>
+            <div className="row g-4">
+
+                <DashboardCard
+                    icon="bi-calendar-plus"
+                    title="Đặt lịch khám"
+                    description="Tìm bác sĩ và đăng ký lịch khám."
+                    to="/appointments/book"
+                />
+
+                <DashboardCard
+                    icon="bi-calendar-check"
+                    title="Lịch hẹn của tôi"
+                    description="Xem và quản lý các lịch hẹn."
+                    to="/patient/appointments"
+                />
+
+                <DashboardCard
+                    icon="bi-file-medical"
+                    title="Hồ sơ bệnh án"
+                    description="Xem lịch sử khám và hồ sơ y tế."
+                    to="/patient/medical-history"
+                />
+
+                <DashboardCard
+                    icon="bi-person"
+                    title="Thông tin cá nhân"
+                    description="Xem và cập nhật thông tin."
+                    to="/patient/profile"
+                />
+
+            </div>
+
+            {/* INFORMATION */}
+
+            <div className="row g-4 mt-2">
+
+                <div className="col-lg-8">
+
+                    <div className="card border-0 shadow-sm">
+
+                        <div className="card-body p-4">
+
+                            <h5 className="fw-bold mb-4">
+                                Lịch hẹn sắp tới
+                            </h5>
+
+                            <div className="text-center py-4">
+
+                                <i className="bi bi-calendar3 display-4 text-secondary"></i>
+
+                                <p className="text-secondary mt-3 mb-3">
+                                    Chưa có lịch hẹn sắp tới.
+                                </p>
+
+                                <Link
+                                    to="/appointments/book"
+                                    className="btn btn-primary"
+                                >
+                                    Đặt lịch khám
+                                </Link>
+
+                            </div>
 
                         </div>
 
-                        <div className="col-lg-4 text-lg-end">
+                    </div>
+
+                </div>
+
+                <div className="col-lg-4">
+
+                    <div className="card border-0 shadow-sm">
+
+                        <div className="card-body p-4">
+
+                            <h5 className="fw-bold">
+                                Thông tin sức khỏe
+                            </h5>
+
+                            <p className="text-secondary">
+                                Theo dõi thông tin khám chữa bệnh
+                                của bạn tại HealHub.
+                            </p>
 
                             <Link
-                                to="/appointments"
-                                className="btn btn-light btn-lg px-4"
+                                to="/patient/medical-history"
+                                className="btn btn-outline-primary"
                             >
-                                <i className="bi bi-calendar-check me-2"></i>
-                                Đặt lịch ngay
+                                Xem hồ sơ
                             </Link>
 
                         </div>
@@ -283,171 +230,285 @@ function Dashboard() {
 
                 </div>
 
-            </section>
+            </div>
 
-        </>
+        </main>
     );
 }
 
 
-/* =====================================================
-   SERVICE CARD
-===================================================== */
+/* ================================================================
+   DOCTOR DASHBOARD
+================================================================ */
 
-function ServiceCard({
+function DoctorDashboard() {
+
+    return (
+        <main className="container py-5">
+
+            <h4 className="fw-bold mb-4">
+                Tổng quan bác sĩ
+            </h4>
+
+            <div className="row g-4">
+
+                <DashboardCard
+                    icon="bi-calendar-week"
+                    title="Lịch làm việc"
+                    description="Quản lý lịch làm việc và khung giờ khám."
+                    to="/doctor-schedules"
+                />
+
+                <DashboardCard
+                    icon="bi-calendar-check"
+                    title="Lịch hẹn"
+                    description="Xem các lịch hẹn của bệnh nhân."
+                    to="/doctor/appointments"
+                />
+
+                <DashboardCard
+                    icon="bi-person-vcard"
+                    title="Thông tin bác sĩ"
+                    description="Xem thông tin hồ sơ chuyên môn."
+                    to="/doctors"
+                />
+
+                <DashboardCard
+                    icon="bi-hospital"
+                    title="Chuyên khoa"
+                    description="Xem thông tin chuyên khoa."
+                    to="/departments"
+                />
+
+            </div>
+
+            <div className="row g-4 mt-2">
+
+                <div className="col-md-4">
+
+                    <StatCard
+                        icon="bi-calendar-check"
+                        number="0"
+                        label="Lịch hẹn hôm nay"
+                    />
+
+                </div>
+
+                <div className="col-md-4">
+
+                    <StatCard
+                        icon="bi-people"
+                        number="0"
+                        label="Bệnh nhân hôm nay"
+                    />
+
+                </div>
+
+                <div className="col-md-4">
+
+                    <StatCard
+                        icon="bi-clock"
+                        number="0"
+                        label="Ca khám còn lại"
+                    />
+
+                </div>
+
+            </div>
+
+        </main>
+    );
+}
+
+
+/* ================================================================
+   ADMIN DASHBOARD
+================================================================ */
+
+function AdminDashboard() {
+
+    return (
+        <main className="container py-5">
+
+            <h4 className="fw-bold mb-4">
+                Tổng quan hệ thống
+            </h4>
+
+            <div className="row g-4">
+
+                <DashboardCard
+                    icon="bi-person-badge"
+                    title="Quản lý bác sĩ"
+                    description="Quản lý thông tin đội ngũ bác sĩ."
+                    to="/doctors"
+                />
+
+                <DashboardCard
+                    icon="bi-people"
+                    title="Quản lý bệnh nhân"
+                    description="Quản lý thông tin bệnh nhân."
+                    to="/patients"
+                />
+
+                <DashboardCard
+                    icon="bi-hospital"
+                    title="Quản lý chuyên khoa"
+                    description="Quản lý các chuyên khoa."
+                    to="/departments"
+                />
+
+                <DashboardCard
+                    icon="bi-calendar-check"
+                    title="Lịch khám"
+                    description="Theo dõi lịch khám của hệ thống."
+                    to="/appointments"
+                />
+
+            </div>
+
+            <div className="row g-4 mt-2">
+
+                <div className="col-md-3">
+
+                    <StatCard
+                        icon="bi-people"
+                        number="0"
+                        label="Bệnh nhân"
+                    />
+
+                </div>
+
+                <div className="col-md-3">
+
+                    <StatCard
+                        icon="bi-person-badge"
+                        number="0"
+                        label="Bác sĩ"
+                    />
+
+                </div>
+
+                <div className="col-md-3">
+
+                    <StatCard
+                        icon="bi-hospital"
+                        number="0"
+                        label="Chuyên khoa"
+                    />
+
+                </div>
+
+                <div className="col-md-3">
+
+                    <StatCard
+                        icon="bi-calendar-check"
+                        number="0"
+                        label="Lịch khám"
+                    />
+
+                </div>
+
+            </div>
+
+        </main>
+    );
+}
+
+
+/* ================================================================
+   DASHBOARD CARD
+================================================================ */
+
+function DashboardCard({
     icon,
     title,
     description,
-    link,
+    to,
 }) {
+
     return (
-        <div className="col-12 col-sm-6 col-lg-3">
+        <div className="col-sm-6 col-lg-3">
 
             <Link
-                to={link}
-                className="text-decoration-none text-dark"
+                to={to}
+                className="card border-0 shadow-sm h-100 text-dark text-decoration-none"
             >
-
-                <div className="card border-0 shadow-sm h-100">
-
-                    <div className="card-body p-4">
-
-                        <div
-                            className="bg-primary bg-opacity-10 rounded-circle
-                         d-flex align-items-center justify-content-center mb-4"
-                            style={{
-                                width: "60px",
-                                height: "60px",
-                            }}
-                        >
-
-                            <i
-                                className={`bi ${icon} text-primary fs-3`}
-                            ></i>
-
-                        </div>
-
-                        <h5 className="fw-bold">
-                            {title}
-                        </h5>
-
-                        <p className="text-secondary">
-                            {description}
-                        </p>
-
-                        <span className="text-primary fw-semibold">
-                            Xem thêm
-                            <i className="bi bi-arrow-right ms-2"></i>
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </Link>
-
-        </div>
-    );
-}
-
-
-/* =====================================================
-   STATISTIC
-===================================================== */
-
-function Statistic({ number, title }) {
-    return (
-        <div className="col-6 col-lg-3 mb-4 mb-lg-0">
-
-            <h2 className="display-5 fw-bold">
-                {number}
-            </h2>
-
-            <p className="mb-0">
-                {title}
-            </p>
-
-        </div>
-    );
-}
-
-
-/* =====================================================
-   DEPARTMENT
-===================================================== */
-
-function Department({ name }) {
-    return (
-        <div className="col-12 col-sm-6 col-lg-3">
-
-            <Link
-                to="/departments"
-                className="text-decoration-none"
-            >
-
-                <div className="card border-0 shadow-sm h-100">
-
-                    <div className="card-body p-4">
-
-                        <i
-                            className="bi bi-heart-pulse
-                         text-primary fs-2"
-                        ></i>
-
-                        <h6 className="fw-bold text-dark mt-3">
-                            {name}
-                        </h6>
-
-                        <span className="text-primary small">
-                            Xem chi tiết
-                            <i className="bi bi-arrow-right ms-2"></i>
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </Link>
-
-        </div>
-    );
-}
-
-
-/* =====================================================
-   NEWS CARD
-===================================================== */
-
-function NewsCard({ image, title }) {
-    return (
-        <div className="col-12 col-md-4">
-
-            <div className="card border-0 shadow-sm h-100">
-
-                <img
-                    src={image}
-                    alt={title}
-                    className="card-img-top"
-                    style={{
-                        height: "220px",
-                        objectFit: "cover",
-                    }}
-                />
 
                 <div className="card-body p-4">
 
-                    <small className="text-primary fw-semibold">
-                        TIN TỨC
-                    </small>
+                    <div
+                        className="bg-primary-subtle rounded-3 d-flex align-items-center justify-content-center mb-3"
+                        style={{
+                            width: "55px",
+                            height: "55px",
+                        }}
+                    >
 
-                    <h5 className="fw-bold mt-2">
+                        <i
+                            className={`bi ${icon} fs-3 text-primary`}
+                        ></i>
+
+                    </div>
+
+                    <h5 className="fw-bold">
                         {title}
                     </h5>
 
-                    <p className="text-secondary small mb-0">
-                        <i className="bi bi-calendar3 me-2"></i>
-                        14/09/2026
+                    <p className="text-secondary mb-0">
+                        {description}
                     </p>
+
+                </div>
+
+            </Link>
+
+        </div>
+    );
+}
+
+
+/* ================================================================
+   STAT CARD
+================================================================ */
+
+function StatCard({
+    icon,
+    number,
+    label,
+}) {
+
+    return (
+        <div className="card border-0 shadow-sm h-100">
+
+            <div className="card-body p-4">
+
+                <div className="d-flex align-items-center gap-3">
+
+                    <div
+                        className="bg-primary-subtle rounded-circle d-flex align-items-center justify-content-center"
+                        style={{
+                            width: "55px",
+                            height: "55px",
+                        }}
+                    >
+
+                        <i
+                            className={`bi ${icon} fs-4 text-primary`}
+                        ></i>
+
+                    </div>
+
+                    <div>
+
+                        <h3 className="fw-bold mb-0">
+                            {number}
+                        </h3>
+
+                        <span className="text-secondary">
+                            {label}
+                        </span>
+
+                    </div>
 
                 </div>
 
@@ -456,5 +517,3 @@ function NewsCard({ image, title }) {
         </div>
     );
 }
-
-export default Dashboard;

@@ -36,6 +36,8 @@ import LabResults from "./pages/LabResults";
 import ImagingResults from "./pages/ImagingResults";
 import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
+import MedicineManagement from "./pages/MedicineManagement";
+import MedicalRecordsWorkspace from "./pages/MedicalRecordsWorkspace";
 
 // =====================================================
 // PATIENT

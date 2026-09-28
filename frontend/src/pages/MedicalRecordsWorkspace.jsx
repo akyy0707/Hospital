@@ -1,0 +1,284 @@
+import { useEffect, useState } from "react";
+import { AlertCircle, Search } from "lucide-react";
+import { Button, Field, TextInput } from "../components/ui";
+import medicalModuleService from "../services/medicalModuleService";
+import PatientMedicalHistory from "./PatientMedicalHistory";
+import MedicalRecord, { NewRecordModal } from "./MedicalRecord";
+import PrescriptionForm from "./PrescriptionForm";
+import PrescriptionDetail from "./PrescriptionDetail";
+
+export default function MedicalRecordsWorkspace() {
+  const [lookupType, setLookupType] = useState("patient");
+  const [lookupId, setLookupId] = useState("");
+  const [records, setRecords] = useState([]);
+  const [selectedRecord, setSelectedRecord] = useState(null);
+  const [medicines, setMedicines] = useState([]);
+  const [showRecordForm, setShowRecordForm] = useState(false);
+  const [showPrescriptionForm, setShowPrescriptionForm] = useState(false);
+  const [prescriptionRecord, setPrescriptionRecord] = useState(null);
+  const [activePrescription, setActivePrescription] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  function notify(type, message) {
+    setNotice({ type, message });
+  }
+
+  useEffect(() => {
+    let active = true;
+    medicalModuleService.getMedicines({ onlyActive: false })
+      .then((data) => {
+        if (active) setMedicines(data || []);
+      })
+      .catch((error) => {
+        if (active) notify("error", error.message);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function loadRecord(id) {
+    const data = await medicalModuleService.getMedicalRecord(id);
+    setSelectedRecord(data);
+    return data;
+  }
+
+  async function loadHistory(event) {
+    event.preventDefault();
+    const id = Number(lookupId);
+    if (!Number.isInteger(id) || id <= 0) {
+      notify("error", "Nhập mã bệnh nhân hoặc bác sĩ hợp lệ.");
+      return;
+    }
+
+    setBusy(true);
+    setNotice(null);
+    setSelectedRecord(null);
+    try {
+      const data = lookupType === "patient"
+        ? await medicalModuleService.getMedicalRecordsByPatient(id)
+        : await medicalModuleService.getMedicalRecordsByDoctor(id);
+      setRecords(data || []);
+      if (data?.length) await loadRecord(data[0].medicalRecordId);
+    } catch (error) {
+      setRecords([]);
+      notify("error", error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function selectRecord(id) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await loadRecord(id);
+    } catch (error) {
+      notify("error", error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function refreshSelectedRecord() {
+    if (selectedRecord?.medicalRecordId) {
+      await loadRecord(selectedRecord.medicalRecordId);
+    }
+  }
+
+  const diagnosisApi = {
+    getHistoryByPatient: (patientId) => records.filter((record) => record.patientId === patientId),
+    updateMedicalRecord: async (id, data) => {
+      const updated = await medicalModuleService.updateMedicalRecord(id, {
+        symptoms: data.symptoms,
+        examination: data.examination,
+        conclusion: data.conclusion,
+        treatment: data.treatment,
+        note: data.note,
+      });
+      setSelectedRecord(updated);
+      return updated;
+    },
+    createDiagnosis: async (data) => {
+      const result = await medicalModuleService.createDiagnosis(data);
+      await refreshSelectedRecord();
+      return result;
+    },
+    updateDiagnosis: async (id, data) => {
+      const result = await medicalModuleService.updateDiagnosis(id, data);
+      await refreshSelectedRecord();
+      return result;
+    },
+    deleteDiagnosis: async (id) => {
+      const result = await medicalModuleService.deleteDiagnosis(id);
+      await refreshSelectedRecord();
+      return result;
+    },
+  };
+
+  async function createMedicalRecord(data) {
+    setBusy(true);
+    try {
+      const created = await medicalModuleService.createMedicalRecord(data);
+      setShowRecordForm(false);
+      notify("success", "Đã tạo bệnh án từ lịch hẹn.");
+      await loadRecord(created.medicalRecordId);
+      if (lookupId) {
+        const id = Number(lookupId);
+        const list = lookupType === "patient"
+          ? await medicalModuleService.getMedicalRecordsByPatient(id)
+          : await medicalModuleService.getMedicalRecordsByDoctor(id);
+        setRecords(list || []);
+      }
+    } catch (error) {
+      notify("error", error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createPrescription(data) {
+    setBusy(true);
+    try {
+      await medicalModuleService.createPrescription(data);
+      setShowPrescriptionForm(false);
+      notify("success", "Đã lưu đơn thuốc.");
+      await refreshSelectedRecord();
+    } catch (error) {
+      notify("error", error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openPrescription(id) {
+    setBusy(true);
+    try {
+      setActivePrescription(await medicalModuleService.getPrescription(id));
+    } catch (error) {
+      notify("error", error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updatePrescription(action, successMessage) {
+    setBusy(true);
+    try {
+      const updated = await action();
+      setActivePrescription(updated);
+      await refreshSelectedRecord();
+      notify("success", successMessage);
+      return true;
+    } catch (error) {
+      notify("error", error.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const diagnoses = selectedRecord?.diagnoses || [];
+  const prescriptions = selectedRecord?.prescriptions || [];
+
+  return (
+    <main style={{ maxWidth: 1440, margin: "0 auto", padding: 24 }}>
+      <header style={{ marginBottom: 20 }}>
+        <h1>Hồ sơ bệnh án</h1>
+        <p>Tra cứu lịch sử theo mã bệnh nhân hoặc bác sĩ, sau đó mở hồ sơ để cập nhật chẩn đoán và đơn thuốc.</p>
+      </header>
+
+      {notice && (
+        <div
+          role={notice.type === "error" ? "alert" : "status"}
+          style={{ marginBottom: 16, padding: 12, border: "1px solid", borderRadius: 6 }}
+        >
+          {notice.type === "error" && <AlertCircle size={16} style={{ verticalAlign: "middle", marginRight: 8 }} />}
+          {notice.message}
+          <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo" style={{ float: "right" }}>×</button>
+        </div>
+      )}
+
+      <section style={{ marginBottom: 24, padding: 16, border: "1px solid #dce3ea", borderRadius: 6 }}>
+        <form onSubmit={loadHistory} style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
+          <Field label="Tra cứu theo">
+            <select value={lookupType} onChange={(event) => setLookupType(event.target.value)}>
+              <option value="patient">Mã bệnh nhân</option>
+              <option value="doctor">Mã bác sĩ</option>
+            </select>
+          </Field>
+          <Field label={lookupType === "patient" ? "Mã bệnh nhân" : "Mã bác sĩ"} required>
+            <TextInput type="number" min="1" value={lookupId} onChange={(event) => setLookupId(event.target.value)} />
+          </Field>
+          <Button type="submit" disabled={busy}>
+            <Search size={15} /> {busy ? "Đang tải..." : "Tìm bệnh án"}
+          </Button>
+        </form>
+      </section>
+
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
+        <PatientMedicalHistory
+          records={records}
+          diagnoses={[]}
+          selectedId={selectedRecord?.medicalRecordId}
+          onSelect={selectRecord}
+          onCreateNew={() => setShowRecordForm(true)}
+        />
+        <MedicalRecord
+          key={selectedRecord?.medicalRecordId || "empty-record"}
+          record={selectedRecord}
+          records={records}
+          diagnoses={diagnoses}
+          prescriptions={prescriptions}
+          api={diagnosisApi}
+          notify={notify}
+          onOpenPrescriptionForm={(record) => {
+            setPrescriptionRecord(record);
+            setShowPrescriptionForm(true);
+          }}
+          onOpenPrescriptionDetail={openPrescription}
+          onCreateNewRecord={() => setShowRecordForm(true)}
+          onSelectRecord={selectRecord}
+        />
+      </div>
+
+      <NewRecordModal
+        key={showRecordForm ? "record-form-open" : "record-form-closed"}
+        open={showRecordForm}
+        onClose={() => setShowRecordForm(false)}
+        onCreate={createMedicalRecord}
+      />
+      <PrescriptionForm
+        key={`${showPrescriptionForm}-${prescriptionRecord?.medicalRecordId || "new"}`}
+        open={showPrescriptionForm}
+        medicines={medicines.filter((medicine) => medicine.isActive)}
+        records={records}
+        prefillRecord={prescriptionRecord}
+        onClose={() => setShowPrescriptionForm(false)}
+        onSubmit={createPrescription}
+      />
+      {activePrescription && (
+        <PrescriptionDetail
+          busy={busy}
+          prescription={activePrescription}
+          medicines={medicines}
+          onClose={() => setActivePrescription(null)}
+          onAddItem={(data) => updatePrescription(
+            () => medicalModuleService.addPrescriptionItem(activePrescription.prescriptionId, data),
+            "Đã thêm thuốc vào đơn.",
+          )}
+          onUpdateItem={(itemId, data) => updatePrescription(
+            () => medicalModuleService.updatePrescriptionItem(activePrescription.prescriptionId, itemId, data),
+            "Đã cập nhật thuốc trong đơn.",
+          )}
+          onRemoveItem={(itemId) => updatePrescription(
+            () => medicalModuleService.removePrescriptionItem(activePrescription.prescriptionId, itemId),
+            "Đã xóa thuốc khỏi đơn.",
+          )}
+        />
+      )}
+    </main>
+  );
+}
