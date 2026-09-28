@@ -108,6 +108,130 @@ export default function Header() {
                                     objectFit: "contain",
                                 }}
                             />
+                            <Link
+                                to="/"
+                                className="text-white text-decoration-none fw-semibold px-3 py-3"
+                            >
+                                UMCers
+                            </Link>
+                        </div>
+
+                        {/* Bên phải */}
+                        <div className="d-flex align-items-center">
+
+                            <Link
+                                to="/appointments/book"
+                                className="text-white text-decoration-none px-3 fw-semibold"
+                            >
+                                Đặt lịch khám
+                            </Link>
+
+                            <span className="text-white">|</span>
+
+                            <Link
+                                to="/"
+                                className="text-white text-decoration-none px-3 fw-semibold"
+                            >
+                                Đấu thầu
+                            </Link>
+
+                            <span className="text-white">|</span>
+
+                            <Link
+                                to="/"
+                                className="text-white text-decoration-none px-3 fw-semibold"
+                            >
+                                Liên hệ
+                            </Link>
+
+                            <NotificationBell />
+
+                            {/* User */}
+                            <div className="dropdown">
+                                <button
+                                    className="btn text-white rounded-0 px-3 py-3 dropdown-toggle"
+                                    type="button"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                >
+                                    <i className="bi bi-person fs-4"></i>
+                                </button>
+
+                                <ul className="dropdown-menu dropdown-menu-end shadow">
+
+                                    {!isLoggedIn ? (
+                                        <>
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() => navigate("/login")}
+                                                >
+                                                    <i className="bi bi-box-arrow-in-right me-2"></i>
+                                                    Đăng nhập
+                                                </button>
+                                            </li>
+
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() => navigate("/register")}
+                                                >
+                                                    <i className="bi bi-person-plus me-2"></i>
+                                                    Đăng ký
+                                                </button>
+                                            </li>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() =>
+                                                        navigate("/patient/profile")
+                                                    }
+                                                >
+                                                    <i className="bi bi-person-circle me-2"></i>
+                                                    Thông tin cá nhân
+                                                </button>
+                                            </li>
+
+                                            <li>
+                                                <button
+                                                    className="dropdown-item"
+                                                    onClick={() =>
+                                                        navigate("/dashboard")
+                                                    }
+                                                >
+                                                    <i className="bi bi-key me-2"></i>
+                                                    Đổi mật khẩu
+                                                </button>
+                                            </li>
+
+                                            <li>
+                                                <hr className="dropdown-divider" />
+                                            </li>
+
+                                            <li>
+                                                <button
+                                                    className="dropdown-item text-danger"
+                                                    onClick={handleLogout}
+                                                >
+                                                    <i className="bi bi-box-arrow-right me-2"></i>
+                                                    Đăng xuất
+                                                </button>
+                                            </li>
+                                        </>
+                                    )}
+
+                                </ul>
+                            </div>
+                            {/* Search */}
+                            <button
+                                className="btn btn-info text-white rounded-0 px-3 py-3"
+                                type="button"
+                            >
+                                <i className="bi bi-search fs-4"></i>
+                            </button>
 
                         </div>
                     </Link>

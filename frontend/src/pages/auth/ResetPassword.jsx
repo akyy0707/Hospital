@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { resetPassword } from "../services/authService";
-import "./Auth.css";
+import { resetPassword } from "../../services/authService";
+import "../../styles/Auth.css";
 
 function ResetPassword() {
     const navigate = useNavigate();
@@ -87,17 +87,17 @@ function ResetPassword() {
                     </p>
                 </div>
 
-                {error && (
-                    <div className="auth-error">
-                        {error}
-                    </div>
-                )}
-
-                {success && (
-                    <div className="auth-success">
-                        {success}
-                    </div>
-                )}
+                <div className="auth-message">
+                    {error ? (
+                        <div className="auth-error">
+                            {error}
+                        </div>
+                    ) : success ? (
+                        <div className="auth-success">
+                            {success}
+                        </div>
+                    ) : null}
+                </div>
 
                 {!token ? (
                     <div>
