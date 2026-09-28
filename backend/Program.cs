@@ -1,13 +1,18 @@
 using System.Text;
 using backend.Data;
-using backend.Services;
 using backend.Hubs;
 
+using backend.Services;
 using backend.Services.AuthService;
 using backend.Services.UserService;
 using backend.Services.Notification;
+using backend.Services.ImagingResultService;
+using backend.Services.LabResultService;
+using backend.Services.NewsService;
+using backend.Services.HealthArticleService;
 using backend.Services.PatientService;
 using backend.Services.AppointmentService;
+using backend.Services.ServiceService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +62,9 @@ builder.Services.AddScoped<IDoctorService, DoctorService>();
 
 builder.Services.AddScoped<IPatientService, PatientService>();
 
-builder.Services.AddScoped<IAppointmentService,AppointmentService>();
+builder.Services.AddScoped<IAppointmentService, AppointmentService>();
+
+builder.Services.AddScoped<IServiceService, ServiceService>();
 
 // Services - Module Bệnh án / Chẩn đoán / Đơn thuốc (Người 4)
 builder.Services.AddScoped<MedicalRecordService>();
@@ -164,6 +171,30 @@ builder.Services.AddScoped<
     DoctorScheduleService>();
 
 
+<<<<<<< HEAD
+=======
+// CORS cho frontend chạy bằng Live Server
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy
+            .AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+    
+    options.AddPolicy("ReactPolicy", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod()
+            .AllowCredentials();
+    });
+});
+
+>>>>>>> e56b93938d2247e610c9be81171505769f0472ae
 // Swagger
 // =====================================================
 // SWAGGER
@@ -217,8 +248,16 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 
 app.UseHttpsRedirection();
+
+app.UseStaticFiles();
+
+<<<<<<< HEAD
+=======
 app.UseCors("Frontend");
 
+app.UseCors("ReactPolicy");
+
+>>>>>>> e56b93938d2247e610c9be81171505769f0472ae
 app.UseAuthentication();
 
 app.UseAuthorization();

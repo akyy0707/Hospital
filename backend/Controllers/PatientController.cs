@@ -131,6 +131,60 @@ public class PatientsController : ControllerBase
     }
 
     // =========================================================
+    // POST: api/patients/me/avatar
+    // Cập nhật ảnh đại diện của bệnh nhân đang đăng nhập
+    // =========================================================
+
+    [HttpPost("me/avatar")]
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    public async Task<IActionResult> UploadMyAvatar(
+    IFormFile file)
+    {
+        var userId = GetCurrentUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized(new
+            {
+                message = "Không xác định được người dùng."
+            });
+        }
+
+        try
+        {
+            var patient =
+                await _patientService.UpdateMyAvatarAsync(
+                    userId.Value,
+                    file
+                );
+
+            if (patient == null)
+            {
+                return NotFound(new
+                {
+                    message =
+                        "Không tìm thấy hồ sơ bệnh nhân."
+                });
+            }
+
+            return Ok(new
+            {
+                message =
+                    "Cập nhật ảnh đại diện thành công.",
+
+                data = patient
+            });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
+
+    // =========================================================
     // Helper
     // Lấy UserId từ JWT
     // =========================================================

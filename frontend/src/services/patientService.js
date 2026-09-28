@@ -1,51 +1,72 @@
-const API_URL =
-    import.meta.env.VITE_API_URL || "http://localhost:5139/api";
-
-const getToken = () => {
-    return localStorage.getItem("token");
-};
-
-const request = async (url, options = {}) => {
-    const token = getToken();
-
-    const response = await fetch(`${API_URL}${url}`, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(token && {
-                Authorization: `Bearer ${token}`,
-            }),
-            ...(options.headers || {}),
-        },
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-        throw new Error(
-            data?.message ||
-            data?.title ||
-            "Có lỗi xảy ra."
-        );
-    }
-
-    return data;
-};
+import api from "./api";
 
 const patientService = {
-    getMyProfile() {
-        return request("/Patients/me");
+
+    // ================================
+    // GET MY PROFILE
+    // ================================
+
+    getMyProfile: async () => {
+        const response = await api.get(
+            "/Patients/me"
+        );
+
+        return response.data;
     },
 
-    updateMyProfile(data) {
-        return request("/Patients/me", {
-            method: "PUT",
-            body: JSON.stringify(data),
-        });
+
+    // ================================
+    // UPDATE MY PROFILE
+    // ================================
+
+    updateMyProfile: async (data) => {
+        const response = await api.put(
+            "/Patients/me",
+            data
+        );
+
+        return response.data;
     },
 
-    getMedicalHistory() {
-        return request("/Patients/me/medical-history");
+
+    // ================================
+    // UPLOAD AVATAR
+    // ================================
+
+    uploadAvatar: async (file) => {
+
+        const formData = new FormData();
+
+        formData.append(
+            "file",
+            file
+        );
+
+        const response = await api.post(
+            "/Patients/me/avatar",
+            formData,
+            {
+                headers: {
+                    "Content-Type": "multipart/form-data",
+                },
+            }
+        );
+
+        return response.data;
+    },
+
+
+    // ================================
+    // MEDICAL HISTORY
+    // ================================
+
+    getMedicalHistory: async () => {
+
+        const response = await api.get(
+            "/Patients/me/medical-history"
+        );
+
+        return response.data;
     },
 };
 
