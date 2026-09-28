@@ -1,133 +1,539 @@
-import { useState } from "react";
-// import logo from "../assets/logo.png";
+import { Link, useNavigate } from "react-router-dom";
+import logo from "../assets/logo.png";
 
-const welcomeData = [
+const departments = [
     {
-        title: "Chuyên gia Y tế",
-        image:
-            "https://bvdaihoc.com.vn/_next/image?q=80&url=%2Fimages%2Fwelcome%2Fwelcome-medical.jpg&w=3840",
-        description:
-            "Bệnh viện được xây dựng trên một nền tảng nhân sự vững chắc, với sự kết hợp giữa chuyên môn và quản trị hiện đại",
-        links: ["Đào tạo", "Nghiên cứu khoa học", "Tuyển dụng"],
+        id: 1,
+        name: "Nội Tim mạch",
+        description: "Khám và điều trị các bệnh lý tim mạch.",
+        icon: "bi-heart-pulse",
     },
     {
-        title: "Người bệnh & Cộng đồng",
-        image:
-            "https://bvdaihoc.com.vn/_next/image?q=80&url=%2Fimages%2Fwelcome%2Fwelcome-patient.jpg&w=3840",
-        description:
-            "Bệnh viện mang đến giải pháp chăm sóc sức khoẻ tối ưu bằng sự tích hợp giữa điều trị, nghiên cứu và đào tạo.",
-        links: ["Đặt lịch khám", "Dịch vụ"],
+        id: 2,
+        name: "Nội tiết",
+        description: "Khám và điều trị các bệnh lý nội tiết, chuyển hóa.",
+        icon: "bi-droplet-half",
+    },
+    {
+        id: 3,
+        name: "Ngoại tổng quát",
+        description: "Khám và điều trị các bệnh lý cần can thiệp ngoại khoa.",
+        icon: "bi-bandaid",
+    },
+    {
+        id: 4,
+        name: "Nhi khoa",
+        description: "Chăm sóc và điều trị sức khỏe trẻ em.",
+        icon: "bi-emoji-smile",
+    },
+    {
+        id: 5,
+        name: "Tai Mũi Họng",
+        description: "Khám và điều trị các bệnh lý tai, mũi, họng.",
+        icon: "bi-ear",
+    },
+    {
+        id: 6,
+        name: "Chẩn đoán hình ảnh",
+        description: "Hỗ trợ chẩn đoán bằng các kỹ thuật hình ảnh.",
+        icon: "bi-camera",
     },
 ];
 
-function WelcomeCard({ item }) {
-    const [hover, setHover] = useState(false);
+export default function Welcome() {
+    const navigate = useNavigate();
+
+    const handleBooking = () => {
+        const token = localStorage.getItem("token");
+
+        // Guest → đăng nhập
+        if (!token) {
+            navigate("/login?returnUrl=/appointments/book");
+            return;
+        }
+
+        let user = null;
+
+        try {
+            user = JSON.parse(
+                localStorage.getItem("user") || "null"
+            );
+        } catch {
+            user = null;
+        }
+
+        const role = String(
+            user?.role ||
+            user?.Role ||
+            ""
+        ).toUpperCase();
+
+        // Patient → đặt lịch
+        if (role === "PATIENT") {
+            navigate("/appointments/book");
+            return;
+        }
+
+        // Doctor/Admin
+        navigate("/dashboard");
+    };
 
     return (
-        <div className="col-12 col-md-6 p-0 position-relative">
+        <>
 
-            <img
-                src={item.image}
-                alt={item.title}
-                className="w-100 vh-100"
-                style={{ objectFit: "cover" }}
-            />
+            {/* =====================================================
+                HERO
+            ===================================================== */}
+            <section className="bg-primary text-white">
 
-            <div
-                className="position-absolute bottom-0 start-0 w-100 text-center px-4 pb-5"
-                onMouseEnter={() => setHover(true)}
-                onMouseLeave={() => setHover(false)}
-                style={{
-                    transition: "all 0.3s ease",
-                    transform: hover ? "translateY(-10px)" : "translateY(0)",
-                }}
-            >
+                <div className="container py-5">
 
-                <h1
-                    className={`fw-bold fs-2 mb-4 ${hover ? "text-primary" : "text-dark"
-                        }`}
-                    style={{
-                        transition: "all 0.3s ease",
-                    }}
-                >
-                    {item.title}
-                </h1>
+                    <div className="row align-items-center g-5">
 
-                <p
-                    className="fs-5 mb-4 mx-auto"
-                    style={{
-                        maxWidth: "650px",
-                        transition: "all 0.3s ease",
-                        fontWeight: hover ? "500" : "400",
-                    }}
-                >
-                    {item.description}
-                </p>
+                        {/* LEFT */}
+                        <div className="col-lg-7 py-lg-5">
 
-                <div className="d-flex justify-content-center flex-wrap gap-4 mb-4">
-                    {item.links.map((link) => (
-                        <a
-                            key={link}
-                            href="#"
-                            className={`text-decoration-none border-bottom pb-2 ${hover ? "text-primary fw-bold" : "text-dark"
-                                }`}
-                        >
-                            {link}
-                        </a>
-                    ))}
+                            <span className="badge bg-info text-dark px-3 py-2 mb-3">
+                                HEALHUB - TRUNG TÂM Y TẾ
+                            </span>
+
+                            <h1 className="display-4 fw-bold">
+                                Chăm sóc sức khỏe
+                                <br />
+                                toàn diện cho bạn
+                            </h1>
+
+                            <p className="lead mt-3 mb-4">
+                                Tra cứu thông tin chuyên khoa, bác sĩ
+                                và các dịch vụ chăm sóc sức khỏe.
+                            </p>
+
+                            <div className="d-flex flex-wrap gap-2">
+
+                                <button
+                                    type="button"
+                                    className="btn btn-light btn-lg px-4"
+                                    onClick={handleBooking}
+                                >
+                                    <i className="bi bi-calendar-check me-2"></i>
+                                    Đặt lịch khám
+                                </button>
+
+                                <Link
+                                    to="/doctors"
+                                    className="btn btn-outline-light btn-lg px-4"
+                                >
+                                    <i className="bi bi-person-badge me-2"></i>
+                                    Tìm bác sĩ
+                                </Link>
+
+                            </div>
+
+                        </div>
+
+                        {/* RIGHT */}
+                        <div className="col-lg-5">
+
+                            <div className="bg-white text-dark rounded-4 shadow p-4">
+
+                                <div className="text-center mb-4">
+
+                                    <img
+                                        src={logo}
+                                        alt="Bệnh viện HealHub"
+                                        className="img-fluid mx-auto d-block"
+                                        style={{
+                                            width: "180px",
+                                            height: "75px",
+                                            objectFit: "contain",
+                                        }}
+                                    />
+
+
+
+
+
+                                </div>
+
+                                <div className="border rounded-3 p-3 mb-3">
+
+                                    <div className="d-flex align-items-center gap-3">
+
+                                        <i className="bi bi-hospital fs-2 text-primary"></i>
+
+                                        <div>
+                                            <div className="fw-bold">
+                                                Chuyên khoa
+                                            </div>
+
+                                            <small className="text-secondary">
+                                                Khám và điều trị chuyên sâu
+                                            </small>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div className="border rounded-3 p-3 mb-3">
+
+                                    <div className="d-flex align-items-center gap-3">
+
+                                        <i className="bi bi-person-badge fs-2 text-primary"></i>
+
+                                        <div>
+                                            <div className="fw-bold">
+                                                Đội ngũ bác sĩ
+                                            </div>
+
+                                            <small className="text-secondary">
+                                                Thông tin bác sĩ chuyên môn
+                                            </small>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                                <div className="border rounded-3 p-3">
+
+                                    <div className="d-flex align-items-center gap-3">
+
+                                        <i className="bi bi-calendar-check fs-2 text-primary"></i>
+
+                                        <div>
+                                            <div className="fw-bold">
+                                                Đặt lịch trực tuyến
+                                            </div>
+
+                                            <small className="text-secondary">
+                                                Đăng ký lịch khám nhanh chóng
+                                            </small>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
-                <button
-                    className={`btn fw-semibold px-5 py-3 rounded-3 ${hover
-                        ? "btn-primary text-white shadow-lg"
-                        : "btn-light text-primary shadow-sm"
-                        }`}
-                >
-                    Truy cập
-                </button>
+            </section>
 
-            </div>
-        </div>
+            {/* =====================================================
+                SERVICES
+            ===================================================== */}
+            <section className="py-5">
+
+                <div className="container">
+
+                    <div className="text-center mb-5">
+
+                        <span className="text-primary fw-semibold">
+                            DỊCH VỤ
+                        </span>
+
+                        <h2 className="fw-bold mt-2">
+                            Bạn cần hỗ trợ gì?
+                        </h2>
+
+                        <p className="text-secondary">
+                            Truy cập nhanh các chức năng của HealHub.
+                        </p>
+
+                    </div>
+
+                    <div className="row g-4">
+
+                        <QuickCard
+                            icon="bi-hospital"
+                            title="Chuyên khoa"
+                            description="Tìm hiểu thông tin các chuyên khoa."
+                            to="/departments"
+                        />
+
+                        <QuickCard
+                            icon="bi-person-badge"
+                            title="Tìm bác sĩ"
+                            description="Xem thông tin đội ngũ bác sĩ."
+                            to="/doctors"
+                        />
+
+                        <QuickCard
+                            icon="bi-calendar-check"
+                            title="Đặt lịch khám"
+                            description="Đăng ký lịch khám với bác sĩ."
+                            onClick={handleBooking}
+                        />
+
+                        <QuickCard
+                            icon="bi-journal-medical"
+                            title="Kiến thức sức khỏe"
+                            description="Tham khảo các bài viết sức khỏe."
+                            to="/health-articles"
+                        />
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            {/* =====================================================
+                DEPARTMENTS
+            ===================================================== */}
+            <section className="py-5 bg-light">
+
+                <div className="container">
+
+                    <div className="d-flex justify-content-between align-items-end mb-4">
+
+                        <div>
+
+                            <span className="text-primary fw-semibold">
+                                KHÁM CHỮA BỆNH
+                            </span>
+
+                            <h2 className="fw-bold mt-2 mb-1">
+                                Chuyên khoa
+                            </h2>
+
+                            <p className="text-secondary mb-0">
+                                Một số chuyên khoa tại HealHub.
+                            </p>
+
+                        </div>
+
+                        <Link
+                            to="/departments"
+                            className="btn btn-outline-primary"
+                        >
+                            Xem tất cả
+                        </Link>
+
+                    </div>
+
+                    <div className="row g-4">
+
+                        {departments.map((department) => (
+
+                            <div
+                                className="col-md-6 col-lg-4"
+                                key={department.id}
+                            >
+
+                                <Link
+                                    to={`/departments/${department.id}`}
+                                    className="card h-100 border-0 shadow-sm text-dark text-decoration-none"
+                                >
+
+                                    <div className="card-body p-4">
+
+                                        <div className="d-flex gap-3">
+
+                                            <div className="bg-primary-subtle rounded-3 p-3">
+                                                <i
+                                                    className={`bi ${department.icon} fs-2 text-primary`}
+                                                ></i>
+                                            </div>
+
+                                            <div>
+
+                                                <h5 className="fw-bold">
+                                                    {department.name}
+                                                </h5>
+
+                                                <p className="text-secondary">
+                                                    {department.description}
+                                                </p>
+
+                                                <span className="text-primary fw-semibold">
+                                                    Xem chi tiết
+                                                    <i className="bi bi-arrow-right ms-2"></i>
+                                                </span>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                </Link>
+
+                            </div>
+
+                        ))}
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            {/* =====================================================
+                DOCTOR
+            ===================================================== */}
+            <section className="py-5">
+
+                <div className="container">
+
+                    <div className="row align-items-center g-4">
+
+                        <div className="col-lg-7">
+
+                            <span className="text-primary fw-semibold">
+                                ĐỘI NGŨ CHUYÊN MÔN
+                            </span>
+
+                            <h2 className="fw-bold mt-2">
+                                Đội ngũ bác sĩ
+                            </h2>
+
+                            <p className="text-secondary">
+                                Tìm hiểu thông tin chuyên môn, chuyên khoa
+                                và lịch làm việc của các bác sĩ.
+                            </p>
+
+                            <Link
+                                to="/doctors"
+                                className="btn btn-primary"
+                            >
+                                Xem danh sách bác sĩ
+                                <i className="bi bi-arrow-right ms-2"></i>
+                            </Link>
+
+                        </div>
+
+                        <div className="col-lg-5">
+
+                            <div className="bg-light rounded-4 p-5 text-center">
+
+                                <i className="bi bi-people display-1 text-primary"></i>
+
+                                <h4 className="fw-bold mt-3">
+                                    Bác sĩ chuyên khoa
+                                </h4>
+
+                                <p className="text-secondary mb-0">
+                                    Tra cứu thông tin và chuyên môn bác sĩ.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            {/* =====================================================
+                CTA
+            ===================================================== */}
+            <section className="py-5">
+
+                <div className="container">
+
+                    <div className="bg-primary text-white rounded-4 p-4 p-lg-5">
+
+                        <div className="row align-items-center">
+
+                            <div className="col-lg-8">
+
+                                <h2 className="fw-bold">
+                                    Bạn muốn đặt lịch khám?
+                                </h2>
+
+                                <p className="mb-0">
+                                    Đăng ký tài khoản bệnh nhân để lựa chọn
+                                    bác sĩ và thời gian khám phù hợp.
+                                </p>
+
+                            </div>
+
+                            <div className="col-lg-4 text-lg-end mt-3 mt-lg-0">
+
+                                <button
+                                    type="button"
+                                    className="btn btn-light btn-lg"
+                                    onClick={handleBooking}
+                                >
+                                    Đặt lịch ngay
+                                    <i className="bi bi-arrow-right ms-2"></i>
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </>
     );
 }
 
-export default function Welcome() {
-    return (
-        <main className="container-fluid p-0">
 
-            {/* Thanh màu phía trên */}
-            <div
-                className="bg-primary"
-                style={{ height: "6px" }}
-            ></div>
+function QuickCard({
+    icon,
+    title,
+    description,
+    to,
+    onClick,
+}) {
+    const content = (
+        <div className="card-body p-4 text-center">
 
-            {/* Logo */}
-            {/* <div
-                className="position-absolute top-0 start-50 translate-middle-x bg-white rounded-bottom-4 shadow-sm px-5 py-3"
-                style={{
-                    width: "360px",
-                    height: "95px",
-                    zIndex: 10,
-                }}
-            >
-                <img
-                    src={logo}
-                    alt="Bệnh viện Đại học Y Dược"
-                    className="w-100 h-100"
-                    style={{ objectFit: "contain" }}
-                />
-            </div> */}
+            <i
+                className={`bi ${icon} display-5 text-primary`}
+            ></i>
 
-            {/* Hai cột */}
-            <div className="row g-0">
-                {welcomeData.map((item) => (
-                    <WelcomeCard
-                        key={item.title}
-                        item={item}
-                    />
-                ))}
+            <h5 className="fw-bold mt-3">
+                {title}
+            </h5>
+
+            <p className="text-secondary mb-0">
+                {description}
+            </p>
+
+        </div>
+    );
+
+    if (onClick) {
+        return (
+            <div className="col-6 col-lg-3">
+
+                <button
+                    type="button"
+                    className="card border-0 shadow-sm h-100 w-100 bg-white"
+                    onClick={onClick}
+                >
+                    {content}
+                </button>
+
             </div>
+        );
+    }
 
-        </main>
+    return (
+        <div className="col-6 col-lg-3">
+
+            <Link
+                to={to}
+                className="card border-0 shadow-sm h-100 text-dark text-decoration-none"
+            >
+                {content}
+            </Link>
+
+        </div>
     );
 }
