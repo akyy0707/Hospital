@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Plus, Pencil, Trash2, Star, ClipboardList, Save } from "lucide-react";
 import { BRAND } from "../theme";
 import { Button, IconButton, Badge, Field, TextInput, TextArea, Modal, EmptyState } from "../components/ui";
@@ -6,6 +6,7 @@ import './DiagnosisForm.css'; // Thêm import CSS
 
 export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify }) {
   const [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   const recordDiagnoses = diagnoses.filter((d) => d.medicalRecordId === medicalRecordId);
 
@@ -53,9 +54,17 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
                 <IconButton
                   icon={Trash2}
                   tone="red"
-                  onClick={() => {
-                    api.deleteDiagnosis(d.diagnosisId);
-                    notify("success", "Đã xóa chẩn đoán.");
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await api.deleteDiagnosis(d.diagnosisId);
+                      notify("success", "Đã xóa chẩn đoán.");
+                    } catch (error) {
+                      notify("error", error.message);
+                    } finally {
+                      setBusy(false);
+                    }
                   }}
                 />
               </div>
@@ -68,16 +77,24 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
         <DiagnosisModal
           mode={modal.mode}
           data={modal.data}
+          busy={busy}
           onClose={() => setModal(null)}
-          onSubmit={(dto) => {
+          onSubmit={async (dto) => {
+            setBusy(true);
+            try {
             if (modal.mode === "create") {
-              api.createDiagnosis({ ...dto, medicalRecordId });
+              await api.createDiagnosis({ ...dto, medicalRecordId });
               notify("success", "Đã thêm chẩn đoán.");
             } else {
-              api.updateDiagnosis(modal.data.diagnosisId, dto);
+              await api.updateDiagnosis(modal.data.diagnosisId, dto);
               notify("success", "Đã cập nhật chẩn đoán.");
             }
             setModal(null);
+            } catch (error) {
+              notify("error", error.message);
+            } finally {
+              setBusy(false);
+            }
           }}
         />
       )}
@@ -85,7 +102,7 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
   );
 }
 
-function DiagnosisModal({ mode, data, onClose, onSubmit }) {
+function DiagnosisModal({ mode, data, busy, onClose, onSubmit }) {
   const [form, setForm] = useState(data || { diagnosisCode: "", diagnosisName: "", description: "", isPrimary: false });
   const canSubmit = form.diagnosisName.trim().length > 0;
 
@@ -100,8 +117,8 @@ function DiagnosisModal({ mode, data, onClose, onSubmit }) {
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
-          <Button disabled={!canSubmit} onClick={() => onSubmit(form)}>
-            <Save size={15} /> Lưu chẩn đoán
+          <Button disabled={!canSubmit || busy} onClick={() => onSubmit(form)}>
+            <Save size={15} /> {busy ? "Đang lưu..." : "Lưu chẩn đoán"}
           </Button>
         </>
       }

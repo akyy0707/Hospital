@@ -94,7 +94,7 @@ public class AuthController : ControllerBase
         {
             return BadRequest(new
             {
-                message = ex.Message
+                message = ex.Message      
             });
         }
     }

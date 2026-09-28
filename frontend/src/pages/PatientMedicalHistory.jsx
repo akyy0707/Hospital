@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Search, Plus } from "lucide-react";
 import { BRAND } from "../theme";
 import { Button, Badge } from "../components/ui";
@@ -48,6 +48,7 @@ export default function PatientMedicalHistory({ records, diagnoses, selectedId, 
 
         {filtered.map((r) => {
           const dx = diagnoses.find((d) => d.medicalRecordId === r.medicalRecordId && d.isPrimary);
+          const primaryDiagnosisName = r.primaryDiagnosisName || dx?.diagnosisName;
           const active = r.medicalRecordId === selectedId;
           return (
             <button
@@ -65,9 +66,9 @@ export default function PatientMedicalHistory({ records, diagnoses, selectedId, 
                 </span>
               </div>
               <div className="pmh-item-doctor" style={{ color: BRAND.sub }}>
-                {r.doctorName} · {r.department}
+                {r.doctorName}{r.department ? ` · ${r.department}` : ""}
               </div>
-              {dx ? <Badge tone="blue">{dx.diagnosisName}</Badge> : <Badge tone="slate">Chưa có chẩn đoán</Badge>}
+              {primaryDiagnosisName ? <Badge tone="blue">{primaryDiagnosisName}</Badge> : <Badge tone="slate">Chưa có chẩn đoán</Badge>}
             </button>
           );
         })}

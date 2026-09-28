@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   User,
   Stethoscope,
@@ -21,8 +21,9 @@ import './MedicalRecord.css'; // Thêm import CSS
 
 export default function MedicalRecord({
   record,
-  diagnoses,
-  prescriptions,
+  records = [],
+  diagnoses = [],
+  prescriptions = [],
   api,
   notify,
   onOpenPrescriptionForm,
@@ -32,10 +33,6 @@ export default function MedicalRecord({
 }) {
   const [tab, setTab] = useState("info");
   const [showEdit, setShowEdit] = useState(false);
-
-  useEffect(() => {
-    setTab("info");
-  }, [record?.medicalRecordId]);
 
   if (!record) {
     return (
@@ -56,7 +53,7 @@ export default function MedicalRecord({
 
   const recordPrescriptions = prescriptions.filter((p) => p.medicalRecordId === record.medicalRecordId);
   const primaryDx = diagnoses.find((d) => d.medicalRecordId === record.medicalRecordId && d.isPrimary);
-  const otherVisits = api.getHistoryByPatient(record.patientId).filter((r) => r.medicalRecordId !== record.medicalRecordId);
+  const otherVisits = records.filter((r) => r.patientId === record.patientId && r.medicalRecordId !== record.medicalRecordId);
 
   return (
     <div className="mr-main-container" style={{ borderColor: BRAND.line }}>
@@ -81,7 +78,7 @@ export default function MedicalRecord({
           </div>
           <div className="mr-header-tags" style={{ color: BRAND.sub }}>
             <span className="mr-header-tag">
-              <Stethoscope size={13} /> {record.doctorName} · {record.department}
+              <Stethoscope size={13} /> {record.doctorName}{record.department ? ` · ${record.department}` : ""}
             </span>
             <span className="mr-header-tag">
               <CalendarDays size={13} /> {formatDate(record.visitDate)}
@@ -186,7 +183,7 @@ export default function MedicalRecord({
                         {p.prescriptionCode}
                       </td>
                       <td style={{ color: BRAND.sub }}>{formatDate(p.prescriptionDate)}</td>
-                      <td style={{ color: BRAND.sub }}>{p.items.length}</td>
+                      <td style={{ color: BRAND.sub }}>{p.itemCount}</td>
                       <td className="mr-table-cell-right">
                         <Button size="sm" variant="outline" onClick={() => onOpenPrescriptionDetail(p.prescriptionId)}>
                           Xem chi tiết <ChevronRight size={14} />
@@ -201,10 +198,14 @@ export default function MedicalRecord({
         )}
       </div>
 
-      <EditRecordModal open={showEdit} record={record} onClose={() => setShowEdit(false)} onSave={(dto) => {
-        api.updateMedicalRecord(record.medicalRecordId, dto);
-        setShowEdit(false);
-        notify("success", "Đã cập nhật bệnh án.");
+      <EditRecordModal key={`${record.medicalRecordId}-${showEdit}`} open={showEdit} record={record} onClose={() => setShowEdit(false)} onSave={async (dto) => {
+        try {
+          await api.updateMedicalRecord(record.medicalRecordId, dto);
+          setShowEdit(false);
+          notify("success", "Đã cập nhật bệnh án.");
+        } catch (error) {
+          notify("error", error.message);
+        }
       }} />
     </div>
   );
@@ -215,16 +216,11 @@ export function NewRecordModal({ open, onClose, onCreate }) {
 
   function emptyForm() {
     return {
-      appointmentId: "", patientName: "", patientId: "", doctorName: "", doctorId: "",
-      department: "", symptoms: "", examination: "", conclusion: "", treatment: "", note: "",
+      appointmentId: "", symptoms: "", examination: "", conclusion: "", treatment: "", note: "",
     };
   }
 
-  useEffect(() => {
-    if (open) setForm(emptyForm());
-  }, [open]);
-
-  const canSubmit = form.appointmentId && form.patientName && form.doctorName;
+  const canSubmit = Number.isInteger(Number(form.appointmentId)) && Number(form.appointmentId) > 0;
 
   return (
     <Modal
@@ -239,12 +235,7 @@ export function NewRecordModal({ open, onClose, onCreate }) {
           <Button
             disabled={!canSubmit}
             onClick={() => onCreate({
-                appointmentId: Number(form.appointmentId) || Date.now(),
-                patientId: Number(form.patientId) || Date.now(),
-                patientName: form.patientName,
-                doctorId: Number(form.doctorId) || 1,
-                doctorName: form.doctorName,
-                department: form.department,
+              appointmentId: Number(form.appointmentId),
                 symptoms: form.symptoms,
                 examination: form.examination,
                 conclusion: form.conclusion,
@@ -260,25 +251,12 @@ export function NewRecordModal({ open, onClose, onCreate }) {
     >
       <div className="mr-modal-info-box" style={{ backgroundColor: BRAND.blueSoft, color: BRAND.blueDeep }}>
         <Info size={15} className="mr-modal-info-icon" />
-        Bệnh án được tạo dựa trên một lịch hẹn đã xác nhận (Appointment) khi bệnh nhân đến khám.
+        Nhập mã lịch hẹn có thật. Thông tin bệnh nhân và bác sĩ được lấy từ lịch hẹn trong cơ sở dữ liệu.
       </div>
       <div className="mr-modal-grid">
         <Field label="Mã lịch hẹn (AppointmentId)" required>
           <TextInput value={form.appointmentId} onChange={(e) => setForm({ ...form, appointmentId: e.target.value })} placeholder="VD: 5002" />
         </Field>
-        <Field label="Mã bệnh nhân (PatientId)">
-          <TextInput value={form.patientId} onChange={(e) => setForm({ ...form, patientId: e.target.value })} placeholder="VD: 3" />
-        </Field>
-        <Field label="Tên bệnh nhân" required>
-          <TextInput value={form.patientName} onChange={(e) => setForm({ ...form, patientName: e.target.value })} placeholder="VD: Nguyễn Văn A" />
-        </Field>
-        <Field label="Bác sĩ khám" required>
-          <TextInput value={form.doctorName} onChange={(e) => setForm({ ...form, doctorName: e.target.value })} placeholder="VD: BS. Trần Thị B" />
-        </Field>
-        <Field label="Khoa">
-          <TextInput value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} placeholder="VD: Khoa Nội tổng quát" />
-        </Field>
-        <div />
         <div className="mr-modal-grid-full"><Field label="Triệu chứng"><TextArea rows={2} value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} /></Field></div>
         <div className="mr-modal-grid-full"><Field label="Khám lâm sàng"><TextArea rows={2} value={form.examination} onChange={(e) => setForm({ ...form, examination: e.target.value })} /></Field></div>
         <div className="mr-modal-grid-full"><Field label="Kết luận"><TextArea rows={2} value={form.conclusion} onChange={(e) => setForm({ ...form, conclusion: e.target.value })} /></Field></div>
@@ -291,10 +269,6 @@ export function NewRecordModal({ open, onClose, onCreate }) {
 
 function EditRecordModal({ open, record, onClose, onSave }) {
   const [form, setForm] = useState(record);
-
-  useEffect(() => {
-    if (open) setForm(record);
-  }, [open, record]);
 
   if (!form) return null;
 

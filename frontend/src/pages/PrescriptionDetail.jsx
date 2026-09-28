@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Pencil, Trash2, Plus, Pill } from "lucide-react";
 import { BRAND } from "../theme";
 import { Button, IconButton, Field, TextInput, Select, Modal } from "../components/ui";
 import { formatDate } from "../utils/format";
 import './PrescriptionDetail.css'; // Thêm import CSS
 
-export default function PrescriptionDetail({ prescription, medicines, onClose, onAddItem, onUpdateItem, onRemoveItem }) {
+export default function PrescriptionDetail({ prescription, medicines, busy, onClose, onAddItem, onUpdateItem, onRemoveItem }) {
   const [addingItem, setAddingItem] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
   const [newItem, setNewItem] = useState({ medicineId: "", quantity: 1, dosage: "", frequency: "", duration: "", instruction: "" });
@@ -63,7 +63,7 @@ export default function PrescriptionDetail({ prescription, medicines, onClose, o
                     <td className="pd-td"><TextInput value={editForm.frequency} onChange={(e) => setEditForm({ ...editForm, frequency: e.target.value })} /></td>
                     <td className="pd-td"><TextInput value={editForm.duration} onChange={(e) => setEditForm({ ...editForm, duration: e.target.value })} /></td>
                     <td className="pd-td pd-right">
-                      <Button size="sm" onClick={() => { onUpdateItem(it.prescriptionItemId, { ...editForm, quantity: Number(editForm.quantity) }); setEditingItemId(null); }}>Lưu</Button>
+                      <Button size="sm" disabled={busy} onClick={async () => { const saved = await onUpdateItem(it.prescriptionItemId, { ...editForm, quantity: Number(editForm.quantity) }); if (saved) setEditingItemId(null); }}>Lưu</Button>
                       <Button size="sm" variant="ghost" onClick={() => setEditingItemId(null)} style={{ marginLeft: '4px' }}>Hủy</Button>
                     </td>
                   </>
@@ -76,7 +76,7 @@ export default function PrescriptionDetail({ prescription, medicines, onClose, o
                     <td className="pd-td pd-py3" style={{ color: BRAND.sub }}>{it.duration || "—"}</td>
                     <td className="pd-td pd-py3 pd-right">
                       <IconButton icon={Pencil} tone="blue" onClick={() => { setEditingItemId(it.prescriptionItemId); setEditForm(it); }} />
-                      <IconButton icon={Trash2} tone="red" onClick={() => onRemoveItem(it.prescriptionItemId)} />
+                      <IconButton icon={Trash2} tone="red" disabled={busy} onClick={() => onRemoveItem(it.prescriptionItemId)} />
                     </td>
                   </>
                 )}
@@ -106,7 +106,7 @@ export default function PrescriptionDetail({ prescription, medicines, onClose, o
             <div className="pd-col-2"><Field label="Số ngày"><TextInput value={newItem.duration} onChange={(e) => setNewItem({ ...newItem, duration: e.target.value })} /></Field></div>
             <div className="pd-col-10"><TextInput value={newItem.instruction} onChange={(e) => setNewItem({ ...newItem, instruction: e.target.value })} placeholder="Ghi chú cách dùng" /></div>
             <div className="pd-col-2 pd-flex-end">
-              <Button size="sm" disabled={!newItem.medicineId} onClick={() => { onAddItem({ ...newItem, medicineId: Number(newItem.medicineId), quantity: Number(newItem.quantity) }); setAddingItem(false); setNewItem({ medicineId: "", quantity: 1, dosage: "", frequency: "", duration: "", instruction: "" }); }}>Thêm</Button>
+              <Button size="sm" disabled={!newItem.medicineId || Number(newItem.quantity) <= 0 || busy} onClick={async () => { const added = await onAddItem({ ...newItem, medicineId: Number(newItem.medicineId), quantity: Number(newItem.quantity) }); if (added) { setAddingItem(false); setNewItem({ medicineId: "", quantity: 1, dosage: "", frequency: "", duration: "", instruction: "" }); } }}>Thêm</Button>
               <Button size="sm" variant="ghost" onClick={() => setAddingItem(false)} style={{ marginLeft: '4px' }}>Hủy</Button>
             </div>
           </div>

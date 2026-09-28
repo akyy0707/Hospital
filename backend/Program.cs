@@ -59,6 +59,12 @@ builder.Services.AddScoped<IPatientService, PatientService>();
 
 builder.Services.AddScoped<IAppointmentService,AppointmentService>();
 
+// Services - Module Bệnh án / Chẩn đoán / Đơn thuốc (Người 4)
+builder.Services.AddScoped<MedicalRecordService>();
+builder.Services.AddScoped<DiagnosisService>();
+builder.Services.AddScoped<MedicineService>();
+builder.Services.AddScoped<PrescriptionService>();
+
 // =====================================================
 // JWT
 // =====================================================
@@ -158,18 +164,6 @@ builder.Services.AddScoped<
     DoctorScheduleService>();
 
 
-// CORS cho frontend chạy bằng Live Server
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Frontend", policy =>
-    {
-        policy
-            .AllowAnyOrigin()
-            .AllowAnyHeader()
-            .AllowAnyMethod();
-    });
-});
-
 // Swagger
 // =====================================================
 // SWAGGER
@@ -223,8 +217,6 @@ if (app.Environment.IsDevelopment())
 // =====================================================
 
 app.UseHttpsRedirection();
-app.UseCors("Frontend");
-
 app.UseCors("Frontend");
 
 app.UseAuthentication();

@@ -1,12 +1,12 @@
-import React, { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2, ClipboardPlus, Save } from "lucide-react";
 import { BRAND } from "../theme";
 import { Button, IconButton, Field, TextInput, TextArea, Select, Modal } from "../components/ui";
 import { formatDate } from "../utils/format";
 import './PrescriptionForm.css'; // Thêm import CSS
 
-export default function PrescriptionForm({ open, medicines, records, prefillRecord, onClose, onSubmit }) {
-  const [medicalRecordId, setMedicalRecordId] = useState("");
+export default function PrescriptionForm({ open, medicines, records, prefillRecord, busy, onClose, onSubmit }) {
+  const [medicalRecordId, setMedicalRecordId] = useState(prefillRecord?.medicalRecordId || "");
   const [note, setNote] = useState("");
   const [items, setItems] = useState([blankItem()]);
 
@@ -14,16 +14,10 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
     return { medicineId: "", quantity: 1, dosage: "", frequency: "", duration: "", instruction: "" };
   }
 
-  useEffect(() => {
-    if (open) {
-      setMedicalRecordId(prefillRecord ? prefillRecord.medicalRecordId : "");
-      setNote("");
-      setItems([blankItem()]);
-    }
-  }, [open, prefillRecord]);
-
   const record = records.find((r) => r.medicalRecordId === Number(medicalRecordId));
-  const canSubmit = medicalRecordId && items.every((i) => i.medicineId && Number(i.quantity) > 0);
+  const selectedMedicineIds = items.map((item) => item.medicineId).filter(Boolean);
+  const hasDuplicateMedicine = new Set(selectedMedicineIds).size !== selectedMedicineIds.length;
+  const canSubmit = medicalRecordId && items.length > 0 && items.every((i) => i.medicineId && Number(i.quantity) > 0) && !hasDuplicateMedicine;
 
   function updateItem(idx, patch) {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -43,7 +37,7 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
         <>
           <Button variant="ghost" onClick={onClose}>Hủy</Button>
           <Button
-            disabled={!canSubmit}
+            disabled={!canSubmit || busy}
             onClick={() => onSubmit({
                 medicalRecordId: Number(medicalRecordId),
                 note,
@@ -51,7 +45,7 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
               })
             }
           >
-            <Save size={15} /> Lưu đơn thuốc
+            <Save size={15} /> {busy ? "Đang lưu..." : "Lưu đơn thuốc"}
           </Button>
         </>
       }
@@ -106,6 +100,7 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
           </div>
         ))}
       </div>
+      {hasDuplicateMedicine && <p role="alert">Mỗi loại thuốc chỉ được chọn một lần trong đơn.</p>}
 
       <div className="pf-note-section">
         <Field label="Ghi chú đơn thuốc">
