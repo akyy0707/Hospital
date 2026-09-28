@@ -1,7 +1,7 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import logo from "../../assets/logo.png";
-
+import NotificationBell from "../Notification/NotificationBell";
 function getAuth() {
     const token = localStorage.getItem("token");
 
@@ -159,7 +159,7 @@ export default function Header() {
 
                                 <ul className="dropdown-menu dropdown-menu-end shadow">
 
-                                    {!isLoggedIn ? (
+                                    {!auth.isLoggedIn ? (
                                         <>
                                             <li>
                                                 <button
