@@ -27,7 +27,7 @@ import ResetPassword from "./pages/auth/ResetPassword";
 // =====================================================
 // ADMIN
 // =====================================================
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 // =====================================================
 // OTHER MODULES
@@ -229,11 +229,13 @@ function App() {
               ADMIN
           ===================================================== */}
 
-          <Route
-            path="/admin"
-            element={<AdminDashboard />}
-          />
+          <Route path="/admin" element={<AdminDashboard />} />
 
+        <Route path="/admin/*" element={
+          <div className="p-8 text-center text-gray-500 font-semibold">
+            Trang này đang được phát triển...
+          </div>
+         } />
 
           {/* =====================================================
               404
