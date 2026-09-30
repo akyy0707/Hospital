@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, Search } from "lucide-react";
+import { AlertCircle, ClipboardList, Search } from "lucide-react";
 import { Button, Field, TextInput } from "../components/ui";
 import medicalModuleService from "../services/medicalModuleService";
 import PatientMedicalHistory from "./PatientMedicalHistory";
 import MedicalRecord, { NewRecordModal } from "./MedicalRecord";
 import PrescriptionForm from "./PrescriptionForm";
 import PrescriptionDetail from "./PrescriptionDetail";
+import "./MedicalRecordsWorkspace.css";
 
 export default function MedicalRecordsWorkspace() {
   const [lookupType, setLookupType] = useState("patient");
@@ -184,27 +185,35 @@ export default function MedicalRecordsWorkspace() {
   const prescriptions = selectedRecord?.prescriptions || [];
 
   return (
-    <main style={{ maxWidth: 1440, margin: "0 auto", padding: 24 }}>
-      <header style={{ marginBottom: 20 }}>
-        <h1>Hồ sơ bệnh án</h1>
-        <p>Tra cứu lịch sử theo mã bệnh nhân hoặc bác sĩ, sau đó mở hồ sơ để cập nhật chẩn đoán và đơn thuốc.</p>
+    <div className="medical-workspace">
+      <header className="medical-workspace__hero">
+        <span className="medical-workspace__hero-icon" aria-hidden="true">
+          <ClipboardList size={23} />
+        </span>
+        <div>
+          <p className="medical-workspace__eyebrow">HỒ SƠ ĐIỀU TRỊ</p>
+          <h1>Hồ sơ bệnh án</h1>
+          <p className="medical-workspace__subtitle">
+            Tra cứu lịch sử khám, chẩn đoán và đơn thuốc theo bệnh nhân hoặc bác sĩ.
+          </p>
+        </div>
       </header>
 
       {notice && (
         <div
           role={notice.type === "error" ? "alert" : "status"}
-          style={{ marginBottom: 16, padding: 12, border: "1px solid", borderRadius: 6 }}
+          className={`medical-workspace__notice medical-workspace__notice--${notice.type}`}
         >
-          {notice.type === "error" && <AlertCircle size={16} style={{ verticalAlign: "middle", marginRight: 8 }} />}
+          {notice.type === "error" && <AlertCircle size={16} />}
           {notice.message}
-          <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo" style={{ float: "right" }}>×</button>
+          <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo">×</button>
         </div>
       )}
 
-      <section style={{ marginBottom: 24, padding: 16, border: "1px solid #dce3ea", borderRadius: 6 }}>
-        <form onSubmit={loadHistory} style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
+      <section className="medical-workspace__lookup">
+        <form onSubmit={loadHistory} className="medical-workspace__lookup-form">
           <Field label="Tra cứu theo">
-            <select value={lookupType} onChange={(event) => setLookupType(event.target.value)}>
+            <select className="medical-workspace__select" value={lookupType} onChange={(event) => setLookupType(event.target.value)}>
               <option value="patient">Mã bệnh nhân</option>
               <option value="doctor">Mã bác sĩ</option>
             </select>
@@ -218,7 +227,7 @@ export default function MedicalRecordsWorkspace() {
         </form>
       </section>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 20 }}>
+      <div className="medical-workspace__record-grid">
         <PatientMedicalHistory
           records={records}
           diagnoses={[]}
@@ -279,6 +288,6 @@ export default function MedicalRecordsWorkspace() {
           )}
         />
       )}
-    </main>
+    </div>
   );
 }

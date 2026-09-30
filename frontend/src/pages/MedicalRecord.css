@@ -1,8 +1,9 @@
 .mr-empty-container {
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
-  border-radius: 1rem;
+  border-radius: 8px;
   border-width: 1px;
   border-style: solid;
   background-color: white;
@@ -12,8 +13,9 @@
 .mr-main-container {
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
-  border-radius: 1rem;
+  border-radius: 8px;
   border-width: 1px;
   border-style: solid;
   background-color: white;
@@ -209,3 +211,43 @@
 }
 
 .mr-modal-grid-full { grid-column: span 2 / span 2; }
+
+@media (max-width: 700px) {
+  .mr-header {
+    flex-direction: column;
+    gap: 12px;
+    padding: 1rem;
+  }
+
+  .mr-tabs-wrapper {
+    overflow-x: auto;
+    padding: 0 0.5rem;
+  }
+
+  .mr-tab-btn {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+  }
+
+  .mr-tab-content {
+    padding: 1rem;
+  }
+
+  .mr-info-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .mr-info-grid-full,
+  .mr-modal-grid-full {
+    grid-column: auto;
+  }
+
+  .mr-history-section {
+    padding: 0.75rem 1rem;
+  }
+
+  .mr-modal-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

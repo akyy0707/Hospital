@@ -139,6 +139,29 @@ function App() {
             element={<HealthArticles />}
           />
 
+          {/* Medical records and medicines */}
+          <Route
+            path="/medical-record"
+            element={
+              <div className="medical-module-shell">
+                <MainLayout>
+                  <MedicalRecordsWorkspace />
+                </MainLayout>
+              </div>
+            }
+          />
+
+          <Route
+            path="/medicine-management"
+            element={
+              <div className="medical-module-shell">
+                <MainLayout>
+                  <MedicineManagement />
+                </MainLayout>
+              </div>
+            }
+          />
+
 
           {/* =====================================================
               PATIENT + APPOINTMENT
