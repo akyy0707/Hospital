@@ -1,9 +1,12 @@
 .pmh-container {
   display: flex;
-  width: 340px;
-  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
+  min-height: 280px;
+  max-height: 680px;
   flex-direction: column;
-  border-radius: 1rem;
+  overflow: hidden;
+  border-radius: 8px;
   border-width: 1px;
   border-style: solid;
   background-color: white;
@@ -85,4 +88,11 @@
 .pmh-item-doctor {
   margin-bottom: 0.375rem;
   font-size: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .pmh-container {
+    min-height: 0;
+    max-height: 360px;
+  }
 }

@@ -23,7 +23,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  border-radius: 0.75rem; /* rounded-xl */
+  border-radius: 8px;
   border-width: 1px;
   border-style: solid;
   padding: 1rem;
@@ -74,4 +74,26 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.875rem;
+}
+
+@media (max-width: 600px) {
+  .diagnosis-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .diagnosis-item {
+    gap: 10px;
+    flex-direction: column;
+  }
+
+  .diagnosis-item-title-group {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .diagnosis-item-actions {
+    align-self: flex-end;
+  }
 }

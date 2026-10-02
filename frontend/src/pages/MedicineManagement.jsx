@@ -88,8 +88,13 @@ export default function MedicineManagement() {
       )}
       <div className="med-mgmt-header">
         <div>
-          <h2 className="med-mgmt-title" style={{ color: BRAND.ink }}>Danh mục thuốc</h2>
-          <p className="med-mgmt-desc" style={{ color: BRAND.sub }}>Quản lý thuốc dùng để kê đơn cho bệnh nhân.</p>
+          <div className="med-mgmt-title-row">
+            <span className="med-mgmt-title-icon" aria-hidden="true"><Pill size={19} /></span>
+            <div>
+              <h2 className="med-mgmt-title" style={{ color: BRAND.ink }}>Danh mục thuốc</h2>
+              <p className="med-mgmt-desc" style={{ color: BRAND.sub }}>Quản lý thuốc dùng để kê đơn cho bệnh nhân.</p>
+            </div>
+          </div>
         </div>
         <Button disabled={busy} onClick={() => setModal({ mode: "create" })}>
           <Plus size={16} /> Thêm thuốc
@@ -116,8 +121,17 @@ export default function MedicineManagement() {
       <div className="med-mgmt-table-wrapper" style={{ borderColor: BRAND.line }}>
         {loading ? (
           <p role="status">Đang tải danh mục thuốc...</p>
-        ) : filtered.length === 0 ? (
-          <EmptyState icon={PackageSearch} title="Không tìm thấy thuốc phù hợp" />
+        ) : notice?.type === "error" && medicines.length === 0 ? null : filtered.length === 0 ? (
+          <EmptyState
+            icon={PackageSearch}
+            title={
+              medicines.length === 0
+                ? "Danh mục thuốc chưa có dữ liệu"
+                : onlyActive && !query.trim()
+                  ? "Không có thuốc đang sử dụng"
+                  : "Không tìm thấy thuốc phù hợp"
+            }
+          />
         ) : (
           <table className="med-mgmt-table">
             <thead>
