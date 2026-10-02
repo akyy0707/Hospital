@@ -1,0 +1,20 @@
+.user-search {
+    height: 44px;
+    padding-left: 42px;
+    border-radius: 12px;
+    background-color: #f8f9fa;
+}
+
+.user-search:focus {
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+}
+
+.user-search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #adb5bd;
+    z-index: 2;
+}

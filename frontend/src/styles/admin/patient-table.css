@@ -1,0 +1,27 @@
+.table-custom th {
+    font-weight: 600;
+
+    color: #6c757d;
+
+    text-transform: uppercase;
+
+    font-size: 0.75rem;
+
+    letter-spacing: 0.5px;
+
+    border-bottom: 2px solid #e9ecef;
+
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+.table-custom td {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+
+    vertical-align: middle;
+
+    color: #495057;
+
+    font-weight: 500;
+}

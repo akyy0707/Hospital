@@ -1,0 +1,28 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
+
+body {
+    margin: 0;
+    font-family: "Inter", sans-serif;
+    background-color: #f8f9fa;
+    overflow-x: hidden;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+button {
+    font-family: inherit;
+}
+
+.modern-shadow {
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+}
+
+.rounded-4 {
+    border-radius: 1rem !important;
+}
+
+.rounded-5 {
+    border-radius: 1.5rem !important;
+}

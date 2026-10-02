@@ -266,4 +266,55 @@ public class UserController : ControllerBase
 
         return null;
     }
+    
+    [HttpGet("dashboard/stats")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> GetDashboardStats()
+    {
+        var stats = await _userService.GetDashboardStatsAsync();
+
+        return Ok(stats);
+    }
+    
+    [HttpGet("roles")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> GetRoles()
+    {
+        var roles = await _userService.GetAllRolesAsync();
+
+        return Ok(roles);
+    }
+    
+    [HttpGet("{userId:int}/roles")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> GetUserRoles(int userId)
+    {
+        var roles = await _userService.GetUserRolesAsync(userId);
+
+        return Ok(roles);
+    }
+    
+    [HttpPost]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> CreateUser(
+        CreateUserRequest request)
+    {
+        try
+        {
+            var user = await _userService.CreateUserAsync(request);
+
+            return CreatedAtAction(
+                nameof(GetUserById),
+                new { userId = user!.UserId },
+                user
+            );
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
 }

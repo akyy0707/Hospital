@@ -27,7 +27,10 @@ import ResetPassword from "./pages/auth/ResetPassword";
 // =====================================================
 // ADMIN
 // =====================================================
+import AdminDashboardLayout from "./layouts/AdminDashboardLayout";
+
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import UserManager from "./pages/admin/UserManager";
 
 // =====================================================
 // OTHER MODULES
@@ -94,7 +97,7 @@ function App() {
           <Route
             path="/reset-password"
             element={<ResetPassword />}
-          />
+          /> 
 
 
           {/* =====================================================
@@ -229,13 +232,27 @@ function App() {
               ADMIN
           ===================================================== */}
 
-          <Route path="/admin" element={<AdminDashboard />} />
+          <Route
+            path="/admin"
+            element={
+              <AdminDashboardLayout />
+            }
+          >
+            <Route
+              index
+              element={
+                <AdminDashboard />
+              }
+            />
 
-        <Route path="/admin/*" element={
-          <div className="p-8 text-center text-gray-500 font-semibold">
-            Trang này đang được phát triển...
-          </div>
-         } />
+            <Route
+              path="users"
+              element={
+                <UserManager />
+              }
+            />
+
+          </Route>
 
           {/* =====================================================
               404
