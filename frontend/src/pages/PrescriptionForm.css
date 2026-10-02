@@ -22,7 +22,7 @@
 }
 
 .pf-item-box {
-  border-radius: 0.75rem;
+  border-radius: 8px;
   border-width: 1px;
   border-style: solid;
   padding: 0.75rem;
@@ -48,4 +48,31 @@
 
 .pf-note-section {
   margin-top: 1rem;
+}
+
+@media (max-width: 900px) {
+  .pf-col-4,
+  .pf-col-2,
+  .pf-col-1 {
+    grid-column: span 6 / span 6;
+  }
+}
+
+@media (max-width: 600px) {
+  .pf-list-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pf-col-4,
+  .pf-col-2,
+  .pf-col-1,
+  .pf-col-12 {
+    grid-column: span 12 / span 12;
+  }
+
+  .pf-delete-wrapper {
+    justify-content: flex-start;
+  }
 }

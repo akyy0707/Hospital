@@ -38,7 +38,8 @@ export default function PrescriptionDetail({ prescription, medicines, busy, onCl
         </div>
       </div>
 
-      <table className="pd-table">
+      <div className="pd-table-wrap">
+        <table className="pd-table">
         <thead>
           <tr className="pd-table-header" style={{ borderColor: BRAND.line, color: BRAND.sub }}>
             <th>Tên thuốc</th>
@@ -84,7 +85,8 @@ export default function PrescriptionDetail({ prescription, medicines, busy, onCl
             );
           })}
         </tbody>
-      </table>
+        </table>
+      </div>
 
       {prescription.items.some((it) => it.instruction) && (
         <div className="pd-instructions" style={{ color: BRAND.sub }}>

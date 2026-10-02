@@ -1,0 +1,160 @@
+.medical-workspace {
+  width: min(100% - 48px, 1440px);
+  min-height: 68vh;
+  margin: 0 auto;
+  padding: 30px 0 48px;
+  color: #1f2937;
+}
+
+.medical-workspace__hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dce5ef;
+}
+
+.medical-workspace__hero-icon {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  flex: 0 0 52px;
+  place-items: center;
+  border: 1px solid #cfe0f5;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.medical-workspace__eyebrow {
+  margin: 0 0 4px;
+  color: #1d4ed8;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.medical-workspace__hero h1 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.medical-workspace__subtitle {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 0.9rem;
+}
+
+.medical-workspace__notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 6px;
+}
+
+.medical-workspace__notice--error {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.medical-workspace__notice--success {
+  border-color: #99f6e4;
+  background: #f0fdfa;
+  color: #0f766e;
+}
+
+.medical-workspace__notice button {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.medical-workspace__lookup {
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #dce5ef;
+  border-radius: 8px;
+  background: #f8fbff;
+}
+
+.medical-workspace__lookup-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.medical-workspace__select {
+  min-width: 190px;
+  min-height: 40px;
+  padding: 8px 34px 8px 11px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #fff;
+  color: #1f2937;
+}
+
+.medical-workspace__record-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 16px;
+}
+
+@media (max-width: 1199px) {
+  .medical-module-shell .navbar-brand {
+    margin-right: 0 !important;
+  }
+
+  .medical-module-shell .navbar-brand > .d-flex.align-items-center:not(.gap-2) {
+    display: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .medical-workspace__record-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .medical-workspace {
+    width: min(100% - 28px, 1440px);
+    padding: 22px 0 32px;
+  }
+
+  .medical-workspace__hero {
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .medical-workspace__hero-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  .medical-workspace__hero h1 {
+    font-size: 1.4rem;
+  }
+
+  .medical-workspace__lookup-form,
+  .medical-workspace__lookup-form > * {
+    width: 100%;
+  }
+
+  .medical-workspace__select {
+    width: 100%;
+  }
+}

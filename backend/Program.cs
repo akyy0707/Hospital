@@ -181,7 +181,7 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
-    
+
     options.AddPolicy("ReactPolicy", policy =>
     {
         policy

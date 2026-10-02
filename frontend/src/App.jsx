@@ -19,15 +19,10 @@ import MainLayout from "./layouts/MainLayout";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
-
 // =====================================================
 // ADMIN
 // =====================================================
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 
 // =====================================================
 // OTHER MODULES
@@ -85,16 +80,10 @@ function App() {
           <Route path="/" element={<Welcome />} />
 
           {/* Authentication */}
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route
-            path="/forgot-password"
-            element={<ForgotPassword />}
-          />
-          <Route
-            path="/reset-password"
-            element={<ResetPassword />}
-          />
+          <Route path="/login" element={<Navigate to="/" replace />} />
+          <Route path="/register" element={<Navigate to="/" replace />} />
+          <Route path="/forgot-password" element={<Navigate to="/" replace />} />
+          <Route path="/reset-password" element={<Navigate to="/" replace />} />
 
 
           {/* =====================================================
@@ -152,6 +141,29 @@ function App() {
               <MainLayout>
                 <HealthArticles />
               </MainLayout>
+            }
+          />
+
+          {/* Medical records and medicines */}
+          <Route
+            path="/medical-record"
+            element={
+              <div className="medical-module-shell">
+                <MainLayout>
+                  <MedicalRecordsWorkspace />
+                </MainLayout>
+              </div>
+            }
+          />
+
+          <Route
+            path="/medicine-management"
+            element={
+              <div className="medical-module-shell">
+                <MainLayout>
+                  <MedicineManagement />
+                </MainLayout>
+              </div>
             }
           />
 
@@ -245,11 +257,13 @@ function App() {
               ADMIN
           ===================================================== */}
 
-          <Route
-            path="/admin"
-            element={<AdminDashboard />}
-          />
+          <Route path="/admin" element={<AdminDashboard />} />
 
+        <Route path="/admin/*" element={
+          <div className="p-8 text-center text-gray-500 font-semibold">
+            Trang này đang được phát triển...
+          </div>
+         } />
 
           {/* =====================================================
               404
