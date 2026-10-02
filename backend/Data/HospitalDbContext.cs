@@ -311,6 +311,13 @@ public class HospitalDbContext : DbContext
             entity.Property(x => x.IsActive)
                 .HasDefaultValue(true);
 
+            entity.Property(x => x.Status)
+                .HasMaxLength(20)
+                .HasDefaultValue("Approved");
+
+            entity.Property(x => x.RejectionReason)
+                .HasMaxLength(500);
+
             entity.Property(x => x.StartTime)
                 .HasColumnType("time");
 

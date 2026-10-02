@@ -11,7 +11,9 @@ const dayNames = [
 function ScheduleTable({
     schedules,
     onEdit,
-    onDelete,
+    onApprove,
+    onReject,
+    onCancel,
 }) {
     return (
         <div className="card border-0 shadow-sm">
@@ -29,6 +31,7 @@ function ScheduleTable({
                             <th>Ca</th>
                             <th>Số bệnh nhân</th>
                             <th>Trạng thái</th>
+                            <th>Lý do từ chối</th>
                             <th className="text-end px-4">
                                 Thao tác
                             </th>
@@ -40,7 +43,7 @@ function ScheduleTable({
                         {schedules.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan="8"
+                                    colSpan="9"
                                     className="text-center py-5 text-muted"
                                 >
                                     Chưa có lịch làm việc
@@ -55,7 +58,8 @@ function ScheduleTable({
                                     </td>
 
                                     <td>
-                                        Bác sĩ #{schedule.doctorId}
+                                        <div className="fw-semibold">{schedule.doctorName || `Bác sĩ #${schedule.doctorId}`}</div>
+                                        <small className="text-muted">{schedule.doctorCode}</small>
                                     </td>
 
                                     <td>
@@ -79,40 +83,29 @@ function ScheduleTable({
                                     </td>
 
                                     <td>
-                                        {schedule.isActive ? (
-                                            <span className="badge bg-success-subtle text-success">
-                                                Đang hoạt động
-                                            </span>
-                                        ) : (
-                                            <span className="badge bg-secondary-subtle text-secondary">
-                                                Ngừng hoạt động
-                                            </span>
-                                        )}
+                                        <span className={`badge ${schedule.status === "Approved" ? "bg-success-subtle text-success" : schedule.status === "Pending" ? "bg-warning-subtle text-warning-emphasis" : schedule.status === "Rejected" ? "bg-danger-subtle text-danger" : "bg-secondary-subtle text-secondary"}`}>
+                                            {schedule.status === "Approved" ? "Đã duyệt" : schedule.status === "Pending" ? "Chờ duyệt" : schedule.status === "Rejected" ? "Từ chối" : "Đã hủy"}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        {schedule.rejectionReason || "—"}
                                     </td>
 
                                     <td className="text-end px-4">
 
                                         <div className="btn-group">
 
-                                            <button
-                                                className="btn btn-sm btn-outline-warning"
-                                                onClick={() =>
-                                                    onEdit(schedule)
-                                                }
-                                            >
-                                                Sửa
-                                            </button>
-
-                                            <button
-                                                className="btn btn-sm btn-outline-danger"
-                                                onClick={() =>
-                                                    onDelete(
-                                                        schedule.scheduleId
-                                                    )
-                                                }
-                                            >
-                                                Xóa
-                                            </button>
+                                            {schedule.status === "Pending" && (
+                                                <>
+                                                    <button className="btn btn-sm btn-outline-success" onClick={() => onApprove(schedule.scheduleId)}>Duyệt</button>
+                                                    <button className="btn btn-sm btn-outline-danger" onClick={() => onReject(schedule)}>Từ chối</button>
+                                                </>
+                                            )}
+                                            <button className="btn btn-sm btn-outline-warning" onClick={() => onEdit(schedule)}>Sửa</button>
+                                            {schedule.status !== "Cancelled" && (
+                                                <button className="btn btn-sm btn-outline-secondary" onClick={() => onCancel(schedule.scheduleId)}>Hủy lịch</button>
+                                            )}
 
                                         </div>
 

@@ -8,6 +8,12 @@ public interface IDoctorService
 
     Task<DoctorDto?> GetByIdAsync(int id);
 
+    Task<DoctorProfileDto?> GetMyProfileAsync(int userId);
+
+    Task<DoctorProfileDto?> UpdateMyProfileAsync(
+        int userId,
+        UpdateDoctorProfileDto dto);
+
     Task<DoctorDto> CreateAsync(CreateDoctorDto dto);
 
     Task<DoctorDto?> UpdateAsync(

@@ -78,6 +78,59 @@ public class DoctorService : IDoctorService
             .FirstOrDefaultAsync();
     }
 
+    public async Task<DoctorProfileDto?> GetMyProfileAsync(int userId)
+    {
+        return await _context.Doctors
+            .AsNoTracking()
+            .Where(d => d.UserId == userId)
+            .Select(d => new DoctorProfileDto
+            {
+                DoctorId = d.DoctorId,
+                DepartmentId = d.DepartmentId,
+                DepartmentName = d.Department.DepartmentName,
+                DoctorCode = d.DoctorCode,
+                FullName = d.User.FullName,
+                Email = d.User.Email,
+                Phone = d.User.Phone,
+                Degree = d.Degree,
+                Position = d.Position,
+                Specialization = d.Specialization,
+                ExperienceYears = d.ExperienceYears,
+                Introduction = d.Introduction,
+                ConsultationFee = d.ConsultationFee,
+                IsActive = d.IsActive
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<DoctorProfileDto?> UpdateMyProfileAsync(
+        int userId,
+        UpdateDoctorProfileDto dto)
+    {
+        var doctor = await _context.Doctors
+            .Include(d => d.User)
+            .FirstOrDefaultAsync(d => d.UserId == userId);
+
+        if (doctor == null)
+        {
+            return null;
+        }
+
+        doctor.User.FullName = dto.FullName.Trim();
+        doctor.User.Phone = dto.Phone?.Trim();
+        doctor.User.UpdatedAt = DateTime.UtcNow;
+        doctor.Degree = dto.Degree?.Trim();
+        doctor.Position = dto.Position?.Trim();
+        doctor.Specialization = dto.Specialization?.Trim();
+        doctor.ExperienceYears = dto.ExperienceYears;
+        doctor.Introduction = dto.Introduction?.Trim();
+        doctor.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        return await GetMyProfileAsync(userId);
+    }
+
 
     // =========================================================
     // CREATE

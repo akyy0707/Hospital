@@ -1,7 +1,9 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { LogIn, Search, UserPlus, UserRound } from "lucide-react";
 import logo from "../../assets/logo.png";
 import NotificationBell from "../Notification/NotificationBell";
+import "../../styles/header-account.css";
 function getAuth() {
     const token = localStorage.getItem("token");
 
@@ -28,6 +30,8 @@ function getAuth() {
 export default function Header() {
     const navigate = useNavigate();
     const [auth, setAuth] = useState(getAuth());
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => {
         const refreshAuth = () => {
@@ -79,6 +83,13 @@ export default function Header() {
         navigate("/");
     };
 
+    const handleSearchSubmit = (event) => {
+        event.preventDefault();
+        const query = searchQuery.trim();
+        navigate(query ? `/doctors?search=${encodeURIComponent(query)}` : "/doctors");
+        setSearchOpen(false);
+    };
+
     return (
         <header className="sticky-top bg-white shadow-sm">
 
@@ -86,154 +97,19 @@ export default function Header() {
 
                 <div className="container-fluid px-4 px-lg-5">
 
-                    {/* =====================================
-                        LOGO
-                    ===================================== */}
                     <Link
                         to={
                             auth.role === "DOCTOR"
-                                ? "/doctor/dashboard"
+                                ? "/doctor"
                                 : "/"
                         }
                         className="navbar-brand me-4"
                     >
-                        <div className="d-flex align-items-center gap-2">
-
-                            <img
-                                src={logo}
-                                alt="Bệnh viện HealHub"
-                                style={{
-                                    height: "64px",
-                                    width: "auto",
-                                    objectFit: "contain",
-                                }}
-                            />
-                            <Link
-                                to="/"
-                                className="text-white text-decoration-none fw-semibold px-3 py-3"
-                            >
-                                UMCers
-                            </Link>
-                        </div>
-
-                        {/* Bên phải */}
-                        <div className="d-flex align-items-center">
-
-                            <Link
-                                to="/appointments/book"
-                                className="text-white text-decoration-none px-3 fw-semibold"
-                            >
-                                Đặt lịch khám
-                            </Link>
-
-                            <span className="text-white">|</span>
-
-                            <Link
-                                to="/"
-                                className="text-white text-decoration-none px-3 fw-semibold"
-                            >
-                                Đấu thầu
-                            </Link>
-
-                            <span className="text-white">|</span>
-
-                            <Link
-                                to="/"
-                                className="text-white text-decoration-none px-3 fw-semibold"
-                            >
-                                Liên hệ
-                            </Link>
-
-                            <NotificationBell />
-
-                            {/* User */}
-                            <div className="dropdown">
-                                <button
-                                    className="btn text-white rounded-0 px-3 py-3 dropdown-toggle"
-                                    type="button"
-                                    data-bs-toggle="dropdown"
-                                    aria-expanded="false"
-                                >
-                                    <i className="bi bi-person fs-4"></i>
-                                </button>
-
-                                <ul className="dropdown-menu dropdown-menu-end shadow">
-
-                                    {!auth.isLoggedIn ? (
-                                        <>
-                                            <li>
-                                                <button
-                                                    className="dropdown-item"
-                                                    onClick={() => navigate("/login")}
-                                                >
-                                                    <i className="bi bi-box-arrow-in-right me-2"></i>
-                                                    Đăng nhập
-                                                </button>
-                                            </li>
-
-                                            <li>
-                                                <button
-                                                    className="dropdown-item"
-                                                    onClick={() => navigate("/register")}
-                                                >
-                                                    <i className="bi bi-person-plus me-2"></i>
-                                                    Đăng ký
-                                                </button>
-                                            </li>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <li>
-                                                <button
-                                                    className="dropdown-item"
-                                                    onClick={() =>
-                                                        navigate("/patient/profile")
-                                                    }
-                                                >
-                                                    <i className="bi bi-person-circle me-2"></i>
-                                                    Thông tin cá nhân
-                                                </button>
-                                            </li>
-
-                                            <li>
-                                                <button
-                                                    className="dropdown-item"
-                                                    onClick={() =>
-                                                        navigate("/dashboard")
-                                                    }
-                                                >
-                                                    <i className="bi bi-key me-2"></i>
-                                                    Đổi mật khẩu
-                                                </button>
-                                            </li>
-
-                                            <li>
-                                                <hr className="dropdown-divider" />
-                                            </li>
-
-                                            <li>
-                                                <button
-                                                    className="dropdown-item text-danger"
-                                                    onClick={handleLogout}
-                                                >
-                                                    <i className="bi bi-box-arrow-right me-2"></i>
-                                                    Đăng xuất
-                                                </button>
-                                            </li>
-                                        </>
-                                    )}
-
-                                </ul>
-                            </div>
-                            {/* Search */}
-                            <button
-                                className="btn btn-info text-white rounded-0 px-3 py-3"
-                                type="button"
-                            >
-                                <i className="bi bi-search fs-4"></i>
-                            </button>
-
-                        </div>
+                        <img
+                            src={logo}
+                            alt="Bệnh viện HealHub"
+                            style={{ height: "64px", width: "auto", objectFit: "contain" }}
+                        />
                     </Link>
 
                     {/* =====================================
@@ -333,7 +209,7 @@ export default function Header() {
                                 <>
                                     <li className="nav-item">
                                         <NavLink
-                                            to="/doctor-schedules"
+                                            to="/doctor/schedules"
                                             className={navClass}
                                         >
                                             Lịch làm việc
@@ -377,7 +253,36 @@ export default function Header() {
                             RIGHT SIDE
                         ===================================== */}
 
-                        <div className="ms-auto d-flex align-items-center">
+                        <div className="ms-auto d-flex align-items-center gap-2 header-actions">
+
+                            {auth.isLoggedIn && <NotificationBell />}
+
+                            {searchOpen ? (
+                                <form className="header-search-form" onSubmit={handleSearchSubmit}>
+                                    <input
+                                        type="search"
+                                        className="form-control"
+                                        placeholder="Tìm bác sĩ, chuyên khoa..."
+                                        aria-label="Tìm bác sĩ hoặc chuyên khoa"
+                                        value={searchQuery}
+                                        onChange={(event) => setSearchQuery(event.target.value)}
+                                        autoFocus
+                                    />
+                                    <button className="header-icon-button" type="submit" aria-label="Tìm kiếm">
+                                        <Search size={19} />
+                                    </button>
+                                </form>
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="header-icon-button"
+                                    onClick={() => setSearchOpen(true)}
+                                    aria-label="Mở tìm kiếm"
+                                    title="Tìm kiếm"
+                                >
+                                    <Search size={20} />
+                                </button>
+                            )}
 
                             {/* ĐẶT LỊCH */}
                             <button
@@ -395,18 +300,16 @@ export default function Header() {
 
                                 <button
                                     type="button"
-                                    className="btn btn-outline-primary rounded-circle d-flex align-items-center justify-content-center"
-                                    style={{
-                                        width: "44px",
-                                        height: "44px",
-                                    }}
+                                    className="header-icon-button"
                                     data-bs-toggle="dropdown"
                                     aria-expanded="false"
+                                    aria-label={auth.isLoggedIn ? "Mở menu tài khoản" : "Đăng nhập hoặc đăng ký"}
+                                    title={auth.isLoggedIn ? "Tài khoản" : "Đăng nhập / Đăng ký"}
                                 >
-                                    <i className="bi bi-person fs-5"></i>
+                                    <UserRound size={20} aria-hidden="true" />
                                 </button>
 
-                                <ul className="dropdown-menu dropdown-menu-end shadow">
+                                <ul className={`dropdown-menu dropdown-menu-end account-menu ${!auth.isLoggedIn ? "account-menu-guest" : ""}`}>
 
                                     {/* =================================
                                         GUEST
@@ -414,24 +317,35 @@ export default function Header() {
 
                                     {!auth.isLoggedIn && (
                                         <>
-                                            <li>
+                                            <li className="account-menu-heading">
+                                                <span className="account-menu-avatar">
+                                                    <UserRound size={22} aria-hidden="true" />
+                                                </span>
+                                                <span>
+                                                    <strong>Chào mừng bạn</strong>
+                                                    <small>Truy cập tài khoản HealHub</small>
+                                                </span>
+                                            </li>
+
+                                            <li className="account-menu-actions">
                                                 <Link
-                                                    className="dropdown-item"
+                                                    className="btn account-menu-login"
                                                     to="/login"
                                                 >
-                                                    <i className="bi bi-box-arrow-in-right me-2"></i>
+                                                    <LogIn size={17} aria-hidden="true" />
                                                     Đăng nhập
+                                                </Link>
+                                                <Link
+                                                    className="btn account-menu-register"
+                                                    to="/register"
+                                                >
+                                                    <UserPlus size={17} aria-hidden="true" />
+                                                    Đăng ký
                                                 </Link>
                                             </li>
 
-                                            <li>
-                                                <Link
-                                                    className="dropdown-item"
-                                                    to="/register"
-                                                >
-                                                    <i className="bi bi-person-plus me-2"></i>
-                                                    Đăng ký bệnh nhân
-                                                </Link>
+                                            <li className="account-menu-caption">
+                                                Tạo tài khoản bệnh nhân để đặt lịch khám trực tuyến.
                                             </li>
                                         </>
                                     )}
@@ -498,7 +412,7 @@ export default function Header() {
                                                     <li>
                                                         <Link
                                                             className="dropdown-item"
-                                                            to="/doctor/dashboard"
+                                                            to="/doctor"
                                                         >
                                                             <i className="bi bi-speedometer2 me-2"></i>
                                                             Dashboard bác sĩ
@@ -508,7 +422,7 @@ export default function Header() {
                                                     <li>
                                                         <Link
                                                             className="dropdown-item"
-                                                            to="/doctor-schedules"
+                                                            to="/doctor/schedules"
                                                         >
                                                             <i className="bi bi-calendar-week me-2"></i>
                                                             Lịch làm việc

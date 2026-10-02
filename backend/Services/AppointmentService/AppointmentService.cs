@@ -42,6 +42,88 @@ public class AppointmentService : IAppointmentService
         return appointments.Select(MapToAppointmentDto).ToList();
     }
 
+    public async Task<List<DoctorAppointmentDto>> GetDoctorAppointmentsAsync(
+        int userId)
+    {
+        var doctorId = await _context.Doctors
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null)
+        {
+            return new List<DoctorAppointmentDto>();
+        }
+
+        var appointments = await _context.Appointments
+            .Where(a => a.DoctorId == doctorId.Value)
+            .Include(a => a.Patient)
+                .ThenInclude(p => p.User)
+            .Include(a => a.Department)
+            .Include(a => a.Service)
+            .Include(a => a.Slot)
+            .AsNoTracking()
+            .OrderBy(a => a.AppointmentDate)
+            .ToListAsync();
+
+        return appointments.Select(a => new DoctorAppointmentDto
+        {
+            AppointmentId = a.AppointmentId,
+            AppointmentCode = a.AppointmentCode,
+            PatientId = a.PatientId,
+            PatientName = a.Patient.User.FullName,
+            PatientPhone = a.Patient.User.Phone,
+            DepartmentName = a.Department.DepartmentName,
+            ServiceName = a.Service.ServiceName,
+            AppointmentDate = a.AppointmentDate,
+            StartTime = a.Slot.StartTime,
+            EndTime = a.Slot.EndTime,
+            Reason = a.Reason,
+            Note = a.Note,
+            Status = a.Status
+        }).ToList();
+    }
+
+    public async Task<List<DoctorPatientDto>> GetDoctorPatientsAsync(
+        int userId)
+    {
+        var doctorId = await _context.Doctors
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null)
+        {
+            return new List<DoctorPatientDto>();
+        }
+
+        var appointments = await _context.Appointments
+            .Where(a => a.DoctorId == doctorId.Value)
+            .Include(a => a.Patient)
+                .ThenInclude(p => p.User)
+            .AsNoTracking()
+            .ToListAsync();
+
+        return appointments
+            .GroupBy(a => a.PatientId)
+            .Select(group =>
+            {
+                var patient = group.First().Patient;
+                return new DoctorPatientDto
+                {
+                    PatientId = patient.PatientId,
+                    FullName = patient.User.FullName,
+                    Phone = patient.User.Phone,
+                    Gender = patient.User.Gender,
+                    DateOfBirth = patient.User.DateOfBirth,
+                    AppointmentCount = group.Count(),
+                    LastAppointmentDate = group.Max(a => a.AppointmentDate)
+                };
+            })
+            .OrderByDescending(p => p.LastAppointmentDate)
+            .ToList();
+    }
+
 
     // =========================================================
     // GET APPOINTMENT DETAIL
@@ -155,6 +237,8 @@ public class AppointmentService : IAppointmentService
         var slots = await _context.AppointmentSlots
             .Where(x =>
                 x.Schedule.DoctorId == doctorId &&
+                x.Schedule.IsActive &&
+                x.Schedule.Status == "Approved" &&
                 x.SlotDate.Date == targetDate &&
                 x.Status == "Available" &&
                 x.BookedCount < x.MaxPatients)
@@ -253,6 +337,12 @@ public class AppointmentService : IAppointmentService
         {
             throw new Exception(
                 "Khung giờ này không còn khả dụng.");
+        }
+
+        if (!slot.Schedule.IsActive || slot.Schedule.Status != "Approved")
+        {
+            throw new Exception(
+                "Lịch làm việc của bác sĩ chưa được duyệt hoặc đã ngừng hoạt động.");
         }
 
         // -----------------------------------------------------
@@ -394,6 +484,7 @@ public class AppointmentService : IAppointmentService
 
         var appointment = await _context.Appointments
             .Include(x => x.Slot)
+                .ThenInclude(x => x.Schedule)
             .FirstOrDefaultAsync(x =>
                 x.AppointmentId == appointmentId &&
                 x.PatientId == patient.PatientId);
@@ -432,16 +523,19 @@ public class AppointmentService : IAppointmentService
         // -----------------------------------------------------
         // Trả lại Slot
         // -----------------------------------------------------
+        var slotWasFull = appointment.Slot.Status == "Full";
         if (appointment.Slot.BookedCount > 0)
         {
             appointment.Slot.BookedCount--;
         }
 
-        // Nếu slot trước đó Full
-        if (appointment.Slot.BookedCount <
-            appointment.Slot.MaxPatients)
+        if (slotWasFull && appointment.Slot.BookedCount < appointment.Slot.MaxPatients)
         {
-            appointment.Slot.Status = "Available";
+            appointment.Slot.Status =
+                appointment.Slot.Schedule.IsActive &&
+                appointment.Slot.Schedule.Status == "Approved"
+                    ? "Available"
+                    : "Unavailable";
         }
 
         await _context.SaveChangesAsync();

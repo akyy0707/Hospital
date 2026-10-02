@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../../services/authService";
 import "../../styles/Auth.css";
 
 function Login() {
     const navigate = useNavigate();
+    const location = useLocation();
 
     const [formData, setFormData] = useState({
         usernameOrEmail: "",
@@ -50,12 +51,27 @@ function Login() {
                     role: data.role,
                 })
             );
+            window.dispatchEvent(new Event("auth-changed"));
 
-            // Chuyển về trang chủ
-            if (data.role == "ADMIN"){
+            const role = String(data.role || "").toUpperCase();
+            const requestedLocation = location.state?.from;
+            const returnUrl = new URLSearchParams(location.search).get("returnUrl");
+            const destination = requestedLocation
+                ? `${requestedLocation.pathname}${requestedLocation.search}${requestedLocation.hash}`
+                : returnUrl?.startsWith("/") && !returnUrl.startsWith("//")
+                    ? returnUrl
+                    : null;
+
+            if (role === "ADMIN") {
                 navigate("/admin");
-            }else{
-
+            } else if (role === "DOCTOR") {
+                navigate("/doctor");
+            } else if (destination) {
+                navigate(destination, {
+                    replace: true,
+                    state: requestedLocation?.state,
+                });
+            } else {
                 navigate("/dashboard");
             }
         } catch (err) {

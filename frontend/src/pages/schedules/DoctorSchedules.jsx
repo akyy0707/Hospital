@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
 
-import Header from "../../components/layout/Header";
-import Footer from "../../components/layout/Footer";
-
 import ScheduleForm from "../../components/schedules/ScheduleForm";
 import ScheduleTable from "../../components/schedules/ScheduleTable";
 
@@ -20,6 +17,10 @@ function DoctorSchedules() {
         useState(null);
 
     const [loading, setLoading] = useState(true);
+    const [statusFilter, setStatusFilter] = useState("All");
+    const [rejectingSchedule, setRejectingSchedule] = useState(null);
+    const [rejectionReason, setRejectionReason] = useState("");
+    const [error, setError] = useState("");
 
     const loadDoctors = async () => {
         const data = await doctorService.getAll();
@@ -61,6 +62,7 @@ function DoctorSchedules() {
 
     const handleSubmit = async (data) => {
         try {
+            setError("");
             if (editingSchedule) {
                 await doctorScheduleService.update(
                     editingSchedule.scheduleId,
@@ -75,124 +77,183 @@ function DoctorSchedules() {
             await loadSchedules();
         } catch (error) {
             console.error(error);
-
-            alert(
-                error.response?.data ||
-                "Không thể lưu lịch làm việc."
-            );
+            setError(error.response?.data?.message || "Không thể lưu lịch làm việc.");
         }
     };
 
-    const handleDelete = async (id) => {
-        if (!window.confirm("Xóa lịch làm việc này?")) {
+    const handleApprove = async (id) => {
+        try {
+            await doctorScheduleService.approve(id);
+            await loadSchedules();
+        } catch (error) {
+            setError(error.response?.data?.message || "Không thể duyệt lịch.");
+        }
+    };
+
+    const handleReject = async (event) => {
+        event.preventDefault();
+        if (!rejectingSchedule) {
             return;
         }
 
         try {
-            await doctorScheduleService.delete(id);
-
+            await doctorScheduleService.reject(rejectingSchedule.scheduleId, rejectionReason);
+            setRejectingSchedule(null);
+            setRejectionReason("");
             await loadSchedules();
         } catch (error) {
-            alert(
-                error.response?.data ||
-                "Không thể xóa lịch."
-            );
+            setError(error.response?.data?.message || "Không thể từ chối lịch.");
         }
     };
 
+    const handleCancel = async (id) => {
+        if (!window.confirm("Hủy lịch này? Các slot chưa đặt sẽ không còn khả dụng.")) {
+            return;
+        }
+        try {
+            await doctorScheduleService.cancel(id);
+            await loadSchedules();
+        } catch (error) {
+            setError(error.response?.data?.message || "Không thể hủy lịch.");
+        }
+    };
+
+    const filteredSchedules = schedules.filter((schedule) =>
+        statusFilter === "All" || schedule.status === statusFilter
+    );
+
     return (
-        <>
-            <Header />
+        <main className="container-fluid bg-light py-4">
 
-            <main className="container-fluid bg-light py-4">
+            <div className="container">
 
-                <div className="container">
+                <div className="mb-4">
 
-                    <div className="mb-4">
+                    <h2 className="fw-bold">
+                        Lịch làm việc bác sĩ
+                    </h2>
 
-                        <h2 className="fw-bold">
-                            Lịch làm việc bác sĩ
-                        </h2>
-
-                        <p className="text-muted mb-0">
-                            Quản lý lịch làm việc và thời gian khám
-                            của bác sĩ
-                        </p>
-
-                    </div>
-
-                    <div className="card border-0 shadow-sm mb-4">
-
-                        <div className="card-body">
-
-                            <label className="form-label fw-semibold">
-                                Lọc theo bác sĩ
-                            </label>
-
-                            <select
-                                className="form-select"
-                                value={selectedDoctorId}
-                                onChange={(e) =>
-                                    setSelectedDoctorId(
-                                        e.target.value
-                                    )
-                                }
-                            >
-
-                                <option value="">
-                                    Tất cả bác sĩ
-                                </option>
-
-                                {doctors.map((doctor) => (
-                                    <option
-                                        key={doctor.doctorId}
-                                        value={doctor.doctorId}
-                                    >
-                                        {doctor.doctorCode} -
-                                        {" "}
-                                        {doctor.specialization ||
-                                            `Doctor #${doctor.doctorId}`}
-                                    </option>
-                                ))}
-
-                            </select>
-
-                        </div>
-
-                    </div>
-
-                    <ScheduleForm
-                        schedule={editingSchedule}
-                        doctors={doctors}
-                        selectedDoctorId={
-                            selectedDoctorId
-                        }
-                        onSubmit={handleSubmit}
-                        onCancel={() =>
-                            setEditingSchedule(null)
-                        }
-                    />
-
-                    {loading ? (
-                        <div className="text-center py-5">
-
-                            <div className="spinner-border text-primary" />
-
-                        </div>
-                    ) : (
-                        <ScheduleTable
-                            schedules={schedules}
-                            onEdit={setEditingSchedule}
-                            onDelete={handleDelete}
-                        />
-                    )}
+                    <p className="text-muted mb-0">
+                        Duyệt yêu cầu, chỉnh sửa lịch làm việc và quản lý trạng thái.
+                    </p>
 
                 </div>
 
-            </main>
+                {error && <div className="alert alert-danger">{error}</div>}
 
-            <Footer />
-        </>
+                <div className="card border-0 shadow-sm mb-4">
+
+                    <div className="card-body">
+
+                        <label className="form-label fw-semibold">
+                            Lọc theo bác sĩ
+                        </label>
+
+                        <select
+                            className="form-select"
+                            value={selectedDoctorId}
+                            onChange={(e) =>
+                                setSelectedDoctorId(
+                                    e.target.value
+                                )
+                            }
+                        >
+
+                            <option value="">
+                                Tất cả bác sĩ
+                            </option>
+
+                            {doctors.map((doctor) => (
+                                <option
+                                    key={doctor.doctorId}
+                                    value={doctor.doctorId}
+                                >
+                                    {doctor.doctorCode} -
+                                    {" "}
+                                    {doctor.specialization ||
+                                        `Doctor #${doctor.doctorId}`}
+                                </option>
+                            ))}
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+                <div className="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Lọc trạng thái lịch">
+                    {[
+                        ["All", "Tất cả"],
+                        ["Pending", "Chờ duyệt"],
+                        ["Approved", "Đã duyệt"],
+                        ["Rejected", "Từ chối"],
+                        ["Cancelled", "Đã hủy"],
+                    ].map(([status, label]) => (
+                        <button
+                            key={status}
+                            type="button"
+                            className={`btn btn-sm ${statusFilter === status ? "btn-primary" : "btn-outline-secondary"}`}
+                            onClick={() => setStatusFilter(status)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+
+                <ScheduleForm
+                    schedule={editingSchedule}
+                    doctors={doctors}
+                    selectedDoctorId={
+                        selectedDoctorId
+                    }
+                    onSubmit={handleSubmit}
+                    onCancel={() =>
+                        setEditingSchedule(null)
+                    }
+                />
+
+                {loading ? (
+                    <div className="text-center py-5">
+
+                        <div className="spinner-border text-primary" />
+
+                    </div>
+                ) : (
+                    <ScheduleTable
+                        schedules={filteredSchedules}
+                        onEdit={setEditingSchedule}
+                        onApprove={handleApprove}
+                        onReject={setRejectingSchedule}
+                        onCancel={handleCancel}
+                    />
+                )}
+
+            </div>
+
+            {rejectingSchedule && (
+                <>
+                    <div className="modal-backdrop show" onClick={() => setRejectingSchedule(null)} />
+                    <div className="modal show d-block" role="dialog" aria-modal="true" aria-labelledby="rejectScheduleTitle">
+                        <div className="modal-dialog modal-dialog-centered">
+                            <form className="modal-content" onSubmit={handleReject}>
+                                <div className="modal-header">
+                                    <h2 className="modal-title fs-5" id="rejectScheduleTitle">Từ chối lịch làm việc</h2>
+                                    <button type="button" className="btn-close" aria-label="Đóng" onClick={() => setRejectingSchedule(null)} />
+                                </div>
+                                <div className="modal-body">
+                                    <label className="form-label" htmlFor="scheduleRejectionReason">Lý do từ chối</label>
+                                    <textarea id="scheduleRejectionReason" className="form-control" rows="4" value={rejectionReason} onChange={(event) => setRejectionReason(event.target.value)} required minLength={1} maxLength={500} />
+                                </div>
+                                <div className="modal-footer">
+                                    <button type="button" className="btn btn-outline-secondary" onClick={() => setRejectingSchedule(null)}>Đóng</button>
+                                    <button type="submit" className="btn btn-danger" disabled={!rejectionReason.trim()}>Từ chối lịch</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </>
+            )}
+        </main>
     );
 }
 

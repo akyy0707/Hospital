@@ -5,6 +5,7 @@ import {
   Routes,
   Route,
   Navigate,
+  useLocation,
 } from "react-router-dom";
 
 // =====================================================
@@ -18,14 +19,26 @@ import MainLayout from "./layouts/MainLayout";
 // =====================================================
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
+import Login from "./pages/auth/Login";
+import Register from "./pages/auth/Register";
+import ForgotPassword from "./pages/auth/ForgotPassword";
+import ResetPassword from "./pages/auth/ResetPassword";
 
 // =====================================================
 // ADMIN
 // =====================================================
 import AdminDashboardLayout from "./layouts/AdminDashboardLayout";
+import DoctorDashboardLayout from "./layouts/DoctorDashboardLayout";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminDepartments from "./pages/admin/AdminDepartments";
+import AppointmentSlotsPage from "./pages/admin/AppointmentSlotsPage";
 import UserManager from "./pages/admin/UserManager";
+import DoctorDashboard from "./pages/doctor/DoctorDashboard";
+import DoctorProfilePage from "./pages/doctor/DoctorProfilePage";
+import DoctorSchedulesPage from "./pages/doctor/DoctorSchedulesPage";
+import DoctorAppointmentsPage from "./pages/doctor/DoctorAppointmentsPage";
+import DoctorPatientsPage from "./pages/doctor/DoctorPatientsPage";
 
 // =====================================================
 // OTHER MODULES
@@ -62,12 +75,48 @@ import DepartmentDetail from "./pages/departments/DepartmentDetail";
 // =====================================================
 import Doctors from "./pages/doctors/Doctors";
 import DoctorDetail from "./pages/doctors/DoctorDetail";
-
 // =====================================================
 // DOCTOR SCHEDULE
 // =====================================================
 import DoctorSchedules from "./pages/schedules/DoctorSchedules";
 
+function RequireAuth({ children }) {
+  const location = useLocation();
+
+  if (!localStorage.getItem("token")) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
+
+  return children;
+}
+
+function RequireRole({ role, children }) {
+  const location = useLocation();
+  let currentRole = "";
+
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    currentRole = String(user?.role || user?.Role || "").toUpperCase();
+  } catch {
+    currentRole = "";
+  }
+
+  if (!localStorage.getItem("token")) {
+    return <Navigate to="/login" replace state={{ from: location }} />;
+  }
+
+  if (currentRole !== role) {
+    return <Navigate to={currentRole === "ADMIN" ? "/admin" : "/dashboard"} replace />;
+  }
+
+  return children;
+}
 
 function App() {
   return (
@@ -92,7 +141,7 @@ function App() {
           <Route
             path="/reset-password"
             element={<ResetPassword />}
-          /> 
+          />
 
 
           {/* =====================================================
@@ -191,10 +240,19 @@ function App() {
               element={<DoctorSearchPage />}
             />
 
+            <Route
+              path="/doctors"
+              element={<DoctorSearchPage />}
+            />
+
             {/* Book Appointment */}
             <Route
               path="/appointments/book"
-              element={<BookAppointmentPage />}
+              element={
+                <RequireAuth>
+                  <BookAppointmentPage />
+                </RequireAuth>
+              }
             />
 
             {/* Appointment Detail */}
@@ -203,6 +261,22 @@ function App() {
               element={<AppointmentDetailPage />}
             />
 
+          </Route>
+
+          <Route
+            path="/doctor"
+            element={
+              <RequireRole role="DOCTOR">
+                <DoctorDashboardLayout />
+              </RequireRole>
+            }
+          >
+            <Route index element={<DoctorDashboard />} />
+            <Route path="dashboard" element={<Navigate to="/doctor" replace />} />
+            <Route path="profile" element={<DoctorProfilePage />} />
+            <Route path="schedules" element={<DoctorSchedulesPage />} />
+            <Route path="appointments" element={<DoctorAppointmentsPage />} />
+            <Route path="patients" element={<DoctorPatientsPage />} />
           </Route>
 
 
@@ -226,11 +300,6 @@ function App() {
           ===================================================== */}
 
           <Route
-            path="/doctors"
-            element={<Doctors />}
-          />
-
-          <Route
             path="/doctors/:id"
             element={<DoctorDetail />}
           />
@@ -242,7 +311,7 @@ function App() {
 
           <Route
             path="/doctor-schedules"
-            element={<DoctorSchedules />}
+            element={<Navigate to="/doctor/schedules" replace />}
           />
 
 
@@ -268,6 +337,42 @@ function App() {
               element={
                 <UserManager />
               }
+            />
+
+            <Route
+              path="departments"
+              element={
+                <AdminDepartments />
+              }
+            />
+
+            <Route
+              path="departments/:id"
+              element={<DepartmentDetail adminMode />}
+            />
+
+            <Route
+              path="doctors"
+              element={
+                <Doctors />
+              }
+            />
+
+            <Route
+              path="doctors/:id"
+              element={<DoctorDetail adminMode />}
+            />
+
+            <Route
+              path="schedules"
+              element={
+                <DoctorSchedules />
+              }
+            />
+
+            <Route
+              path="appointment-slots"
+              element={<AppointmentSlotsPage />}
             />
 
           </Route>

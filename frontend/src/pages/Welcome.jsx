@@ -1,47 +1,30 @@
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import Header from "../components/layout/Header";
 import logo from "../assets/logo.png";
-
-const departments = [
-    {
-        id: 1,
-        name: "Nội Tim mạch",
-        description: "Khám và điều trị các bệnh lý tim mạch.",
-        icon: "bi-heart-pulse",
-    },
-    {
-        id: 2,
-        name: "Nội tiết",
-        description: "Khám và điều trị các bệnh lý nội tiết, chuyển hóa.",
-        icon: "bi-droplet-half",
-    },
-    {
-        id: 3,
-        name: "Ngoại tổng quát",
-        description: "Khám và điều trị các bệnh lý cần can thiệp ngoại khoa.",
-        icon: "bi-bandaid",
-    },
-    {
-        id: 4,
-        name: "Nhi khoa",
-        description: "Chăm sóc và điều trị sức khỏe trẻ em.",
-        icon: "bi-emoji-smile",
-    },
-    {
-        id: 5,
-        name: "Tai Mũi Họng",
-        description: "Khám và điều trị các bệnh lý tai, mũi, họng.",
-        icon: "bi-ear",
-    },
-    {
-        id: 6,
-        name: "Chẩn đoán hình ảnh",
-        description: "Hỗ trợ chẩn đoán bằng các kỹ thuật hình ảnh.",
-        icon: "bi-camera",
-    },
-];
+import departmentService from "../services/departmentService";
 
 export default function Welcome() {
     const navigate = useNavigate();
+    const [departments, setDepartments] = useState([]);
+    const [departmentsLoading, setDepartmentsLoading] = useState(true);
+    const [departmentsError, setDepartmentsError] = useState(false);
+
+    useEffect(() => {
+        const loadDepartments = async () => {
+            try {
+                const data = await departmentService.getAll();
+                setDepartments(data.filter((department) => department.isActive));
+            } catch (error) {
+                console.error("Load departments error:", error);
+                setDepartmentsError(true);
+            } finally {
+                setDepartmentsLoading(false);
+            }
+        };
+
+        loadDepartments();
+    }, []);
 
     const handleBooking = () => {
         const token = localStorage.getItem("token");
@@ -80,6 +63,7 @@ export default function Welcome() {
 
     return (
         <>
+            <Header />
 
             {/* =====================================================
                 HERO
@@ -120,7 +104,7 @@ export default function Welcome() {
                                 </button>
 
                                 <Link
-                                    to="/doctors"
+                                    to="/appointments/doctors"
                                     className="btn btn-outline-light btn-lg px-4"
                                 >
                                     <i className="bi bi-person-badge me-2"></i>
@@ -304,7 +288,7 @@ export default function Welcome() {
                             </h2>
 
                             <p className="text-secondary mb-0">
-                                Một số chuyên khoa tại HealHub.
+                                Các chuyên khoa đang hoạt động tại HealHub.
                             </p>
 
                         </div>
@@ -320,15 +304,27 @@ export default function Welcome() {
 
                     <div className="row g-4">
 
-                        {departments.map((department) => (
+                        {departmentsLoading ? (
+                            <div className="col-12 text-center text-secondary py-4">
+                                Đang tải danh sách chuyên khoa...
+                            </div>
+                        ) : departmentsError ? (
+                            <div className="col-12 text-center text-danger py-4">
+                                Không thể tải danh sách chuyên khoa.
+                            </div>
+                        ) : departments.length === 0 ? (
+                            <div className="col-12 text-center text-secondary py-4">
+                                Chưa có chuyên khoa đang hoạt động.
+                            </div>
+                        ) : departments.slice(0, 8).map((department) => (
 
                             <div
                                 className="col-md-6 col-lg-4"
-                                key={department.id}
+                                key={department.departmentId}
                             >
 
                                 <Link
-                                    to={`/departments/${department.id}`}
+                                    to={`/departments/${department.departmentId}`}
                                     className="card h-100 border-0 shadow-sm text-dark text-decoration-none"
                                 >
 
@@ -338,19 +334,21 @@ export default function Welcome() {
 
                                             <div className="bg-primary-subtle rounded-3 p-3">
                                                 <i
-                                                    className={`bi ${department.icon} fs-2 text-primary`}
+                                                    className="bi bi-hospital fs-2 text-primary"
                                                 ></i>
                                             </div>
 
                                             <div>
 
                                                 <h5 className="fw-bold">
-                                                    {department.name}
+                                                    {department.departmentName}
                                                 </h5>
 
-                                                <p className="text-secondary">
-                                                    {department.description}
-                                                </p>
+                                                {department.description && (
+                                                    <p className="text-secondary">
+                                                        {department.description}
+                                                    </p>
+                                                )}
 
                                                 <span className="text-primary fw-semibold">
                                                     Xem chi tiết

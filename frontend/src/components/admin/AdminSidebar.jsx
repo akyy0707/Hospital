@@ -7,6 +7,8 @@ import {
     Settings,
     Activity,
     X,
+    Building2,
+    Clock3,
 } from "lucide-react";
 
 import "../../styles/admin/admin-sidebar.css";
@@ -28,9 +30,19 @@ const menuItems = [
         icon: Stethoscope,
     },
     {
+        name: "Chuyên khoa",
+        path: "/admin/departments",
+        icon: Building2,
+    },
+    {
         name: "Lịch khám",
-        path: "/admin/appointments",
+        path: "/admin/schedules",
         icon: CalendarDays,
+    },
+    {
+        name: "AppointmentSlot",
+        path: "/admin/appointment-slots",
+        icon: Clock3,
     },
     {
         name: "Viện phí",
@@ -53,16 +65,14 @@ function AdminSidebar({
     return (
         <>
             <div
-                className={`sidebar-overlay ${
-                    isOpen ? "show" : ""
-                }`}
+                className={`sidebar-overlay ${isOpen ? "show" : ""
+                    }`}
                 onClick={onClose}
             />
 
             <aside
-                className={`sidebar-wrapper d-flex flex-column p-3 text-white ${
-                    isOpen ? "show" : ""
-                }`}
+                className={`sidebar-wrapper d-flex flex-column p-3 text-white ${isOpen ? "show" : ""
+                    }`}
             >
                 <div className="d-flex align-items-center justify-content-between mb-4 mt-2 px-2">
                     <div className="d-flex align-items-center gap-2">
@@ -98,11 +108,10 @@ function AdminSidebar({
                                 key={item.path}
                             >
                                 <button
-                                    className={`nav-link-custom border-0 bg-transparent w-100 text-start ${
-                                        activePath === item.path
-                                            ? "active"
-                                            : ""
-                                    }`}
+                                    className={`nav-link-custom border-0 bg-transparent w-100 text-start ${activePath === item.path
+                                        ? "active"
+                                        : ""
+                                        }`}
                                     onClick={() =>
                                         onNavigate(item.path)
                                     }

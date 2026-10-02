@@ -18,6 +18,8 @@ const NotificationDropdown = ({ onClose }) => {
             );
         }
 
+        onClose();
+
         if (notification.link) {
             window.location.href =
                 notification.link;
@@ -25,48 +27,18 @@ const NotificationDropdown = ({ onClose }) => {
     };
 
     return (
-        <div
-            style={{
-                position: "absolute",
-                top: "45px",
-                right: "0",
-                width: "380px",
-                maxHeight: "500px",
-                background: "white",
-                border: "1px solid #ddd",
-                borderRadius: "10px",
-                boxShadow:
-                    "0 5px 20px rgba(0,0,0,0.15)",
-                zIndex: 1000,
-                overflow: "hidden",
-            }}
-        >
+        <div className="notification-dropdown" role="dialog" aria-label="Thông báo">
             {/* HEADER */}
 
-            <div
-                style={{
-                    padding: "15px",
-                    borderBottom:
-                        "1px solid #eee",
-                    display: "flex",
-                    justifyContent:
-                        "space-between",
-                    alignItems: "center",
-                }}
-            >
+            <div className="notification-dropdown-header">
                 <strong>
                     Thông báo
                 </strong>
 
                 <button
+                    type="button"
                     onClick={markAllAsRead}
-                    style={{
-                        border: "none",
-                        background: "transparent",
-                        color: "#1976d2",
-                        cursor: "pointer",
-                        fontSize: "13px",
-                    }}
+                    className="notification-mark-all"
                 >
                     Đánh dấu tất cả đã đọc
                 </button>
@@ -74,20 +46,9 @@ const NotificationDropdown = ({ onClose }) => {
 
             {/* LIST */}
 
-            <div
-                style={{
-                    maxHeight: "420px",
-                    overflowY: "auto",
-                }}
-            >
+            <div className="notification-list">
                 {notifications.length === 0 ? (
-                    <div
-                        style={{
-                            padding: "40px 20px",
-                            textAlign: "center",
-                            color: "#777",
-                        }}
-                    >
+                    <div className="notification-empty">
                         Không có thông báo
                     </div>
                 ) : (
@@ -102,32 +63,17 @@ const NotificationDropdown = ({ onClose }) => {
                                         notification
                                     )
                                 }
-                                style={{
-                                    padding: "14px",
-                                    borderBottom:
-                                        "1px solid #eee",
-                                    cursor: "pointer",
-                                    background:
-                                        notification.isRead
-                                            ? "white"
-                                            : "#eef6ff",
-                                }}
+                                className={`notification-item ${notification.isRead ? "is-read" : "is-unread"}`}
                             >
-                                <div
-                                    style={{
-                                        display: "flex",
-                                        justifyContent:
-                                            "space-between",
-                                        gap: "10px",
-                                    }}
-                                >
-                                    <strong style={{color: "#555",}}>
+                                <div className="notification-item-heading">
+                                    <strong>
                                         {
                                             notification.title
                                         }
                                     </strong>
 
                                     <button
+                                        type="button"
                                         onClick={(
                                             event
                                         ) => {
@@ -137,46 +83,26 @@ const NotificationDropdown = ({ onClose }) => {
                                                 notification.notificationId
                                             );
                                         }}
-                                        style={{
-                                            border: "none",
-                                            background:
-                                                "transparent",
-                                            cursor: "pointer",
-                                        }}
+                                        className="notification-delete"
+                                        aria-label="Xóa thông báo"
                                     >
-                                        ✕
+                                        ×
                                     </button>
                                 </div>
 
-                                <div
-                                    style={{
-                                        marginTop:
-                                            "5px",
-                                        fontSize:
-                                            "14px",
-                                        color: "#555",
-                                    }}
-                                >
+                                <div className="notification-message">
                                     {
                                         notification.message
                                     }
                                 </div>
 
-                                <div
-                                    style={{
-                                        marginTop:
-                                            "7px",
-                                        fontSize:
-                                            "12px",
-                                        color: "#999",
-                                    }}
-                                >
+                                <div className="notification-time">
                                     {notification.createdAt
                                         ? new Date(
-                                              notification.createdAt
-                                          ).toLocaleString(
-                                              "vi-VN"
-                                          )
+                                            notification.createdAt
+                                        ).toLocaleString(
+                                            "vi-VN"
+                                        )
                                         : ""}
                                 </div>
                             </div>
