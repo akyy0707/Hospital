@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 
 const initialForm = {
-    userId: "",
+    username: "",
+    email: "",
+    password: "",
+    fullName: "",
     departmentId: "",
     doctorCode: "",
     degree: "",
@@ -24,7 +27,6 @@ function DoctorForm({
     useEffect(() => {
         if (doctor) {
             setForm({
-                userId: doctor.userId ?? "",
                 departmentId: doctor.departmentId ?? "",
                 doctorCode: doctor.doctorCode ?? "",
                 degree: doctor.degree ?? "",
@@ -58,6 +60,10 @@ function DoctorForm({
         e.preventDefault();
 
         const data = {
+            username: form.username,
+            email: form.email,
+            password: form.password,
+            fullName: form.fullName,
             departmentId: Number(form.departmentId),
             doctorCode: form.doctorCode,
             degree: form.degree || null,
@@ -76,10 +82,6 @@ function DoctorForm({
                     : null,
             isActive: form.isActive,
         };
-
-        if (!doctor) {
-            data.userId = Number(form.userId);
-        }
 
         onSubmit(data);
     };
@@ -102,20 +104,24 @@ function DoctorForm({
                     <div className="row g-3">
 
                         {!doctor && (
-                            <div className="col-md-4">
-                                <label className="form-label">
-                                    User ID *
-                                </label>
-
-                                <input
-                                    type="number"
-                                    name="userId"
-                                    className="form-control"
-                                    value={form.userId}
-                                    onChange={handleChange}
-                                    required
-                                />
-                            </div>
+                            <>
+                                <div className="col-md-4">
+                                    <label className="form-label">Tên đăng nhập *</label>
+                                    <input type="text" name="username" className="form-control" value={form.username} onChange={handleChange} required />
+                                </div>
+                                <div className="col-md-4">
+                                    <label className="form-label">Email *</label>
+                                    <input type="email" name="email" className="form-control" value={form.email} onChange={handleChange} required />
+                                </div>
+                                <div className="col-md-4">
+                                    <label className="form-label">Mật khẩu *</label>
+                                    <input type="password" name="password" className="form-control" value={form.password} onChange={handleChange} required minLength={8} />
+                                </div>
+                                <div className="col-md-4">
+                                    <label className="form-label">Họ và tên *</label>
+                                    <input type="text" name="fullName" className="form-control" value={form.fullName} onChange={handleChange} required />
+                                </div>
+                            </>
                         )}
 
                         <div className="col-md-4">

@@ -244,6 +244,9 @@ public class AuthService : IAuthService
                 "Tài khoản đã bị khóa hoặc vô hiệu hóa."
             );
 
+        if (string.IsNullOrWhiteSpace(user.PasswordHash))
+            return null;
+
         // Check password
         var passwordValid =
             BCrypt.Net.BCrypt.Verify(
