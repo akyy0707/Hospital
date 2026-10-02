@@ -19,11 +19,6 @@ import MainLayout from "./layouts/MainLayout";
 import Welcome from "./pages/Welcome";
 import Dashboard from "./pages/Dashboard";
 
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
-import ForgotPassword from "./pages/auth/ForgotPassword";
-import ResetPassword from "./pages/auth/ResetPassword";
-
 // =====================================================
 // ADMIN
 // =====================================================
@@ -140,6 +135,29 @@ function App() {
           <Route
             path="/health-articles"
             element={<HealthArticles />}
+          />
+
+          {/* Medical records and medicines */}
+          <Route
+            path="/medical-record"
+            element={
+              <div className="medical-module-shell">
+                <MainLayout>
+                  <MedicalRecordsWorkspace />
+                </MainLayout>
+              </div>
+            }
+          />
+
+          <Route
+            path="/medicine-management"
+            element={
+              <div className="medical-module-shell">
+                <MainLayout>
+                  <MedicineManagement />
+                </MainLayout>
+              </div>
+            }
           />
 
 
