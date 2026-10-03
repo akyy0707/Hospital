@@ -362,4 +362,153 @@ public class UserService : IUserService
 
         return MapToResponse(user);
     }
+    
+    // =====================================================
+// ADMIN - UPDATE USER
+// =====================================================
+
+public async Task<UserResponse?> UpdateUserByAdminAsync(
+    int userId,
+    UpdateUserByAdminRequest request)
+{
+    var user = await _context.Users
+        .Include(x => x.UserRoles)
+            .ThenInclude(x => x.Role)
+        .FirstOrDefaultAsync(x => x.UserId == userId);
+
+    if (user == null)
+        return null;
+
+    var username = request.Username.Trim();
+
+    var email = request.Email.Trim().ToLower();
+
+    var roleName = request.Role.Trim().ToUpper();
+
+    // =================================================
+    // CHECK USERNAME
+    // =================================================
+
+    var usernameExists = await _context.Users
+        .AnyAsync(x =>
+            x.Username == username &&
+            x.UserId != userId
+        );
+
+    if (usernameExists)
+    {
+        throw new InvalidOperationException(
+            "Username đã tồn tại."
+        );
+    }
+
+    // =================================================
+    // CHECK EMAIL
+    // =================================================
+
+    var emailExists = await _context.Users
+        .AnyAsync(x =>
+            x.Email == email &&
+            x.UserId != userId
+        );
+
+    if (emailExists)
+    {
+        throw new InvalidOperationException(
+            "Email đã tồn tại."
+        );
+    }
+
+    // =================================================
+    // CHECK ROLE
+    // =================================================
+
+    var allowedRoles = new[]
+    {
+        "ADMIN",
+        "DOCTOR",
+        "PATIENT"
+    };
+
+    if (!allowedRoles.Contains(roleName))
+    {
+        throw new InvalidOperationException(
+            "Role không hợp lệ."
+        );
+    }
+
+    var role = await _context.Roles
+        .FirstOrDefaultAsync(
+            x => x.RoleName == roleName
+        );
+
+    if (role == null)
+    {
+        throw new InvalidOperationException(
+            "Role không tồn tại."
+        );
+    }
+
+    // =================================================
+    // UPDATE BASIC INFORMATION
+    // =================================================
+
+    user.Username = username;
+
+    user.Email = email;
+
+    user.FullName = request.FullName.Trim();
+
+    user.Phone = request.Phone;
+
+    user.Gender = request.Gender;
+
+    user.Address = request.Address;
+
+    user.IsActive = request.IsActive;
+
+    // =================================================
+    // UPDATE PASSWORD
+    // Chỉ đổi nếu Admin nhập password mới
+    // =================================================
+
+    if (!string.IsNullOrWhiteSpace(request.Password))
+    {
+        user.PasswordHash =
+            BCrypt.Net.BCrypt.HashPassword(
+                request.Password
+            );
+    }
+
+    // =================================================
+    // UPDATE ROLE
+    // =================================================
+
+    _context.UserRoles.RemoveRange(
+        user.UserRoles
+    );
+
+    user.UserRoles = new List<backend.Models.UserRole>
+    {
+        new backend.Models.UserRole
+        {
+            UserId = user.UserId,
+            RoleId = role.RoleId
+        }
+    };
+
+    await _context.SaveChangesAsync();
+
+    // =================================================
+    // LOAD ROLE AGAIN
+    // =================================================
+
+    await _context.Entry(user)
+        .Collection(x => x.UserRoles)
+        .Query()
+        .Include(x => x.Role)
+        .LoadAsync();
+
+    return MapToResponse(user);
+    }
 }

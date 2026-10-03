@@ -1,20 +1,380 @@
-.user-search {
-    height: 44px;
-    padding-left: 42px;
-    border-radius: 12px;
-    background-color: #f8f9fa;
+/* ========================================
+   ROLE BADGES
+======================================== */
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 82px;
+
+    padding: 6px 12px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    letter-spacing: 0.3px;
 }
 
-.user-search:focus {
-    background-color: #fff;
-    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.1);
+/* ADMIN - PURPLE */
+
+.role-admin {
+    color: #6d28d9;
+    background: #ede9fe;
+    border: 1px solid #ddd6fe;
 }
 
-.user-search-icon {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #adb5bd;
-    z-index: 2;
+/* DOCTOR - BLUE */
+
+.role-doctor {
+    color: #0369a1;
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+}
+
+/* PATIENT - GREEN */
+
+.role-patient {
+    color: #15803d;
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+}
+
+/* DEFAULT */
+
+.role-default {
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+}
+
+
+/* ========================================
+   STATUS
+======================================== */
+
+.status-badge {
+    display: inline-flex;
+
+    padding: 6px 12px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-active {
+    color: #15803d;
+    background: #dcfce7;
+}
+
+.status-locked {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+
+/* ========================================
+   ACTION BUTTON
+======================================== */
+
+.user-action-btn {
+    width: 36px;
+    height: 36px;
+
+    border: none;
+    border-radius: 10px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #f8fafc;
+
+    color: #475569;
+
+    transition: all 0.2s ease;
+
+    cursor: pointer;
+}
+
+.user-action-btn:hover {
+    transform: translateY(-2px);
+    background: #e2e8f0;
+}
+
+.user-action-btn.edit-btn:hover {
+    color: #2563eb;
+    background: #dbeafe;
+}
+
+.user-action-btn.delete-btn:hover {
+    color: #dc2626;
+    background: #fee2e2;
+}
+
+
+/* ========================================
+   MODAL
+======================================== */
+
+.user-modal-overlay {
+    position: fixed;
+
+    inset: 0;
+
+    z-index: 2000;
+
+    background: rgba(15, 23, 42, 0.55);
+
+    backdrop-filter: blur(5px);
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+
+    animation: modalOverlayIn 0.2s ease;
+}
+
+.user-modal {
+    width: 100%;
+    max-width: 760px;
+
+    max-height: 90vh;
+
+    overflow: hidden;
+
+    background: white;
+
+    border-radius: 20px;
+
+    box-shadow:
+        0 25px 60px rgba(15, 23, 42, 0.25);
+
+    animation: modalIn 0.25s ease;
+}
+
+
+/* ========================================
+   MODAL HEADER
+======================================== */
+
+.user-modal-header {
+    display: flex;
+
+    align-items: flex-start;
+    justify-content: space-between;
+
+    padding: 24px 28px;
+
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.user-modal-header h4 {
+    margin: 0 0 5px;
+
+    font-size: 21px;
+
+    font-weight: 700;
+
+    color: #0f172a;
+}
+
+.user-modal-header p {
+    margin: 0;
+
+    font-size: 14px;
+
+    color: #64748b;
+}
+
+.modal-close-btn {
+    width: 36px;
+    height: 36px;
+
+    border: none;
+
+    border-radius: 10px;
+
+    background: #f1f5f9;
+
+    color: #64748b;
+
+    display: flex;
+
+    align-items: center;
+    justify-content: center;
+
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+}
+
+.modal-close-btn:hover {
+    background: #fee2e2;
+
+    color: #dc2626;
+}
+
+
+/* ========================================
+   MODAL BODY
+======================================== */
+
+.user-modal-body {
+    padding: 24px 28px;
+
+    max-height: 60vh;
+
+    overflow-y: auto;
+}
+
+.user-modal-body .form-label {
+    font-size: 13px;
+
+    font-weight: 600;
+
+    color: #334155;
+
+    margin-bottom: 7px;
+}
+
+.user-modal-body .form-control,
+.user-modal-body .form-select {
+    min-height: 44px;
+
+    border-radius: 10px;
+
+    border: 1px solid #dbe1ea;
+
+    padding: 9px 13px;
+
+    font-size: 14px;
+
+    transition: all 0.2s ease;
+}
+
+.user-modal-body .form-control:focus,
+.user-modal-body .form-select:focus {
+    border-color: #6366f1;
+
+    box-shadow:
+        0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.user-modal-body .form-control:disabled {
+    background: #f1f5f9;
+
+    cursor: not-allowed;
+}
+
+.required {
+    color: #ef4444;
+
+    margin-left: 3px;
+}
+
+
+/* ========================================
+   SELECTED ROLE
+======================================== */
+
+.selected-role {
+    display: inline-flex;
+
+    margin-top: 8px;
+
+    padding: 4px 9px;
+
+    border-radius: 999px;
+
+    font-size: 11px;
+
+    font-weight: 600;
+}
+
+
+/* ========================================
+   MODAL FOOTER
+======================================== */
+
+.user-modal-footer {
+    display: flex;
+
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    padding: 18px 28px;
+
+    border-top: 1px solid #e5e7eb;
+
+    background: #fafafa;
+}
+
+
+/* ========================================
+   ANIMATION
+======================================== */
+
+@keyframes modalOverlayIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+
+/* ========================================
+   RESPONSIVE
+======================================== */
+
+@media (max-width: 768px) {
+
+    .user-modal-overlay {
+        padding: 10px;
+    }
+
+    .user-modal {
+        max-height: 95vh;
+
+        border-radius: 16px;
+    }
+
+    .user-modal-header {
+        padding: 20px;
+    }
+
+    .user-modal-body {
+        padding: 20px;
+
+        max-height: 65vh;
+    }
+
+    .user-modal-footer {
+        padding: 15px 20px;
+    }
+
 }

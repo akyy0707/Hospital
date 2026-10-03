@@ -62,4 +62,9 @@ public interface IUserService
     Task<List<RoleResponse>> GetUserRolesAsync(int userId);
 
     Task<UserResponse?> CreateUserAsync(CreateUserRequest request);
+    
+    Task<UserResponse?> UpdateUserByAdminAsync(
+        int userId,
+        UpdateUserByAdminRequest request
+    );
 }

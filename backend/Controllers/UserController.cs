@@ -317,4 +317,41 @@ public class UserController : ControllerBase
             });
         }
     }
+    
+    [HttpPut("{userId:int}")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> UpdateUser(
+        int userId,
+        UpdateUserByAdminRequest request)
+    {
+        try
+        {
+            var user =
+                await _userService.UpdateUserByAdminAsync(
+                    userId,
+                    request
+                );
+
+            if (user == null)
+            {
+                return NotFound(new
+                {
+                    message = "Không tìm thấy tài khoản."
+                });
+            }
+
+            return Ok(new
+            {
+                message = "Cập nhật người dùng thành công.",
+                data = user
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new
+            {
+                message = ex.Message
+            });
+        }
+    }
 }
