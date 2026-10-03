@@ -1,15 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import doctorService from "../../services/doctorService";
+
+const normalizeSearchText = (value) =>
+    String(value ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/gi, "d")
+        .toLocaleLowerCase("vi")
+        .replace(/\s+/g, " ")
+        .trim();
 
 export default function DoctorSearchPage() {
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const [doctors, setDoctors] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const [search, setSearch] = useState("");
+    const [search, setSearch] = useState(() => searchParams.get("search") || "");
     const [department, setDepartment] = useState("");
     const [specialization, setSpecialization] = useState("");
 
@@ -70,7 +80,7 @@ export default function DoctorSearchPage() {
      * Filter bác sĩ
      */
     const filteredDoctors = useMemo(() => {
-        const keyword = search.trim().toLowerCase();
+        const keyword = normalizeSearchText(search);
 
         return doctors.filter((doctor) => {
             const doctorName =
@@ -78,14 +88,17 @@ export default function DoctorSearchPage() {
                 doctor.doctorName ||
                 doctor.userName ||
                 "";
+            const searchableText = normalizeSearchText(
+                [doctorName, doctor.doctorCode, doctor.specialization]
+                    .filter(Boolean)
+                    .join(" ")
+            );
 
             const matchesSearch =
                 !keyword ||
-                doctorName.toLowerCase().includes(keyword) ||
-                doctor.doctorCode?.toLowerCase().includes(keyword) ||
-                doctor.specialization
-                    ?.toLowerCase()
-                    .includes(keyword);
+                keyword
+                    .split(" ")
+                    .every((term) => searchableText.includes(term));
 
             const matchesDepartment =
                 !department ||
@@ -168,7 +181,7 @@ export default function DoctorSearchPage() {
                         {/* Search */}
                         <div className="col-lg-5">
                             <label className="form-label fw-semibold">
-                                Tìm kiếm bác sĩ
+                                Tên bác sĩ hoặc chuyên ngành
                             </label>
 
                             <div className="input-group">
@@ -179,7 +192,7 @@ export default function DoctorSearchPage() {
                                 <input
                                     type="text"
                                     className="form-control"
-                                    placeholder="Tên bác sĩ, mã bác sĩ, chuyên môn..."
+                                    placeholder="Nhập tên bác sĩ hoặc chuyên ngành..."
                                     value={search}
                                     onChange={(e) =>
                                         setSearch(e.target.value)
@@ -409,7 +422,7 @@ export default function DoctorSearchPage() {
                                             </span>{" "}
                                             <span>
                                                 {doctor.experienceYears !=
-                                                null
+                                                    null
                                                     ? `${doctor.experienceYears} năm`
                                                     : "Chưa cập nhật"}
                                             </span>

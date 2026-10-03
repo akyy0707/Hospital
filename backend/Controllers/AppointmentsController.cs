@@ -43,6 +43,32 @@ public class AppointmentsController : ControllerBase
         return Ok(appointments);
     }
 
+    [HttpGet("doctor/my")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> GetDoctorAppointments()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        return Ok(await _appointmentService.GetDoctorAppointmentsAsync(userId.Value));
+    }
+
+    [HttpGet("doctor/my/patients")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> GetDoctorPatients()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        return Ok(await _appointmentService.GetDoctorPatientsAsync(userId.Value));
+    }
+
 
     // =========================================================
     // GET: api/appointments/{id}

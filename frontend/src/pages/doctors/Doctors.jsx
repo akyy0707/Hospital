@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import Header from "../../components/layout/Header";
-import Footer from "../../components/layout/Footer";
-
 import DoctorForm from "../../components/doctors/DoctorForm";
 import DoctorTable from "../../components/doctors/DoctorTable";
 
@@ -88,54 +85,47 @@ function Doctors() {
     };
 
     return (
-        <>
-            <Header />
+        <main className="container-fluid bg-light py-4">
 
-            <main className="container-fluid bg-light py-4">
+            <div className="container">
 
-                <div className="container">
+                <div className="mb-4">
+                    <h2 className="fw-bold">
+                        Quản lý bác sĩ
+                    </h2>
 
-                    <div className="mb-4">
-                        <h2 className="fw-bold">
-                            Quản lý bác sĩ
-                        </h2>
-
-                        <p className="text-muted">
-                            Quản lý hồ sơ và thông tin chuyên môn
-                            của bác sĩ
-                        </p>
-                    </div>
-
-                    <DoctorForm
-                        doctor={editingDoctor}
-                        departments={departments}
-                        onSubmit={handleSubmit}
-                        onCancel={() =>
-                            setEditingDoctor(null)
-                        }
-                    />
-
-                    {loading ? (
-                        <div className="text-center py-5">
-                            <div className="spinner-border text-primary" />
-                        </div>
-                    ) : (
-                        <DoctorTable
-                            doctors={doctors}
-                            onEdit={setEditingDoctor}
-                            onDelete={handleDelete}
-                            onView={(id) =>
-                                navigate(`/doctors/${id}`)
-                            }
-                        />
-                    )}
-
+                    <p className="text-muted">
+                        Quản lý hồ sơ và thông tin chuyên môn
+                        của bác sĩ
+                    </p>
                 </div>
 
-            </main>
+                <DoctorForm
+                    doctor={editingDoctor}
+                    departments={departments}
+                    onSubmit={handleSubmit}
+                    onCancel={() =>
+                        setEditingDoctor(null)
+                    }
+                />
 
-            <Footer />
-        </>
+                {loading ? (
+                    <div className="text-center py-5">
+                        <div className="spinner-border text-primary" />
+                    </div>
+                ) : (
+                    <DoctorTable
+                        doctors={doctors}
+                        onEdit={setEditingDoctor}
+                        onDelete={handleDelete}
+                        onView={(id) =>
+                            navigate(`/admin/doctors/${id}`)
+                        }
+                    />
+                )}
+
+            </div>
+        </main>
     );
 }
 

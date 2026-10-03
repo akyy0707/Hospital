@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using backend.DTOs.Doctors;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -25,6 +26,39 @@ public class DoctorsController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
+    }
+
+    [Authorize(Roles = "DOCTOR")]
+    [HttpGet("me")]
+    public async Task<IActionResult> GetMyProfile()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        var profile = await _service.GetMyProfileAsync(userId.Value);
+        return profile == null
+            ? NotFound(new { message = "Không tìm thấy hồ sơ bác sĩ." })
+            : Ok(profile);
+    }
+
+    [Authorize(Roles = "DOCTOR")]
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateMyProfile(
+        [FromBody] UpdateDoctorProfileDto dto)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        var profile = await _service.UpdateMyProfileAsync(userId.Value, dto);
+        return profile == null
+            ? NotFound(new { message = "Không tìm thấy hồ sơ bác sĩ." })
+            : Ok(profile);
     }
 
 
@@ -140,5 +174,11 @@ public class DoctorsController : ControllerBase
                 message = ex.Message
             });
         }
+    }
+
+    private int? GetCurrentUserId()
+    {
+        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return int.TryParse(value, out var userId) ? userId : null;
     }
 }

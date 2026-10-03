@@ -7,6 +7,12 @@ public interface IAppointmentService
     Task<List<AppointmentDto>> GetMyAppointmentsAsync(
         int userId);
 
+    Task<List<DoctorAppointmentDto>> GetDoctorAppointmentsAsync(
+        int userId);
+
+    Task<List<DoctorPatientDto>> GetDoctorPatientsAsync(
+        int userId);
+
     Task<AppointmentDetailDto?> GetAppointmentByIdAsync(
         int userId,
         int appointmentId);

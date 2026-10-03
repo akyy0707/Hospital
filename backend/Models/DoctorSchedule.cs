@@ -18,6 +18,10 @@ public class DoctorSchedule
 
     public bool IsActive { get; set; } = true;
 
+    public string Status { get; set; } = "Approved";
+
+    public string? RejectionReason { get; set; }
+
     // Navigation
     public Doctor Doctor { get; set; } = null!;
 

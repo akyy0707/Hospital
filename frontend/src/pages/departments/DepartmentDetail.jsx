@@ -6,7 +6,7 @@ import Footer from "../../components/layout/Footer";
 
 import departmentService from "../../services/departmentService";
 
-function DepartmentDetail() {
+function DepartmentDetail({ adminMode = false }) {
     const { id } = useParams();
     const navigate = useNavigate();
 
@@ -33,13 +33,13 @@ function DepartmentDetail() {
     if (loading) {
         return (
             <>
-                <Header />
+                {!adminMode && <Header />}
 
-                <div className="container py-5 text-center">
+                <div className={`${adminMode ? "" : "container"} py-5 text-center`}>
                     <div className="spinner-border text-primary" />
                 </div>
 
-                <Footer />
+                {!adminMode && <Footer />}
             </>
         );
     }
@@ -47,28 +47,28 @@ function DepartmentDetail() {
     if (!department) {
         return (
             <>
-                <Header />
+                {!adminMode && <Header />}
 
-                <div className="container py-5">
+                <div className={`${adminMode ? "" : "container"} py-5`}>
                     <div className="alert alert-danger">
                         Không tìm thấy khoa.
                     </div>
                 </div>
 
-                <Footer />
+                {!adminMode && <Footer />}
             </>
         );
     }
 
     return (
         <>
-            <Header />
+            {!adminMode && <Header />}
 
-            <main className="container py-4">
+            <main className={`${adminMode ? "" : "container"} py-4`}>
 
                 <button
                     className="btn btn-outline-secondary mb-4"
-                    onClick={() => navigate("/departments")}
+                    onClick={() => navigate(adminMode ? "/admin/departments" : "/departments")}
                 >
                     ← Quay lại
                 </button>
@@ -134,7 +134,7 @@ function DepartmentDetail() {
 
             </main>
 
-            <Footer />
+            {!adminMode && <Footer />}
         </>
     );
 }

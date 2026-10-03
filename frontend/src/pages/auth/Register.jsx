@@ -101,6 +101,7 @@ function Register() {
                         role: data.role,
                     })
                 );
+                window.dispatchEvent(new Event("auth-changed"));
 
                 setSuccess(
                     "Đăng ký thành công! Đang chuyển đến trang chủ..."

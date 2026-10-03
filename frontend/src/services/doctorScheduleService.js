@@ -6,6 +6,11 @@ const doctorScheduleService = {
         return response.data;
     },
 
+    getPending: async () => {
+        const response = await api.get("/DoctorSchedules/pending");
+        return response.data;
+    },
+
     getById: async (id) => {
         const response = await api.get(`/DoctorSchedules/${id}`);
         return response.data;
@@ -16,6 +21,21 @@ const doctorScheduleService = {
             `/DoctorSchedules/doctor/${doctorId}`
         );
 
+        return response.data;
+    },
+
+    getMine: async () => {
+        const response = await api.get("/DoctorSchedules/my");
+        return response.data;
+    },
+
+    createMine: async (data) => {
+        const response = await api.post("/DoctorSchedules/my", data);
+        return response.data;
+    },
+
+    cancelMine: async (id) => {
+        const response = await api.put(`/DoctorSchedules/my/${id}/cancel`);
         return response.data;
     },
 
@@ -30,6 +50,21 @@ const doctorScheduleService = {
             data
         );
 
+        return response.data;
+    },
+
+    approve: async (id) => {
+        const response = await api.put(`/DoctorSchedules/${id}/approve`);
+        return response.data;
+    },
+
+    reject: async (id, reason) => {
+        const response = await api.put(`/DoctorSchedules/${id}/reject`, { reason });
+        return response.data;
+    },
+
+    cancel: async (id) => {
+        const response = await api.put(`/DoctorSchedules/${id}/cancel`);
         return response.data;
     },
 

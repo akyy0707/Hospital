@@ -6,7 +6,7 @@ import Footer from "../../components/layout/Footer";
 
 import doctorService from "../../services/doctorService";
 
-function DoctorDetail() {
+function DoctorDetail({ adminMode = false }) {
     const { id } = useParams();
     const navigate = useNavigate();
 
@@ -33,13 +33,13 @@ function DoctorDetail() {
     if (loading) {
         return (
             <>
-                <Header />
+                {!adminMode && <Header />}
 
-                <div className="container py-5 text-center">
+                <div className={`${adminMode ? "" : "container"} py-5 text-center`}>
                     <div className="spinner-border text-primary" />
                 </div>
 
-                <Footer />
+                {!adminMode && <Footer />}
             </>
         );
     }
@@ -47,28 +47,28 @@ function DoctorDetail() {
     if (!doctor) {
         return (
             <>
-                <Header />
+                {!adminMode && <Header />}
 
-                <main className="container py-5">
+                <main className={`${adminMode ? "" : "container"} py-5`}>
                     <div className="alert alert-danger">
                         Không tìm thấy bác sĩ.
                     </div>
                 </main>
 
-                <Footer />
+                {!adminMode && <Footer />}
             </>
         );
     }
 
     return (
         <>
-            <Header />
+            {!adminMode && <Header />}
 
-            <main className="container py-4">
+            <main className={`${adminMode ? "" : "container"} py-4`}>
 
                 <button
                     className="btn btn-outline-secondary mb-4"
-                    onClick={() => navigate("/doctors")}
+                    onClick={() => navigate(adminMode ? "/admin/doctors" : "/doctors")}
                 >
                     ← Quay lại
                 </button>
@@ -168,7 +168,7 @@ function DoctorDetail() {
 
             </main>
 
-            <Footer />
+            {!adminMode && <Footer />}
         </>
     );
 }

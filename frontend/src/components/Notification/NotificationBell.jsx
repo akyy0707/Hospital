@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Bell } from "lucide-react";
 import { useNotifications } from "../../context/NotificationContext";
 import NotificationDropdown from "./NotificationDropdown";
 
@@ -11,42 +12,19 @@ const NotificationBell = () => {
     const [open, setOpen] = useState(false);
 
     return (
-        <div
-            style={{
-                position: "relative",
-                display: "inline-block",
-            }}
-        >
+        <div className="notification-anchor">
             <button
+                type="button"
                 onClick={() => setOpen(!open)}
-                style={{
-                    position: "relative",
-                    border: "none",
-                    background: "transparent",
-                    cursor: "pointer",
-                    fontSize: "24px",
-                }}
+                className="header-icon-button notification-trigger"
+                aria-label={unreadCount ? `${unreadCount} thông báo chưa đọc` : "Thông báo"}
+                aria-expanded={open}
+                aria-haspopup="dialog"
             >
-                🔔
+                <Bell size={20} aria-hidden="true" />
 
                 {unreadCount > 0 && (
-                    <span
-                        style={{
-                            position: "absolute",
-                            top: "-5px",
-                            right: "-8px",
-                            background: "red",
-                            color: "white",
-                            borderRadius: "50%",
-                            minWidth: "20px",
-                            height: "20px",
-                            fontSize: "12px",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            fontWeight: "bold",
-                        }}
-                    >
+                    <span className="notification-count">
                         {unreadCount > 99
                             ? "99+"
                             : unreadCount}
@@ -55,17 +33,7 @@ const NotificationBell = () => {
             </button>
 
             {!connected && (
-                <span
-                    style={{
-                        position: "absolute",
-                        bottom: "0",
-                        right: "0",
-                        width: "8px",
-                        height: "8px",
-                        borderRadius: "50%",
-                        background: "gray",
-                    }}
-                />
+                <span className="notification-connection" title="Thông báo realtime chưa kết nối" />
             )}
 
             {open && (

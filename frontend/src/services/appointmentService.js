@@ -9,6 +9,16 @@ const appointmentService = {
         return response.data;
     },
 
+    getDoctorAppointments: async () => {
+        const response = await api.get("/Appointments/doctor/my");
+        return response.data;
+    },
+
+    getDoctorPatients: async () => {
+        const response = await api.get("/Appointments/doctor/my/patients");
+        return response.data;
+    },
+
     getById: async (id) => {
         const response = await api.get(
             `/Appointments/${id}`

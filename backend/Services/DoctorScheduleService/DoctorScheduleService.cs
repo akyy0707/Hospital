@@ -23,14 +23,25 @@ public class DoctorScheduleService : IDoctorScheduleService
             {
                 ScheduleId = s.ScheduleId,
                 DoctorId = s.DoctorId,
+                DoctorName = s.Doctor.User.FullName,
+                DoctorCode = s.Doctor.DoctorCode,
                 DayOfWeek = s.DayOfWeek,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 Session = s.Session,
                 MaxPatients = s.MaxPatients,
-                IsActive = s.IsActive
+                IsActive = s.IsActive,
+                Status = s.Status,
+                RejectionReason = s.RejectionReason
             })
             .ToListAsync();
+    }
+
+    public async Task<List<DoctorScheduleDto>> GetPendingAsync()
+    {
+        return (await GetAllAsync())
+            .Where(schedule => schedule.Status == "Pending")
+            .ToList();
     }
 
     public async Task<DoctorScheduleDto?> GetByIdAsync(
@@ -43,12 +54,16 @@ public class DoctorScheduleService : IDoctorScheduleService
             {
                 ScheduleId = s.ScheduleId,
                 DoctorId = s.DoctorId,
+                DoctorName = s.Doctor.User.FullName,
+                DoctorCode = s.Doctor.DoctorCode,
                 DayOfWeek = s.DayOfWeek,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 Session = s.Session,
                 MaxPatients = s.MaxPatients,
-                IsActive = s.IsActive
+                IsActive = s.IsActive,
+                Status = s.Status,
+                RejectionReason = s.RejectionReason
             })
             .FirstOrDefaultAsync();
     }
@@ -63,18 +78,84 @@ public class DoctorScheduleService : IDoctorScheduleService
             {
                 ScheduleId = s.ScheduleId,
                 DoctorId = s.DoctorId,
+                DoctorName = s.Doctor.User.FullName,
+                DoctorCode = s.Doctor.DoctorCode,
                 DayOfWeek = s.DayOfWeek,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
                 Session = s.Session,
                 MaxPatients = s.MaxPatients,
-                IsActive = s.IsActive
+                IsActive = s.IsActive,
+                Status = s.Status,
+                RejectionReason = s.RejectionReason
             })
             .ToListAsync();
     }
 
+    public async Task<List<DoctorScheduleDto>> GetMySchedulesAsync(int userId)
+    {
+        var doctorId = await _context.Doctors
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+        return doctorId == null
+            ? new List<DoctorScheduleDto>()
+            : await GetByDoctorIdAsync(doctorId.Value);
+    }
+
+    public async Task<DoctorScheduleDto?> CreateMyScheduleAsync(
+        int userId,
+        CreateDoctorScheduleDto dto)
+    {
+        var doctorId = await _context.Doctors
+            .Where(d => d.UserId == userId)
+            .Select(d => (int?)d.DoctorId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null)
+        {
+            return null;
+        }
+
+        dto.DoctorId = doctorId.Value;
+        return await CreateAsync(dto, "Pending", false);
+    }
+
+    public async Task<bool> CancelMyScheduleAsync(int userId, int scheduleId)
+    {
+        var schedule = await _context.DoctorSchedules
+            .Include(s => s.Doctor)
+            .Include(s => s.AppointmentSlots)
+            .FirstOrDefaultAsync(s =>
+                s.ScheduleId == scheduleId &&
+                s.Doctor.UserId == userId);
+
+        if (schedule == null)
+        {
+            return false;
+        }
+
+        schedule.IsActive = false;
+        schedule.Status = "Cancelled";
+        foreach (var slot in schedule.AppointmentSlots.Where(slot => slot.Status == "Available"))
+        {
+            slot.Status = "Unavailable";
+        }
+        await _context.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<DoctorScheduleDto> CreateAsync(
         CreateDoctorScheduleDto dto)
+    {
+        return await CreateAsync(dto, "Approved", true);
+    }
+
+    private async Task<DoctorScheduleDto> CreateAsync(
+        CreateDoctorScheduleDto dto,
+        string status,
+        bool isActive)
     {
         if (dto.StartTime >= dto.EndTime)
         {
@@ -111,7 +192,8 @@ public class DoctorScheduleService : IDoctorScheduleService
             EndTime = dto.EndTime,
             Session = dto.Session,
             MaxPatients = dto.MaxPatients,
-            IsActive = dto.IsActive
+            IsActive = isActive,
+            Status = status
         };
 
         _context.DoctorSchedules.Add(schedule);
@@ -156,11 +238,99 @@ public class DoctorScheduleService : IDoctorScheduleService
         schedule.EndTime = dto.EndTime;
         schedule.Session = dto.Session;
         schedule.MaxPatients = dto.MaxPatients;
-        schedule.IsActive = dto.IsActive;
+        schedule.IsActive = schedule.Status == "Approved" && dto.IsActive;
 
         await _context.SaveChangesAsync();
 
         return await GetByIdAsync(id);
+    }
+
+    public async Task<DoctorScheduleDto?> ApproveAsync(int scheduleId)
+    {
+        var schedule = await _context.DoctorSchedules
+            .FirstOrDefaultAsync(s => s.ScheduleId == scheduleId);
+
+        if (schedule == null)
+        {
+            return null;
+        }
+
+        if (schedule.Status != "Pending")
+        {
+            throw new InvalidOperationException("Chỉ lịch đang chờ duyệt mới được phê duyệt.");
+        }
+
+        var overlapsApprovedSchedule = await _context.DoctorSchedules
+            .AnyAsync(other =>
+                other.ScheduleId != scheduleId &&
+                other.DoctorId == schedule.DoctorId &&
+                other.Status == "Approved" &&
+                other.IsActive &&
+                other.DayOfWeek == schedule.DayOfWeek &&
+                schedule.StartTime < other.EndTime &&
+                schedule.EndTime > other.StartTime);
+
+        if (overlapsApprovedSchedule)
+        {
+            throw new InvalidOperationException(
+                "Không thể duyệt lịch vì bị trùng với lịch đã duyệt khác.");
+        }
+
+        schedule.Status = "Approved";
+        schedule.RejectionReason = null;
+        schedule.IsActive = true;
+        await _context.SaveChangesAsync();
+        return await GetByIdAsync(scheduleId);
+    }
+
+    public async Task<DoctorScheduleDto?> RejectAsync(
+        int scheduleId,
+        string reason)
+    {
+        var schedule = await _context.DoctorSchedules
+            .FirstOrDefaultAsync(s => s.ScheduleId == scheduleId);
+
+        if (schedule == null)
+        {
+            return null;
+        }
+
+        if (schedule.Status != "Pending")
+        {
+            throw new InvalidOperationException("Chỉ lịch đang chờ duyệt mới được từ chối.");
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new InvalidOperationException("Vui lòng nhập lý do từ chối.");
+        }
+
+        schedule.Status = "Rejected";
+        schedule.RejectionReason = reason.Trim();
+        schedule.IsActive = false;
+        await _context.SaveChangesAsync();
+        return await GetByIdAsync(scheduleId);
+    }
+
+    public async Task<DoctorScheduleDto?> CancelAsync(int scheduleId)
+    {
+        var schedule = await _context.DoctorSchedules
+            .Include(item => item.AppointmentSlots)
+            .FirstOrDefaultAsync(s => s.ScheduleId == scheduleId);
+
+        if (schedule == null)
+        {
+            return null;
+        }
+
+        schedule.Status = "Cancelled";
+        schedule.IsActive = false;
+        foreach (var slot in schedule.AppointmentSlots.Where(slot => slot.Status == "Available"))
+        {
+            slot.Status = "Unavailable";
+        }
+        await _context.SaveChangesAsync();
+        return await GetByIdAsync(scheduleId);
     }
 
     public async Task<bool> DeleteAsync(int id)
