@@ -344,11 +344,6 @@ function Register() {
                             </label>
 
                             <div className="input-wrapper">
-
-                                <span className="input-icon">
-                                    ◉
-                                </span>
-
                                 <input
                                     id="fullName"
                                     type="text"
@@ -374,10 +369,6 @@ function Register() {
                             </label>
 
                             <div className="input-wrapper">
-
-                                <span className="input-icon">
-                                    @
-                                </span>
 
                                 <input
                                     id="username"
@@ -405,10 +396,6 @@ function Register() {
 
                             <div className="input-wrapper">
 
-                                <span className="input-icon">
-                                    ✉
-                                </span>
-
                                 <input
                                     id="email"
                                     type="email"
@@ -435,10 +422,6 @@ function Register() {
 
                             <div className="input-wrapper">
 
-                                <span className="input-icon">
-                                    ☎
-                                </span>
-
                                 <input
                                     id="phone"
                                     type="tel"
@@ -464,10 +447,6 @@ function Register() {
                             </label>
 
                             <div className="input-wrapper">
-
-                                <span className="input-icon">
-                                    •••
-                                </span>
 
                                 <input
                                     id="password"
@@ -513,10 +492,6 @@ function Register() {
                             </label>
 
                             <div className="input-wrapper">
-
-                                <span className="input-icon">
-                                    •••
-                                </span>
 
                                 <input
                                     id="confirmPassword"

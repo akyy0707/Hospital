@@ -399,10 +399,6 @@ function ResetPassword() {
 
                                 <div className="input-wrapper">
 
-                                    <span className="input-icon">
-                                        •••
-                                    </span>
-
                                     <input
                                         id="newPassword"
                                         type={
@@ -449,10 +445,6 @@ function ResetPassword() {
                                 </label>
 
                                 <div className="input-wrapper">
-
-                                    <span className="input-icon">
-                                        •••
-                                    </span>
 
                                     <input
                                         id="confirmPassword"

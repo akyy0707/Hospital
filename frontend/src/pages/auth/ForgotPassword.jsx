@@ -268,11 +268,6 @@ function ForgotPassword() {
                             </label>
 
                             <div className="input-wrapper">
-
-                                <span className="input-icon">
-                                    ✉
-                                </span>
-
                                 <input
                                     id="email"
                                     type="email"

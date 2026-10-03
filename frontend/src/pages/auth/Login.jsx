@@ -201,10 +201,6 @@ function Login() {
                             </label>
 
                             <div className="input-wrapper">
-                                <span className="input-icon">
-                                    @
-                                </span>
-
                                 <input
                                     id="usernameOrEmail"
                                     type="text"
@@ -226,10 +222,6 @@ function Login() {
                             </div>
 
                             <div className="input-wrapper">
-                                <span className="input-icon">
-                                    •••
-                                </span>
-
                                 <input
                                     id="password"
                                     type={
