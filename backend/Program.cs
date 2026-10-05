@@ -264,4 +264,22 @@ app.MapHub<NotificationHub>(
     "/hubs/notification"
 );
 
+// Apply migrations and seed initial data before accepting requests.
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<HospitalDbContext>();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+
+    try
+    {
+        await DbSeeder.SeedAsync(dbContext);
+        logger.LogInformation("Database migration and seed completed successfully.");
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Database migration or seed failed.");
+        throw;
+    }
+}
+
 app.Run();
