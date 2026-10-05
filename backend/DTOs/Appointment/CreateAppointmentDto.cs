@@ -10,8 +10,7 @@ public class CreateAppointmentDto
     [Required]
     public int DepartmentId { get; set; }
 
-    [Required]
-    public int ServiceId { get; set; }
+    public int? ServiceId { get; set; }
 
     [Required]
     public int SlotId { get; set; }
