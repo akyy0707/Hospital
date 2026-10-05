@@ -71,15 +71,20 @@ public static class DbSeeder
             new { Id = 43, Name = "Khoa Nhi" }
         };
 
-        // Nếu database đang trống thì insert theo ID cố định.
-        // Nếu đã có department cùng tên thì bỏ qua.
+        var existingDepartments = await context.Departments
+            .Where(department =>
+                departments.Select(item => item.Id)
+                    .Contains(department.DepartmentId))
+            .ToDictionaryAsync(department => department.DepartmentId);
+
         foreach (var item in departments)
         {
-            var exists = await context.Departments
-                .AnyAsync(d => d.DepartmentName == item.Name);
-
-            if (exists)
+            if (existingDepartments.TryGetValue(item.Id, out var existingDepartment))
+            {
+                existingDepartment.DepartmentName = item.Name;
+                existingDepartment.Description = $"Thông tin về {item.Name}.";
                 continue;
+            }
 
             context.Departments.Add(new Department
             {

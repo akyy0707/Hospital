@@ -121,7 +121,6 @@ function DoctorSchedules() {
     const filteredSchedules = schedules.filter((schedule) =>
         statusFilter === "All" || schedule.status === statusFilter
     );
-
     return (
         <main className="container-fluid bg-light py-4">
 
