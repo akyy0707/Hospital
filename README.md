@@ -359,6 +359,12 @@ HealthArticles
 Notifications
 ```
 
+Lịch bác sĩ được đăng ký theo thứ trong tuần. `DurationMinutes` quy định độ dài
+mỗi lượt khám; sau khi lịch được duyệt, hệ thống tự sinh slot trong 30 ngày tới.
+`MaxPatients` giới hạn số slot/bệnh nhân được tạo cho mỗi ngày làm việc, và mỗi
+slot tự sinh nhận một bệnh nhân. Các slot đã đặt được giữ nguyên khi lịch thay
+đổi hoặc bị hủy.
+
 Đăng ký DbContext trong:
 
 ```text

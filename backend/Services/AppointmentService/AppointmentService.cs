@@ -7,10 +7,14 @@ namespace backend.Services.AppointmentService;
 public class AppointmentService : IAppointmentService
 {
     private readonly HospitalDbContext _context;
+    private readonly IAppointmentSlotGenerationService _slotGenerationService;
 
-    public AppointmentService(HospitalDbContext context)
+    public AppointmentService(
+        HospitalDbContext context,
+        IAppointmentSlotGenerationService slotGenerationService)
     {
         _context = context;
+        _slotGenerationService = slotGenerationService;
     }
 
     // =========================================================
@@ -233,6 +237,7 @@ public class AppointmentService : IAppointmentService
         DateTime date)
     {
         var targetDate = date.Date;
+        await _slotGenerationService.EnsureRollingWindowAsync(doctorId);
 
         var slots = await _context.AppointmentSlots
             .Where(x =>

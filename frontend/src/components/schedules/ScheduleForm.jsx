@@ -5,6 +5,7 @@ const initialForm = {
     dayOfWeek: "",
     startTime: "",
     endTime: "",
+    durationMinutes: 30,
     session: "",
     maxPatients: 20,
     isActive: true,
@@ -36,6 +37,7 @@ function ScheduleForm({
                 dayOfWeek: schedule.dayOfWeek,
                 startTime: schedule.startTime,
                 endTime: schedule.endTime,
+                durationMinutes: schedule.durationMinutes ?? 30,
                 session: schedule.session || "",
                 maxPatients:
                     schedule.maxPatients ?? 20,
@@ -68,6 +70,7 @@ function ScheduleForm({
             dayOfWeek: Number(form.dayOfWeek),
             startTime: form.startTime,
             endTime: form.endTime,
+            durationMinutes: Number(form.durationMinutes),
             session: form.session || null,
             maxPatients: Number(form.maxPatients),
             isActive: form.isActive,
@@ -221,6 +224,25 @@ function ScheduleForm({
                                 className="form-control"
                                 min="1"
                                 value={form.maxPatients}
+                                onChange={handleChange}
+                                required
+                            />
+
+                        </div>
+
+                        <div className="col-md-4">
+
+                            <label className="form-label">
+                                Thời lượng mỗi lượt (phút) *
+                            </label>
+
+                            <input
+                                type="number"
+                                name="durationMinutes"
+                                className="form-control"
+                                min="1"
+                                max="480"
+                                value={form.durationMinutes}
                                 onChange={handleChange}
                                 required
                             />
