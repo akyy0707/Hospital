@@ -391,7 +391,41 @@ public class AppointmentService : IAppointmentService
         }
 
         // -----------------------------------------------------
-        // 8. Kiểm tra bệnh nhân đã đặt slot này chưa
+        // 8. Kiểm tra dịch vụ thuộc đúng khoa và bác sĩ
+        // -----------------------------------------------------
+        var service = await _context.Services
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.ServiceId == dto.ServiceId &&
+                x.IsActive);
+
+        if (service == null)
+        {
+            throw new Exception(
+                "Không tìm thấy dịch vụ khám đang hoạt động.");
+        }
+
+        if (service.DepartmentId != dto.DepartmentId)
+        {
+            throw new Exception(
+                "Dịch vụ không thuộc khoa đã chọn.");
+        }
+
+        if (service.DepartmentId !=
+            slot.Schedule.Doctor.DepartmentId)
+        {
+            throw new Exception(
+                "Dịch vụ không phù hợp với bác sĩ.");
+        }
+
+        if (!slot.Schedule.Doctor.IsActive)
+        {
+            throw new Exception(
+                "Bác sĩ hiện không hoạt động.");
+        }
+
+        // -----------------------------------------------------
+        // 9. Kiểm tra bệnh nhân đã đặt slot này chưa
         // -----------------------------------------------------
         var alreadyBooked =
             await _context.Appointments
@@ -407,13 +441,13 @@ public class AppointmentService : IAppointmentService
         }
 
         // -----------------------------------------------------
-        // 9. Tạo mã Appointment
+        // 10. Tạo mã Appointment
         // -----------------------------------------------------
         var appointmentCode =
             $"APT{DateTime.Now:yyyyMMddHHmmssfff}";
 
         // -----------------------------------------------------
-        // 10. Tạo Appointment
+        // 11. Tạo Appointment
         // -----------------------------------------------------
         var appointment = new Models.Appointment
         {
@@ -454,7 +488,7 @@ public class AppointmentService : IAppointmentService
         _context.Appointments.Add(appointment);
 
         // -----------------------------------------------------
-        // 11. Tăng BookedCount
+        // 12. Tăng BookedCount
         // -----------------------------------------------------
         slot.BookedCount++;
 
