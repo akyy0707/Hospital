@@ -78,7 +78,7 @@ public class AppointmentService : IAppointmentService
             PatientName = a.Patient.User.FullName,
             PatientPhone = a.Patient.User.Phone,
             DepartmentName = a.Department.DepartmentName,
-            ServiceName = a.Service.ServiceName,
+            ServiceName = a.Service?.ServiceName,
             AppointmentDate = a.AppointmentDate,
             StartTime = a.Slot.StartTime,
             EndTime = a.Slot.EndTime,
@@ -194,7 +194,7 @@ public class AppointmentService : IAppointmentService
                 appointment.ServiceId,
 
             ServiceName =
-                appointment.Service.ServiceName,
+            appointment.Service?.ServiceName,
 
             SlotId =
                 appointment.SlotId,
@@ -399,19 +399,19 @@ public class AppointmentService : IAppointmentService
                 x.ServiceId == dto.ServiceId &&
                 x.IsActive);
 
-        if (service == null)
+        if (dto.ServiceId.HasValue && service == null)
         {
             throw new Exception(
                 "Không tìm thấy dịch vụ khám đang hoạt động.");
         }
 
-        if (service.DepartmentId != dto.DepartmentId)
+        if (service != null && service.DepartmentId != dto.DepartmentId)
         {
             throw new Exception(
                 "Dịch vụ không thuộc khoa đã chọn.");
         }
 
-        if (service.DepartmentId !=
+        if (service != null && service.DepartmentId !=
             slot.Schedule.Doctor.DepartmentId)
         {
             throw new Exception(

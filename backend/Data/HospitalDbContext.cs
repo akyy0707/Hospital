@@ -422,6 +422,7 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.Service)
                 .WithMany(x => x.Appointments)
                 .HasForeignKey(x => x.ServiceId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Slot

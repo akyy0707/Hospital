@@ -18,9 +18,9 @@ public class AppointmentDetailDto
 
     public string DepartmentName { get; set; } = string.Empty;
 
-    public int ServiceId { get; set; }
+    public int? ServiceId { get; set; }
 
-    public string ServiceName { get; set; } = string.Empty;
+    public string? ServiceName { get; set; }
 
     public int SlotId { get; set; }
 

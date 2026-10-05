@@ -14,7 +14,7 @@ public class DoctorAppointmentDto
 
     public string DepartmentName { get; set; } = string.Empty;
 
-    public string ServiceName { get; set; } = string.Empty;
+    public string? ServiceName { get; set; }
 
     public DateTime AppointmentDate { get; set; }
 
