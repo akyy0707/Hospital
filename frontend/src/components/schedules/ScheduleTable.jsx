@@ -28,6 +28,7 @@ function ScheduleTable({
                             <th>Bác sĩ</th>
                             <th>Ngày</th>
                             <th>Thời gian</th>
+                            <th>Thời lượng/lượt</th>
                             <th>Ca</th>
                             <th>Số bệnh nhân</th>
                             <th>Trạng thái</th>
@@ -43,7 +44,7 @@ function ScheduleTable({
                         {schedules.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan="9"
+                                    colSpan="10"
                                     className="text-center py-5 text-muted"
                                 >
                                     Chưa có lịch làm việc
@@ -72,6 +73,8 @@ function ScheduleTable({
                                         {schedule.startTime} -{" "}
                                         {schedule.endTime}
                                     </td>
+
+                                    <td>{schedule.durationMinutes} phút</td>
 
                                     <td>
                                         {schedule.session ||

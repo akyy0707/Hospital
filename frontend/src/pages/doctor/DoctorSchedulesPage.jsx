@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import doctorScheduleService from "../../services/doctorScheduleService";
 
 const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
-const initialForm = { dayOfWeek: "1", startTime: "08:00", endTime: "12:00", session: "Buổi sáng", maxPatients: 20 };
+const initialForm = { dayOfWeek: "1", startTime: "08:00", endTime: "12:00", durationMinutes: 30, session: "Buổi sáng", maxPatients: 20 };
 
 function DoctorSchedulesPage() {
     const [schedules, setSchedules] = useState([]);
@@ -34,6 +34,7 @@ function DoctorSchedulesPage() {
                 dayOfWeek: Number(form.dayOfWeek),
                 startTime: form.startTime,
                 endTime: form.endTime,
+                durationMinutes: Number(form.durationMinutes),
                 session: form.session || null,
                 maxPatients: Number(form.maxPatients),
                 isActive: true,
@@ -86,6 +87,10 @@ function DoctorSchedulesPage() {
                         <input id="scheduleEnd" type="time" className="form-control" value={form.endTime} onChange={(event) => setForm({ ...form, endTime: event.target.value })} required />
                     </div>
                     <div className="col-sm-6 col-xl-2">
+                        <label className="form-label" htmlFor="scheduleDuration">Thời lượng/lượt (phút)</label>
+                        <input id="scheduleDuration" type="number" min="1" max="480" className="form-control" value={form.durationMinutes} onChange={(event) => setForm({ ...form, durationMinutes: event.target.value })} required />
+                    </div>
+                    <div className="col-sm-6 col-xl-2">
                         <label className="form-label" htmlFor="scheduleSession">Ca</label>
                         <input id="scheduleSession" className="form-control" value={form.session} onChange={(event) => setForm({ ...form, session: event.target.value })} maxLength={50} />
                     </div>
@@ -108,12 +113,13 @@ function DoctorSchedulesPage() {
                 ) : (
                     <div className="table-responsive">
                         <table className="table align-middle mb-0">
-                            <thead className="table-light"><tr><th className="ps-3">Ngày</th><th>Thời gian</th><th>Ca</th><th>Số bệnh nhân</th><th>Trạng thái</th><th className="text-end pe-3">Thao tác</th></tr></thead>
+                            <thead className="table-light"><tr><th className="ps-3">Ngày</th><th>Thời gian</th><th>Thời lượng/lượt</th><th>Ca</th><th>Số bệnh nhân tối đa</th><th>Trạng thái</th><th className="text-end pe-3">Thao tác</th></tr></thead>
                             <tbody>
                                 {schedules.map((schedule) => (
                                     <tr key={schedule.scheduleId}>
                                         <td className="ps-3">{days[schedule.dayOfWeek]}</td>
                                         <td>{schedule.startTime.slice(0, 5)} - {schedule.endTime.slice(0, 5)}</td>
+                                        <td>{schedule.durationMinutes} phút</td>
                                         <td>{schedule.session || "Chưa đặt tên"}</td>
                                         <td>{schedule.maxPatients}</td>
                                         <td>

@@ -12,6 +12,8 @@ public class DoctorSchedule
 
     public TimeSpan EndTime { get; set; }
 
+    public int DurationMinutes { get; set; } = 30;
+
     public string? Session { get; set; }
 
     public int MaxPatients { get; set; } = 20;

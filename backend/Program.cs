@@ -64,6 +64,9 @@ builder.Services.AddScoped<IPatientService, PatientService>();
 
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IAppointmentSlotService, AppointmentSlotService>();
+builder.Services.AddScoped<
+    IAppointmentSlotGenerationService,
+    AppointmentSlotGenerationService>();
 
 builder.Services.AddScoped<IServiceService, ServiceService>();
 

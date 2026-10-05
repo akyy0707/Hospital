@@ -16,6 +16,9 @@ public class CreateDoctorScheduleDto
     [Required]
     public TimeSpan EndTime { get; set; }
 
+    [Range(1, 480)]
+    public int DurationMinutes { get; set; } = 30;
+
     [StringLength(50)]
     public string? Session { get; set; }
 
