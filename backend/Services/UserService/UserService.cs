@@ -252,4 +252,263 @@ public class UserService : IUserService
                 .ToList()
         };
     }
+    
+    public async Task<DashboardStatsResponse> GetDashboardStatsAsync()
+    {
+        var totalUsers = await _context.Users.CountAsync();
+
+        var activeUsers = await _context.Users
+            .CountAsync(x => x.IsActive);
+
+        var inactiveUsers = await _context.Users
+            .CountAsync(x => !x.IsActive);
+
+        var totalPatients = await _context.Patients.CountAsync();
+
+        var totalDoctors = await _context.Doctors.CountAsync();
+
+        return new DashboardStatsResponse
+        {
+            TotalUsers = totalUsers,
+            TotalPatients = totalPatients,
+            TotalDoctors = totalDoctors,
+            ActiveUsers = activeUsers,
+            InactiveUsers = inactiveUsers
+        };
+    }
+    
+    public async Task<List<RoleResponse>> GetAllRolesAsync()
+    {
+        return await _context.Roles
+            .OrderBy(x => x.RoleId)
+            .Select(x => new RoleResponse
+            {
+                RoleId = x.RoleId,
+                RoleName = x.RoleName,
+                Description = x.Description
+            })
+            .ToListAsync();
+    }
+    
+    public async Task<List<RoleResponse>> GetUserRolesAsync(int userId)
+    {
+        return await _context.UserRoles
+            .Where(x => x.UserId == userId)
+            .Include(x => x.Role)
+            .Select(x => new RoleResponse
+            {
+                RoleId = x.Role.RoleId,
+                RoleName = x.Role.RoleName,
+                Description = x.Role.Description
+            })
+            .ToListAsync();
+    }
+    
+    public async Task<UserResponse?> CreateUserAsync(
+        CreateUserRequest request)
+    {
+        var username = request.Username.Trim();
+        var email = request.Email.Trim().ToLower();
+        var roleName = request.Role.Trim().ToUpper();
+
+        if (await _context.Users.AnyAsync(x => x.Username == username))
+            throw new InvalidOperationException(
+                "Username đã tồn tại.");
+
+        if (await _context.Users.AnyAsync(x => x.Email == email))
+            throw new InvalidOperationException(
+                "Email đã tồn tại.");
+
+        var role = await _context.Roles
+            .FirstOrDefaultAsync(x => x.RoleName == roleName);
+
+        if (role == null)
+            throw new InvalidOperationException(
+                "Role không tồn tại.");
+
+        var user = new backend.Models.User
+        {
+            Username = username,
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(
+                request.Password
+            ),
+            FullName = request.FullName.Trim(),
+            Phone = request.Phone,
+            Gender = request.Gender,
+            Address = request.Address,
+            IsActive = true
+        };
+
+        _context.Users.Add(user);
+
+        await _context.SaveChangesAsync();
+
+        _context.UserRoles.Add(
+            new backend.Models.UserRole
+            {
+                UserId = user.UserId,
+                RoleId = role.RoleId
+            }
+        );
+
+        await _context.SaveChangesAsync();
+
+        await _context.Entry(user)
+            .Collection(x => x.UserRoles)
+            .Query()
+            .Include(x => x.Role)
+            .LoadAsync();
+
+        return MapToResponse(user);
+    }
+    
+    // =====================================================
+// ADMIN - UPDATE USER
+// =====================================================
+
+public async Task<UserResponse?> UpdateUserByAdminAsync(
+    int userId,
+    UpdateUserByAdminRequest request)
+{
+    var user = await _context.Users
+        .Include(x => x.UserRoles)
+            .ThenInclude(x => x.Role)
+        .FirstOrDefaultAsync(x => x.UserId == userId);
+
+    if (user == null)
+        return null;
+
+    var username = request.Username.Trim();
+
+    var email = request.Email.Trim().ToLower();
+
+    var roleName = request.Role.Trim().ToUpper();
+
+    // =================================================
+    // CHECK USERNAME
+    // =================================================
+
+    var usernameExists = await _context.Users
+        .AnyAsync(x =>
+            x.Username == username &&
+            x.UserId != userId
+        );
+
+    if (usernameExists)
+    {
+        throw new InvalidOperationException(
+            "Username đã tồn tại."
+        );
+    }
+
+    // =================================================
+    // CHECK EMAIL
+    // =================================================
+
+    var emailExists = await _context.Users
+        .AnyAsync(x =>
+            x.Email == email &&
+            x.UserId != userId
+        );
+
+    if (emailExists)
+    {
+        throw new InvalidOperationException(
+            "Email đã tồn tại."
+        );
+    }
+
+    // =================================================
+    // CHECK ROLE
+    // =================================================
+
+    var allowedRoles = new[]
+    {
+        "ADMIN",
+        "DOCTOR",
+        "PATIENT"
+    };
+
+    if (!allowedRoles.Contains(roleName))
+    {
+        throw new InvalidOperationException(
+            "Role không hợp lệ."
+        );
+    }
+
+    var role = await _context.Roles
+        .FirstOrDefaultAsync(
+            x => x.RoleName == roleName
+        );
+
+    if (role == null)
+    {
+        throw new InvalidOperationException(
+            "Role không tồn tại."
+        );
+    }
+
+    // =================================================
+    // UPDATE BASIC INFORMATION
+    // =================================================
+
+    user.Username = username;
+
+    user.Email = email;
+
+    user.FullName = request.FullName.Trim();
+
+    user.Phone = request.Phone;
+
+    user.Gender = request.Gender;
+
+    user.Address = request.Address;
+
+    user.IsActive = request.IsActive;
+
+    // =================================================
+    // UPDATE PASSWORD
+    // Chỉ đổi nếu Admin nhập password mới
+    // =================================================
+
+    if (!string.IsNullOrWhiteSpace(request.Password))
+    {
+        user.PasswordHash =
+            BCrypt.Net.BCrypt.HashPassword(
+                request.Password
+            );
+    }
+
+    // =================================================
+    // UPDATE ROLE
+    // =================================================
+
+    _context.UserRoles.RemoveRange(
+        user.UserRoles
+    );
+
+    user.UserRoles = new List<backend.Models.UserRole>
+    {
+        new backend.Models.UserRole
+        {
+            UserId = user.UserId,
+            RoleId = role.RoleId
+        }
+    };
+
+    await _context.SaveChangesAsync();
+
+    // =================================================
+    // LOAD ROLE AGAIN
+    // =================================================
+
+    await _context.Entry(user)
+        .Collection(x => x.UserRoles)
+        .Query()
+        .Include(x => x.Role)
+        .LoadAsync();
+
+    return MapToResponse(user);
+    }
 }

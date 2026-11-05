@@ -11,6 +11,16 @@ const doctorService = {
         return response.data;
     },
 
+    getMine: async () => {
+        const response = await api.get("/Doctors/me");
+        return response.data;
+    },
+
+    updateMine: async (data) => {
+        const response = await api.put("/Doctors/me", data);
+        return response.data;
+    },
+
     create: async (data) => {
         const response = await api.post("/Doctors", data);
         return response.data;

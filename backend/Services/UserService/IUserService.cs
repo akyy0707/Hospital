@@ -54,4 +54,17 @@ public interface IUserService
         int userId,
         string roleName
     );
+    
+    Task<DashboardStatsResponse> GetDashboardStatsAsync();
+    
+    Task<List<RoleResponse>> GetAllRolesAsync();
+    
+    Task<List<RoleResponse>> GetUserRolesAsync(int userId);
+
+    Task<UserResponse?> CreateUserAsync(CreateUserRequest request);
+    
+    Task<UserResponse?> UpdateUserByAdminAsync(
+        int userId,
+        UpdateUserByAdminRequest request
+    );
 }

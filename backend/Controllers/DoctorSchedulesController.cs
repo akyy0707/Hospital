@@ -1,5 +1,7 @@
 using backend.DTOs.DoctorSchedules;
 using backend.Services;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
@@ -17,12 +19,21 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
     }
 
+    [HttpGet("pending")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> GetPending()
+    {
+        return Ok(await _service.GetPendingAsync());
+    }
+
     [HttpGet("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _service.GetByIdAsync(id);
@@ -37,6 +48,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet("doctor/{doctorId:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetByDoctor(
         int doctorId)
     {
@@ -44,7 +56,110 @@ public class DoctorSchedulesController : ControllerBase
             await _service.GetByDoctorIdAsync(doctorId));
     }
 
+    [HttpGet("my")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> GetMySchedules()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        return Ok(await _service.GetMySchedulesAsync(userId.Value));
+    }
+
+    [HttpPost("my")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> CreateMySchedule(
+        CreateDoctorScheduleDto dto)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        try
+        {
+            var result = await _service.CreateMyScheduleAsync(userId.Value, dto);
+            if (result == null)
+            {
+                return NotFound(new { message = "Không tìm thấy hồ sơ bác sĩ." });
+            }
+
+            return CreatedAtAction(nameof(GetMySchedules), result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("my/{id:int}/cancel")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> CancelMySchedule(int id)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        var canceled = await _service.CancelMyScheduleAsync(userId.Value, id);
+        return canceled
+            ? Ok(new { message = "Đã hủy lịch làm việc." })
+            : NotFound(new { message = "Không tìm thấy lịch làm việc." });
+    }
+
+    [HttpPut("{id:int}/approve")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Approve(int id)
+    {
+        try
+        {
+            var result = await _service.ApproveAsync(id);
+            return result == null
+                ? NotFound(new { message = "Không tìm thấy lịch làm việc." })
+                : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:int}/reject")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Reject(
+        int id,
+        [FromBody] RejectDoctorScheduleDto dto)
+    {
+        try
+        {
+            var result = await _service.RejectAsync(id, dto.Reason);
+            return result == null
+                ? NotFound(new { message = "Không tìm thấy lịch làm việc." })
+                : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpPut("{id:int}/cancel")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var result = await _service.CancelAsync(id);
+        return result == null
+            ? NotFound(new { message = "Không tìm thấy lịch làm việc." })
+            : Ok(result);
+    }
+
     [HttpPost]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Create(
         CreateDoctorScheduleDto dto)
     {
@@ -67,6 +182,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Update(
         int id,
         UpdateDoctorScheduleDto dto)
@@ -94,6 +210,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Delete(int id)
     {
         try
@@ -116,5 +233,11 @@ public class DoctorSchedulesController : ControllerBase
                 message = ex.Message
             });
         }
+    }
+
+    private int? GetCurrentUserId()
+    {
+        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return int.TryParse(value, out var userId) ? userId : null;
     }
 }

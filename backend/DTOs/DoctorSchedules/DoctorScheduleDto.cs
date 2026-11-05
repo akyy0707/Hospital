@@ -12,9 +12,19 @@ public class DoctorScheduleDto
 
     public TimeSpan EndTime { get; set; }
 
+    public int DurationMinutes { get; set; }
+
     public string? Session { get; set; }
 
     public int MaxPatients { get; set; }
 
     public bool IsActive { get; set; }
+
+    public string Status { get; set; } = "Approved";
+
+    public string? RejectionReason { get; set; }
+
+    public string DoctorName { get; set; } = string.Empty;
+
+    public string DoctorCode { get; set; } = string.Empty;
 }

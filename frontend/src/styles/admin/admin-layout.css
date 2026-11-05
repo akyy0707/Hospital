@@ -1,0 +1,24 @@
+.admin-layout {
+    min-height: 100vh;
+    background-color: #f8f9fa;
+}
+
+.admin-main {
+    min-height: 100vh;
+    margin-left: 260px;
+}
+
+.admin-content {
+    min-height: calc(100vh - 72px);
+    padding: 2rem;
+}
+
+@media (max-width: 991.98px) {
+    .admin-main {
+        margin-left: 0;
+    }
+
+    .admin-content {
+        padding: 1rem;
+    }
+}

@@ -1,77 +1,61 @@
-const API_URL = "http://localhost:5139/api/User";
+import apiClient from "./api";
 
-async function handleResponse(response) {
-  const contentType = response.headers.get("content-type");
+const adminService = {
+  getDashboardStats: async () => {
+    const response = await apiClient.get("/User/dashboard/stats");
+    return response.data;
+  },
 
-  let data;
+  getUsers: async () => {
+    const response = await apiClient.get("/User");
+    return response.data;
+  },
 
-  if (contentType?.includes("application/json")) {
-    data = await response.json();
-  } else {
-    data = await response.text();
-  }
+  getUserById: async (userId) => {
+    const response = await apiClient.get(`/User/${userId}`);
+    return response.data;
+  },
 
-  if (!response.ok) {
-    let message = "Có lỗi xảy ra.";
+  createUser: async (userData) => {
+    const response = await apiClient.post("/User", userData);
+    return response.data;
+  },
 
-    if (typeof data === "string" && data) {
-      message = data;
-    } else if (data?.message) {
-      message = data.message;
-    } else if (data?.title) {
-      message = data.title;
-    }
+  updateUser: async (userId, userData) => {
+    const response = await apiClient.put(`/User/${userId}`, userData);
+    return response.data;
+  },
 
-    throw new Error(message);
-  }
+  // Khóa / mở khóa tài khoản
+  setUserStatus: async (userId, isActive) => {
+    const response = await apiClient.put(`/User/${userId}/status`, {
+      isActive,
+    });
+    return response.data;
+  },
 
-  return data;
-}
+  lockUser: async (userId) => {
+    return await adminService.setUserStatus(userId, false);
+  },
 
-function getToken() {
-  return localStorage.getItem("token");
-}
+  unlockUser: async (userId) => {
+    return await adminService.setUserStatus(userId, true);
+  },
 
-export async function getAllUsers() {
-  const response = await fetch(API_URL, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${getToken()}`,
-    },
-  });
+  getRoles: async () => {
+    const response = await apiClient.get("/User/roles");
+    return response.data;
+  },
 
-  return handleResponse(response);
-}
+  getUserRoles: async (userId) => {
+    const response = await apiClient.get(`/User/${userId}/roles`);
+    return response.data;
+  },
 
-export async function changeUserRole(userId, role) {
-  const response = await fetch(`${API_URL}/${userId}/role`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: JSON.stringify({
-      role: role,
-    }),
-  });
+  changeRole: async (userId, role) => {
+    const response = await apiClient.put(`/User/${userId}/role`, { role });
+    return response.data;
+  },
+};
 
-  return handleResponse(response);
-}
-
-export async function setUserStatus(userId, isActive) {
-  const response = await fetch(`${API_URL}/${userId}/status`, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-      Authorization: `Bearer ${getToken()}`,
-    },
-    body: JSON.stringify({
-      isActive: isActive,
-    }),
-  });
-
-  return handleResponse(response);
-}
+export default adminService;

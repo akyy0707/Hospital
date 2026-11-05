@@ -75,47 +75,54 @@ export const NotificationProvider = ({ children }) => {
     // =========================
 
     useEffect(() => {
-        const token = getToken();
-
-        if (!token) {
-            return;
-        }
-
         let mounted = true;
+        let syncId = 0;
 
-        const connect = async () => {
-            const connection =
-                await startSignalRConnection(
-                    token,
-                    (newNotification) => {
-                        if (!mounted) {
-                            return;
-                        }
+        const synchronizeAuth = async () => {
+            const currentSyncId = ++syncId;
+            const token = getToken();
+            setConnected(false);
 
-                        setNotifications(
-                            (previous) => [
-                                newNotification,
-                                ...previous,
-                            ]
-                        );
+            await stopSignalRConnection();
 
-                        setUnreadCount(
-                            (previous) =>
-                                previous + 1
-                        );
+            if (!mounted || currentSyncId !== syncId) {
+                return;
+            }
+
+            if (!token) {
+                setNotifications([]);
+                setUnreadCount(0);
+                return;
+            }
+
+            await loadNotifications();
+            if (!mounted || currentSyncId !== syncId) {
+                return;
+            }
+
+            const connection = await startSignalRConnection(
+                token,
+                (newNotification) => {
+                    if (!mounted || currentSyncId !== syncId) {
+                        return;
                     }
-                );
 
-            if (connection && mounted) {
+                    setNotifications((previous) => [newNotification, ...previous]);
+                    setUnreadCount((previous) => previous + 1);
+                }
+            );
+
+            if (connection && mounted && currentSyncId === syncId) {
                 setConnected(true);
             }
         };
 
-        loadNotifications();
-        connect();
+        synchronizeAuth();
+        window.addEventListener("auth-changed", synchronizeAuth);
 
         return () => {
             mounted = false;
+            window.removeEventListener("auth-changed", synchronizeAuth);
             setConnected(false);
             stopSignalRConnection();
         };
@@ -153,11 +160,11 @@ export const NotificationProvider = ({ children }) => {
             setNotifications((previous) =>
                 previous.map((notification) =>
                     notification.notificationId ===
-                    notificationId
+                        notificationId
                         ? {
-                              ...notification,
-                              isRead: true,
-                          }
+                            ...notification,
+                            isRead: true,
+                        }
                         : notification
                 )
             );

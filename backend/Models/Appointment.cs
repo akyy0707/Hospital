@@ -10,7 +10,7 @@ public class Appointment
 
     public int DepartmentId { get; set; }
 
-    public int ServiceId { get; set; }
+    public int? ServiceId { get; set; }
 
     public int SlotId { get; set; }
 
@@ -35,7 +35,7 @@ public class Appointment
 
     public Department Department { get; set; } = null!;
 
-    public Service Service { get; set; } = null!;
+    public Service? Service { get; set; }
 
     public AppointmentSlot Slot { get; set; } = null!;
 
