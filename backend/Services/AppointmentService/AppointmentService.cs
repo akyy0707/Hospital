@@ -1,5 +1,6 @@
 using backend.Data;
 using backend.DTOs.Appointment;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.AppointmentService;
@@ -297,6 +298,56 @@ public class AppointmentService : IAppointmentService
         }).ToList();
     }
 
+    public async Task<List<AutoAvailableSlotDto>> GetAutoAvailableSlotsAsync(
+        int departmentId,
+        int? serviceId,
+        DateTime date)
+    {
+        await _slotGenerationService.EnsureRollingWindowAsync();
+
+        var departmentExists = await _context.Departments
+            .AnyAsync(x => x.DepartmentId == departmentId && x.IsActive);
+        if (!departmentExists)
+        {
+            throw new InvalidOperationException("Khoa không tồn tại hoặc đã ngừng hoạt động.");
+        }
+
+        if (serviceId.HasValue)
+        {
+            var serviceMatches = await _context.Services.AnyAsync(x =>
+                x.ServiceId == serviceId.Value &&
+                x.DepartmentId == departmentId &&
+                x.IsActive);
+            if (!serviceMatches)
+            {
+                throw new InvalidOperationException("Dịch vụ không thuộc khoa đã chọn hoặc đã ngừng hoạt động.");
+            }
+        }
+
+        var targetDate = date.Date;
+        var slots = await _context.AppointmentSlots
+            .Where(x =>
+                x.Schedule.Doctor.DepartmentId == departmentId &&
+                x.Schedule.Doctor.IsActive &&
+                x.Schedule.IsActive &&
+                x.Schedule.Status == "Approved" &&
+                x.SlotDate == targetDate &&
+                x.Status == "Available" &&
+                x.BookedCount < x.MaxPatients &&
+                (targetDate > DateTime.Today || x.StartTime > DateTime.Now.TimeOfDay))
+            .GroupBy(x => new { x.StartTime, x.EndTime })
+            .Select(group => new AutoAvailableSlotDto
+            {
+                StartTime = group.Key.StartTime,
+                EndTime = group.Key.EndTime,
+                AvailableCount = group.Count()
+            })
+            .OrderBy(x => x.StartTime)
+            .ToListAsync();
+
+        return slots;
+    }
+
 
     // =========================================================
     // CREATE APPOINTMENT
@@ -503,6 +554,114 @@ public class AppointmentService : IAppointmentService
         return MapToAppointmentDto(
             appointment,
             slot);
+    }
+
+    public async Task<AppointmentDto?> CreateAutoAppointmentAsync(
+        int userId,
+        CreateAutoAppointmentDto dto)
+    {
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        if (dto.SlotDate.Date < DateTime.Today ||
+            (dto.SlotDate.Date == DateTime.Today &&
+             dto.StartTime <= DateTime.Now.TimeOfDay))
+        {
+            throw new InvalidOperationException("Không thể đặt lịch ở thời gian đã qua.");
+        }
+
+        if (!await _context.Departments.AnyAsync(x =>
+                x.DepartmentId == dto.DepartmentId &&
+                x.IsActive))
+        {
+            throw new InvalidOperationException("Khoa không tồn tại hoặc đã ngừng hoạt động.");
+        }
+
+        if (dto.ServiceId.HasValue &&
+            !await _context.Services.AnyAsync(x =>
+                x.ServiceId == dto.ServiceId.Value &&
+                x.DepartmentId == dto.DepartmentId &&
+                x.IsActive))
+        {
+            throw new InvalidOperationException("Dịch vụ không thuộc khoa đã chọn hoặc đã ngừng hoạt động.");
+        }
+
+        await _slotGenerationService.EnsureRollingWindowAsync();
+
+        var candidates = await _context.AppointmentSlots
+            .Include(x => x.Schedule)
+                .ThenInclude(x => x.Doctor)
+            .Where(x =>
+                x.Schedule.Doctor.DepartmentId == dto.DepartmentId &&
+                x.Schedule.Doctor.IsActive &&
+                x.Schedule.IsActive &&
+                x.Schedule.Status == "Approved" &&
+                x.SlotDate == dto.SlotDate.Date &&
+                x.StartTime == dto.StartTime &&
+                x.Status == "Available" &&
+                x.BookedCount < x.MaxPatients)
+            .OrderBy(x => x.Schedule.DoctorId)
+            .ToListAsync();
+
+        if (candidates.Count == 0)
+        {
+            throw new InvalidOperationException("Khung giờ vừa chọn không còn chỗ. Vui lòng chọn giờ khác.");
+        }
+
+        var patientId = await _context.Patients
+            .Where(x => x.UserId == userId)
+            .Select(x => (int?)x.PatientId)
+            .FirstOrDefaultAsync();
+        if (patientId == null)
+        {
+            return null;
+        }
+
+        var candidateSlotIds = candidates.Select(x => x.SlotId).ToList();
+        var patientBookedSlotIds = await _context.Appointments
+            .Where(x =>
+                x.PatientId == patientId.Value &&
+                x.Status != "Cancelled" &&
+                candidateSlotIds.Contains(x.SlotId))
+            .Select(x => x.SlotId)
+            .ToListAsync();
+
+        candidates = candidates
+            .Where(x => !patientBookedSlotIds.Contains(x.SlotId))
+            .ToList();
+
+        if (candidates.Count == 0)
+        {
+            throw new InvalidOperationException("Bạn đã có lịch khám trong khung giờ này.");
+        }
+
+        var doctorIds = candidates.Select(x => x.Schedule.DoctorId).Distinct().ToList();
+        var dailyAppointmentCounts = await _context.Appointments
+            .Where(x =>
+                doctorIds.Contains(x.DoctorId) &&
+                x.AppointmentDate == dto.SlotDate.Date &&
+                x.Status != "Cancelled")
+            .GroupBy(x => x.DoctorId)
+            .Select(group => new { DoctorId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(x => x.DoctorId, x => x.Count);
+
+        var selectedSlot = candidates
+            .OrderBy(x => dailyAppointmentCounts.GetValueOrDefault(x.Schedule.DoctorId))
+            .ThenBy(x => x.Schedule.DoctorId)
+            .First();
+
+        var appointment = await CreateAppointmentAsync(userId, new CreateAppointmentDto
+        {
+            DoctorId = selectedSlot.Schedule.DoctorId,
+            DepartmentId = dto.DepartmentId,
+            ServiceId = dto.ServiceId,
+            SlotId = selectedSlot.SlotId,
+            Reason = dto.Reason.Trim(),
+            Note = dto.Note?.Trim()
+        });
+
+        await transaction.CommitAsync();
+        return appointment;
     }
 
 

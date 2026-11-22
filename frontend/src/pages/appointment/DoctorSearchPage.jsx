@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import doctorService from "../../services/doctorService";
+import serviceService from "../../services/serviceService";
+import "../../styles/patient-portal.css";
 
 const normalizeSearchText = (value) =>
     String(value ?? "")
@@ -16,15 +18,20 @@ export default function DoctorSearchPage() {
     const [searchParams] = useSearchParams();
 
     const [doctors, setDoctors] = useState([]);
+    const [services, setServices] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadingServices, setLoadingServices] = useState(true);
     const [error, setError] = useState("");
 
+    const [bookingMode, setBookingMode] = useState("doctor");
     const [search, setSearch] = useState(() => searchParams.get("search") || "");
     const [department, setDepartment] = useState("");
     const [specialization, setSpecialization] = useState("");
+    const [selectedServiceId, setSelectedServiceId] = useState("");
 
     useEffect(() => {
         loadDoctors();
+        loadServices();
     }, []);
 
     const loadDoctors = async () => {
@@ -44,6 +51,22 @@ export default function DoctorSearchPage() {
             );
         } finally {
             setLoading(false);
+        }
+    };
+
+    const loadServices = async () => {
+        try {
+            setLoadingServices(true);
+            const data = await serviceService.getAll();
+            setServices(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Load services error:", err);
+            setError(
+                err?.response?.data?.message ||
+                "Không thể tải danh sách dịch vụ."
+            );
+        } finally {
+            setLoadingServices(false);
         }
     };
 
@@ -81,6 +104,9 @@ export default function DoctorSearchPage() {
      */
     const filteredDoctors = useMemo(() => {
         const keyword = normalizeSearchText(search);
+        const selectedService = services.find(
+            (service) => String(service.serviceId) === String(selectedServiceId)
+        );
 
         return doctors.filter((doctor) => {
             const doctorName =
@@ -108,14 +134,23 @@ export default function DoctorSearchPage() {
                 !specialization ||
                 doctor.specialization === specialization;
 
+            const matchesService =
+                bookingMode !== "service" ||
+                !selectedService ||
+                String(doctor.departmentId) === String(selectedService.departmentId);
+
             return (
                 matchesSearch &&
                 matchesDepartment &&
-                matchesSpecialization
+                matchesSpecialization &&
+                matchesService
             );
         });
     }, [
         doctors,
+        services,
+        selectedServiceId,
+        bookingMode,
         search,
         department,
         specialization,
@@ -142,9 +177,15 @@ export default function DoctorSearchPage() {
     };
 
     const handleBookAppointment = (doctor) => {
+        const selectedService = services.find(
+            (service) => String(service.serviceId) === String(selectedServiceId)
+        );
+
         navigate("/appointments/book", {
             state: {
                 doctor,
+                selectedService:
+                    bookingMode === "service" ? selectedService : null,
             },
         });
     };
@@ -157,10 +198,11 @@ export default function DoctorSearchPage() {
         setSearch("");
         setDepartment("");
         setSpecialization("");
+        setSelectedServiceId("");
     };
 
     return (
-        <div className="container py-4">
+        <div className="container py-4 appointment-page doctor-search-page">
             {/* Header */}
             <div className="mb-4">
                 <h2 className="fw-bold mb-2">
@@ -171,6 +213,33 @@ export default function DoctorSearchPage() {
                     Tìm kiếm bác sĩ phù hợp và đặt lịch khám
                     trực tuyến.
                 </p>
+                <button
+                    type="button"
+                    className="btn btn-outline-primary mt-3"
+                    onClick={() => navigate("/appointments/book-by-department")}
+                >
+                    Đặt theo khoa, tự phân bác sĩ
+                </button>
+            </div>
+
+            <div className="appointment-flow-switch mb-4" role="tablist" aria-label="Cách đặt lịch">
+                <button
+                    type="button"
+                    className={bookingMode === "doctor" ? "active" : ""}
+                    onClick={() => {
+                        setBookingMode("doctor");
+                        setSelectedServiceId("");
+                    }}
+                >
+                    Chọn khoa và bác sĩ
+                </button>
+                <button
+                    type="button"
+                    className={bookingMode === "service" ? "active" : ""}
+                    onClick={() => setBookingMode("service")}
+                >
+                    Chọn dịch vụ trước
+                </button>
             </div>
 
             {/* Search + Filter */}
@@ -179,16 +248,12 @@ export default function DoctorSearchPage() {
                     <div className="row g-3">
 
                         {/* Search */}
-                        <div className="col-lg-5">
+                        <div className={bookingMode === "service" ? "col-lg-4" : "col-lg-5"}>
                             <label className="form-label fw-semibold">
                                 Tên bác sĩ hoặc chuyên ngành
                             </label>
 
                             <div className="input-group">
-                                <span className="input-group-text">
-                                    🔎
-                                </span>
-
                                 <input
                                     type="text"
                                     className="form-control"
@@ -199,10 +264,41 @@ export default function DoctorSearchPage() {
                                     }
                                 />
                             </div>
+
                         </div>
 
+                        {bookingMode === "service" && (
+                            <div className="col-lg-4">
+                                <label className="form-label fw-semibold">
+                                    Dịch vụ khám
+                                </label>
+                                <select
+                                    className="form-select"
+                                    value={selectedServiceId}
+                                    onChange={(event) =>
+                                        setSelectedServiceId(event.target.value)
+                                    }
+                                    disabled={loadingServices}
+                                >
+                                    <option value="">
+                                        {loadingServices
+                                            ? "Đang tải dịch vụ..."
+                                            : "Chọn dịch vụ khám"}
+                                    </option>
+                                    {services.map((service) => (
+                                        <option
+                                            key={service.serviceId}
+                                            value={service.serviceId}
+                                        >
+                                            {service.serviceName}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
                         {/* Department */}
-                        <div className="col-lg-3">
+                        <div className={bookingMode === "service" ? "col-lg-3" : "col-lg-3"}>
                             <label className="form-label fw-semibold">
                                 Chuyên khoa
                             </label>
@@ -271,7 +367,7 @@ export default function DoctorSearchPage() {
                                 onClick={clearFilters}
                                 title="Xóa bộ lọc"
                             >
-                                ↻
+                                Đặt lại
                             </button>
                         </div>
                     </div>
@@ -325,10 +421,6 @@ export default function DoctorSearchPage() {
                 filteredDoctors.length === 0 && (
                     <div className="card border-0 shadow-sm">
                         <div className="card-body text-center py-5">
-                            <div className="fs-1 mb-3">
-                                🔍
-                            </div>
-
                             <h5>
                                 Không tìm thấy bác sĩ
                             </h5>
@@ -373,7 +465,7 @@ export default function DoctorSearchPage() {
                                                     fontSize: 28,
                                                 }}
                                             >
-                                                👨‍⚕️
+                                                {getDoctorName(doctor).charAt(0)}
                                             </div>
 
                                             <div>
@@ -396,7 +488,7 @@ export default function DoctorSearchPage() {
                                         {/* Department */}
                                         <div className="mb-2">
                                             <span className="text-muted">
-                                                🏥 Khoa:
+                                                Khoa:
                                             </span>{" "}
                                             <strong>
                                                 {doctor.departmentName ||
@@ -407,7 +499,7 @@ export default function DoctorSearchPage() {
                                         {/* Specialization */}
                                         <div className="mb-2">
                                             <span className="text-muted">
-                                                🩺 Chuyên môn:
+                                                Chuyên môn:
                                             </span>{" "}
                                             <span>
                                                 {doctor.specialization ||
@@ -418,7 +510,7 @@ export default function DoctorSearchPage() {
                                         {/* Experience */}
                                         <div className="mb-2">
                                             <span className="text-muted">
-                                                🎓 Kinh nghiệm:
+                                                Kinh nghiệm:
                                             </span>{" "}
                                             <span>
                                                 {doctor.experienceYears !=
@@ -431,7 +523,7 @@ export default function DoctorSearchPage() {
                                         {/* Fee */}
                                         <div className="mb-3">
                                             <span className="text-muted">
-                                                💰 Phí khám:
+                                                Phí khám:
                                             </span>{" "}
                                             <strong className="text-danger">
                                                 {formatCurrency(
@@ -479,8 +571,9 @@ export default function DoctorSearchPage() {
                                                 type="button"
                                                 className="btn btn-primary flex-fill"
                                                 disabled={
-                                                    doctor.isActive ===
-                                                    false
+                                                    doctor.isActive === false ||
+                                                    (bookingMode === "service" &&
+                                                        !selectedServiceId)
                                                 }
                                                 onClick={() =>
                                                     handleBookAppointment(

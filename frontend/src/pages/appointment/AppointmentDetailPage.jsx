@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
 import appointmentService from "../../services/appointmentService";
+import "../../styles/patient-portal.css";
 
 export default function AppointmentDetailPage() {
     const { id } = useParams();
@@ -10,10 +12,45 @@ export default function AppointmentDetailPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [cancelling, setCancelling] = useState(false);
+    const [qrData, setQrData] = useState(null);
+    const [qrLoading, setQrLoading] = useState(false);
+    const [qrError, setQrError] = useState("");
 
     useEffect(() => {
         loadAppointment();
     }, [id]);
+
+    useEffect(() => {
+        if (appointment?.status === "Cancelled") return;
+        if (!appointment?.appointmentId) return;
+
+        let cancelled = false;
+        const issueQr = async () => {
+            try {
+                setQrLoading(true);
+                setQrError("");
+                const data = await appointmentService.issueQr(
+                    appointment.appointmentId
+                );
+                if (!cancelled) setQrData(data);
+            } catch (err) {
+                if (!cancelled) {
+                    setQrError(
+                        err?.response?.data?.message ||
+                        err?.message ||
+                        "Không thể tạo mã QR lượt khám."
+                    );
+                }
+            } finally {
+                if (!cancelled) setQrLoading(false);
+            }
+        };
+
+        issueQr();
+        return () => {
+            cancelled = true;
+        };
+    }, [appointment?.appointmentId]);
 
     const loadAppointment = async () => {
         try {
@@ -160,7 +197,7 @@ export default function AppointmentDetailPage() {
 
     if (loading) {
         return (
-            <div className="container py-5">
+            <div className="container py-5 appointment-page appointment-detail-page">
                 <div className="text-center">
 
                     <div
@@ -179,7 +216,7 @@ export default function AppointmentDetailPage() {
 
     if (error) {
         return (
-            <div className="container py-5">
+            <div className="container py-5 appointment-page appointment-detail-page">
 
                 <div className="alert alert-danger">
                     <div className="d-flex justify-content-between align-items-center">
@@ -220,10 +257,6 @@ export default function AppointmentDetailPage() {
                 <div className="card border-0 shadow-sm">
                     <div className="card-body text-center py-5">
 
-                        <div className="fs-1 mb-3">
-                            📅
-                        </div>
-
                         <h5>
                             Không tìm thấy lịch khám
                         </h5>
@@ -248,7 +281,7 @@ export default function AppointmentDetailPage() {
     }
 
     return (
-        <div className="container py-4">
+        <div className="container py-4 appointment-page appointment-detail-page">
 
             {/* Back */}
             <button
@@ -336,7 +369,6 @@ export default function AppointmentDetailPage() {
                                     </div>
 
                                     <div className="fw-semibold">
-                                        📅{" "}
                                         {formatDate(
                                             appointment.appointmentDate
                                         )}
@@ -349,7 +381,6 @@ export default function AppointmentDetailPage() {
                                     </div>
 
                                     <div className="fw-semibold">
-                                        🕐{" "}
                                         {formatTime(
                                             appointment.startTime
                                         )}{" "}
@@ -366,7 +397,6 @@ export default function AppointmentDetailPage() {
                                     </div>
 
                                     <div className="fw-semibold">
-                                        👨‍⚕️{" "}
                                         {
                                             appointment.doctorName
                                         }
@@ -379,7 +409,6 @@ export default function AppointmentDetailPage() {
                                     </div>
 
                                     <div className="fw-semibold">
-                                        🏥{" "}
                                         {
                                             appointment.departmentName
                                         }
@@ -392,9 +421,9 @@ export default function AppointmentDetailPage() {
                                     </div>
 
                                     <div className="fw-semibold">
-                                        🩺{" "}
                                         {
-                                            appointment.serviceName
+                                            appointment.serviceName ||
+                                            "Khám theo bác sĩ"
                                         }
                                     </div>
                                 </div>
@@ -483,6 +512,46 @@ export default function AppointmentDetailPage() {
                 <div className="col-lg-4">
 
                     <div className="card border-0 shadow-sm mb-4">
+                        <div className="card-body p-4 text-center">
+                            <h5 className="fw-bold mb-2">Mã QR lượt khám</h5>
+                            <p className="small text-muted">
+                                Chỉ bác sĩ được gán lịch mới có thể quét mã này.
+                            </p>
+
+                            {qrLoading && (
+                                <div className="text-muted py-4">
+                                    Đang tạo mã QR...
+                                </div>
+                            )}
+
+                            {qrError && (
+                                <div className="alert alert-danger small">
+                                    {qrError}
+                                </div>
+                            )}
+
+                            {qrData?.qrToken && (
+                                <>
+                                    <div className="d-inline-block p-3 bg-white border rounded">
+                                        <QRCodeSVG
+                                            value={qrData.qrToken}
+                                            size={210}
+                                            level="M"
+                                            includeMargin
+                                        />
+                                    </div>
+                                    <div className="mt-3 small text-muted">
+                                        Hết hạn:{" "}
+                                        {new Date(
+                                            qrData.expiresAt
+                                        ).toLocaleString("vi-VN")}
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="card border-0 shadow-sm mb-4">
 
                         <div className="card-body p-4">
 
@@ -568,7 +637,7 @@ export default function AppointmentDetailPage() {
                                     )
                                 }
                             >
-                                📅 Xem tất cả lịch khám
+                                Xem tất cả lịch khám
                             </button>
 
                             <button

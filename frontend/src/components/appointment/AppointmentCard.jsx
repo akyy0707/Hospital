@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import "../../styles/patient-portal.css";
 
 function AppointmentCard({ appointment }) {
     const navigate = useNavigate();
@@ -77,8 +78,6 @@ function AppointmentCard({ appointment }) {
 
             <div className="appointment-info">
                 <div>
-                    <span>📅</span>
-
                     <div>
                         <small>Ngày khám</small>
 
@@ -89,8 +88,6 @@ function AppointmentCard({ appointment }) {
                 </div>
 
                 <div>
-                    <span>🕐</span>
-
                     <div>
                         <small>Thời gian</small>
 
@@ -122,7 +119,7 @@ function AppointmentCard({ appointment }) {
                     )
                 }
             >
-                Xem chi tiết →
+                Xem chi tiết
             </button>
         </div>
     );

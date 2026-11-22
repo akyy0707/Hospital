@@ -21,9 +21,18 @@ public interface IAppointmentService
         int doctorId,
         DateTime date);
 
+    Task<List<AutoAvailableSlotDto>> GetAutoAvailableSlotsAsync(
+        int departmentId,
+        int? serviceId,
+        DateTime date);
+
     Task<AppointmentDto?> CreateAppointmentAsync(
         int userId,
         CreateAppointmentDto dto);
+
+    Task<AppointmentDto?> CreateAutoAppointmentAsync(
+        int userId,
+        CreateAutoAppointmentDto dto);
 
     Task<bool> CancelAppointmentAsync(
         int userId,

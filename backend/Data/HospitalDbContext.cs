@@ -40,6 +40,9 @@ public class HospitalDbContext : DbContext
     public DbSet<News> News => Set<News>();
     public DbSet<HealthArticle> HealthArticles => Set<HealthArticle>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Encounter> Encounters => Set<Encounter>();
+    public DbSet<EncounterQrToken> EncounterQrTokens => Set<EncounterQrToken>();
+    public DbSet<EncounterAccessLog> EncounterAccessLogs => Set<EncounterAccessLog>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -752,6 +755,76 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.User)
                 .WithMany(x => x.Notifications)
                 .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // =========================================================
+        // 21. ENCOUNTER / QR
+        // =========================================================
+
+        modelBuilder.Entity<Encounter>(entity =>
+        {
+            entity.HasKey(x => x.EncounterId);
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Open");
+            entity.HasIndex(x => x.AppointmentId).IsUnique();
+
+            entity.HasOne(x => x.Patient)
+                .WithMany()
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Appointment)
+                .WithOne(x => x.Encounter)
+                .HasForeignKey<Encounter>(x => x.AppointmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Doctor)
+                .WithMany()
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EncounterQrToken>(entity =>
+        {
+            entity.HasKey(x => x.EncounterQrTokenId);
+            entity.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.QrTokens)
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.IssuedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.IssuedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EncounterAccessLog>(entity =>
+        {
+            entity.HasKey(x => x.EncounterAccessLogId);
+            entity.Property(x => x.Action).HasMaxLength(50).IsRequired();
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.AccessLogs)
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.EncounterQrToken)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterQrTokenId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

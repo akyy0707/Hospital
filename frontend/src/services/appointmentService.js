@@ -41,6 +41,14 @@ const appointmentService = {
         return response.data;
     },
 
+    getAutoAvailableSlots: async (departmentId, date, serviceId) => {
+        const response = await api.get(
+            "/Appointments/auto-available-slots",
+            { params: { departmentId, date, serviceId } }
+        );
+        return response.data;
+    },
+
     create: async (data) => {
         const response = await api.post(
             "/Appointments",
@@ -50,11 +58,31 @@ const appointmentService = {
         return response.data;
     },
 
+    createAuto: async (data) => {
+        const response = await api.post("/Appointments/auto", data);
+        return response.data;
+    },
+
     cancel: async (id) => {
         const response = await api.put(
             `/Appointments/${id}/cancel`
         );
 
+        return response.data;
+    },
+
+    issueQr: async (appointmentId) => {
+        const response = await api.post(
+            `/encounters/appointments/${appointmentId}/qr`
+        );
+        return response.data;
+    },
+
+    resolveQr: async (token) => {
+        const response = await api.post(
+            "/encounters/qr/resolve",
+            { token }
+        );
         return response.data;
     },
 };

@@ -35,7 +35,7 @@ function DoctorAppointmentsPage() {
                                         <td className="ps-3">{new Date(appointment.appointmentDate).toLocaleDateString("vi-VN")}<div className="small text-secondary">{appointment.startTime.slice(0, 5)} - {appointment.endTime.slice(0, 5)}</div></td>
                                         <td>{appointment.patientName}</td>
                                         <td>{appointment.patientPhone || "Chưa cập nhật"}</td>
-                                        <td>{appointment.serviceName}</td>
+                                        <td>{appointment.serviceName || "Khám theo bác sĩ"}</td>
                                         <td>{appointment.reason || "—"}</td>
                                         <td>{appointment.status}</td>
                                     </tr>

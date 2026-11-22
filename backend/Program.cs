@@ -13,6 +13,7 @@ using backend.Services.HealthArticleService;
 using backend.Services.PatientService;
 using backend.Services.AppointmentService;
 using backend.Services.ServiceService;
+using backend.Services.EncounterService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,7 @@ builder.Services.AddScoped<
     AppointmentSlotGenerationService>();
 
 builder.Services.AddScoped<IServiceService, ServiceService>();
+builder.Services.AddScoped<IEncounterService, EncounterService>();
 
 // Services - Module Bệnh án / Chẩn đoán / Đơn thuốc (Người 4)
 builder.Services.AddScoped<MedicalRecordService>();

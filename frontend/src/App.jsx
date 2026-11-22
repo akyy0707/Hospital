@@ -39,6 +39,7 @@ import DoctorProfilePage from "./pages/doctor/DoctorProfilePage";
 import DoctorSchedulesPage from "./pages/doctor/DoctorSchedulesPage";
 import DoctorAppointmentsPage from "./pages/doctor/DoctorAppointmentsPage";
 import DoctorPatientsPage from "./pages/doctor/DoctorPatientsPage";
+import DoctorQrScannerPage from "./pages/doctor/DoctorQrScannerPage";
 
 // =====================================================
 // OTHER MODULES
@@ -62,6 +63,7 @@ import PatientAppointmentsPage from "./pages/patient/PatientAppointmentsPage";
 // =====================================================
 import DoctorSearchPage from "./pages/appointment/DoctorSearchPage";
 import BookAppointmentPage from "./pages/appointment/BookAppointmentPage";
+import AutoBookAppointmentPage from "./pages/appointment/AutoBookAppointmentPage";
 import AppointmentDetailPage from "./pages/appointment/AppointmentDetailPage";
 
 // =====================================================
@@ -243,6 +245,15 @@ function App() {
               }
             />
 
+            <Route
+              path="/appointments/book-by-department"
+              element={
+                <RequireAuth>
+                  <AutoBookAppointmentPage />
+                </RequireAuth>
+              }
+            />
+
             {/* Appointment Detail */}
             <Route
               path="/appointments/:id"
@@ -265,6 +276,7 @@ function App() {
             <Route path="schedules" element={<DoctorSchedulesPage />} />
             <Route path="appointments" element={<DoctorAppointmentsPage />} />
             <Route path="patients" element={<DoctorPatientsPage />} />
+            <Route path="scan-qr" element={<DoctorQrScannerPage />} />
           </Route>
 
 
