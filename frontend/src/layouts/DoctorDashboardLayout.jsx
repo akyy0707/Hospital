@@ -1,5 +1,6 @@
 import {
     CalendarDays,
+    ClipboardCheck,
     ClipboardList,
     ScanLine,
     LayoutDashboard,
@@ -15,6 +16,7 @@ const navigation = [
     { label: "Hồ sơ bác sĩ", path: "/doctor/profile", icon: UserRound },
     { label: "Lịch làm việc", path: "/doctor/schedules", icon: CalendarDays },
     { label: "Lịch hẹn", path: "/doctor/appointments", icon: ClipboardList },
+    { label: "Lượt khám", path: "/doctor/encounters", icon: ClipboardCheck },
     { label: "Bệnh nhân", path: "/doctor/patients", icon: Users },
     { label: "Quét QR khám", path: "/doctor/scan-qr", icon: ScanLine },
 ];

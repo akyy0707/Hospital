@@ -18,6 +18,20 @@ public class EncountersController : ControllerBase
         _encounterService = encounterService;
     }
 
+    [HttpGet("my")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType<IReadOnlyList<EncounterDetailsResponse>>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyOpen()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        return Ok(await _encounterService.GetMyOpenAsync(userId.Value));
+    }
+
     [HttpPost("appointments/{appointmentId:int}/qr")]
     [Authorize(Roles = "PATIENT")]
     public async Task<IActionResult> IssueQr(int appointmentId)
@@ -62,6 +76,65 @@ public class EncountersController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    [HttpGet("{encounterId:int}")]
+    [Authorize(Roles = "DOCTOR,PATIENT")]
+    [ProducesResponseType<EncounterDetailsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetById(int encounterId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _encounterService.GetByIdAsync(userId.Value, encounterId);
+        return result == null
+            ? NotFound(new { message = "Không tìm thấy lượt khám hoặc bạn không có quyền truy cập." })
+            : Ok(result);
+    }
+
+    [HttpPost("{encounterId:int}/referrals")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType<EncounterReferralResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateReferral(
+        int encounterId,
+        [FromBody] CreateEncounterReferralRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await _encounterService.CreateReferralAsync(
+                userId.Value,
+                encounterId,
+                request);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
     }
 
     private int? GetCurrentUserId()

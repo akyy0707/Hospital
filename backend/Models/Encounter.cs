@@ -8,7 +8,7 @@ public class Encounter
     public int DoctorId { get; set; }
     public int DepartmentId { get; set; }
     public string Status { get; set; } = "Open";
-    public DateTime CheckedInAt { get; set; } = DateTime.UtcNow;
+    public DateTime? CheckedInAt { get; set; }
     public DateTime? ClosedAt { get; set; }
 
     public Patient Patient { get; set; } = null!;
@@ -17,4 +17,5 @@ public class Encounter
     public Department Department { get; set; } = null!;
     public ICollection<EncounterQrToken> QrTokens { get; set; } = new List<EncounterQrToken>();
     public ICollection<EncounterAccessLog> AccessLogs { get; set; } = new List<EncounterAccessLog>();
+    public ICollection<EncounterReferral> Referrals { get; set; } = new List<EncounterReferral>();
 }

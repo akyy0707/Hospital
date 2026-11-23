@@ -85,6 +85,24 @@ const appointmentService = {
         );
         return response.data;
     },
+
+    getEncounter: async (encounterId) => {
+        const response = await api.get(`/encounters/${encounterId}`);
+        return response.data;
+    },
+
+    getMyOpenEncounters: async () => {
+        const response = await api.get("/encounters/my");
+        return response.data;
+    },
+
+    referEncounter: async (encounterId, referral) => {
+        const response = await api.post(
+            `/encounters/${encounterId}/referrals`,
+            referral
+        );
+        return response.data;
+    },
 };
 
 export default appointmentService;

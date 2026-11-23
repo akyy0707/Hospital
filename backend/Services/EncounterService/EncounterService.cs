@@ -112,7 +112,7 @@ public class EncounterService : IEncounterService
 
         var doctor = await _context.Doctors
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.UserId == userId);
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.IsActive);
 
         if (doctor == null)
         {
@@ -179,6 +179,262 @@ public class EncounterService : IEncounterService
             DepartmentName = encounter.Department.DepartmentName,
             EncounterStatus = encounter.Status
         };
+    }
+
+    public async Task<EncounterDetailsResponse?> GetByIdAsync(int userId, int encounterId)
+    {
+        var doctorId = await _context.Doctors
+            .AsNoTracking()
+            .Where(x => x.UserId == userId && x.IsActive)
+            .Select(x => (int?)x.DoctorId)
+            .FirstOrDefaultAsync();
+        var patientId = await _context.Patients
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .Select(x => (int?)x.PatientId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null && patientId == null)
+        {
+            return null;
+        }
+
+        var encounter = await _context.Encounters
+            .Include(x => x.Appointment)
+            .Include(x => x.Patient)
+                .ThenInclude(x => x.User)
+            .Include(x => x.Doctor)
+                .ThenInclude(x => x.User)
+            .Include(x => x.Department)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.FromDepartment)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.ToDepartment)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.FromDoctor)
+                    .ThenInclude(x => x.User)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.ToDoctor)
+                    .ThenInclude(x => x.User)
+            .FirstOrDefaultAsync(x =>
+                x.EncounterId == encounterId &&
+                ((doctorId != null && x.DoctorId == doctorId) ||
+                 (patientId != null && x.PatientId == patientId)));
+
+        if (encounter == null)
+        {
+            return null;
+        }
+
+        _context.EncounterAccessLogs.Add(new EncounterAccessLog
+        {
+            EncounterId = encounter.EncounterId,
+            UserId = userId,
+            Action = "Viewed"
+        });
+        await _context.SaveChangesAsync();
+
+        return ToDetailsResponse(encounter);
+    }
+
+    public async Task<IReadOnlyList<EncounterDetailsResponse>> GetMyOpenAsync(int userId)
+    {
+        var doctorId = await _context.Doctors
+            .AsNoTracking()
+            .Where(x => x.UserId == userId && x.IsActive)
+            .Select(x => (int?)x.DoctorId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null)
+        {
+            return [];
+        }
+
+        var encounters = await _context.Encounters
+            .Include(x => x.Appointment)
+            .Include(x => x.Patient)
+                .ThenInclude(x => x.User)
+            .Include(x => x.Doctor)
+                .ThenInclude(x => x.User)
+            .Include(x => x.Department)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.FromDepartment)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.ToDepartment)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.FromDoctor)
+                    .ThenInclude(x => x.User)
+            .Include(x => x.Referrals)
+                .ThenInclude(x => x.ToDoctor)
+                    .ThenInclude(x => x.User)
+            .Where(x =>
+                x.DoctorId == doctorId &&
+                x.Status == "Open" &&
+                x.Appointment.Status == "CheckedIn")
+            .OrderBy(x => x.CheckedInAt)
+            .ToListAsync();
+
+        _context.EncounterAccessLogs.AddRange(encounters.Select(x => new EncounterAccessLog
+        {
+            EncounterId = x.EncounterId,
+            UserId = userId,
+            Action = "Listed"
+        }));
+        await _context.SaveChangesAsync();
+
+        return encounters.Select(ToDetailsResponse).ToList();
+    }
+
+    public async Task<EncounterReferralResponse?> CreateReferralAsync(
+        int userId,
+        int encounterId,
+        CreateEncounterReferralRequest request)
+    {
+        var doctor = await _context.Doctors
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.IsActive);
+
+        if (doctor == null)
+        {
+            throw new UnauthorizedAccessException("Chỉ bác sĩ mới có thể chuyển khoa lượt khám.");
+        }
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var encounter = await _context.Encounters
+            .Include(x => x.Appointment)
+            .FirstOrDefaultAsync(x => x.EncounterId == encounterId);
+
+        if (encounter == null)
+        {
+            throw new KeyNotFoundException("Không tìm thấy lượt khám.");
+        }
+
+        if (encounter.DoctorId != doctor.DoctorId)
+        {
+            throw new UnauthorizedAccessException("Lượt khám không thuộc phạm vi của bác sĩ.");
+        }
+
+        if (encounter.Status != "Open" || encounter.Appointment.Status != "CheckedIn")
+        {
+            throw new InvalidOperationException("Chỉ có thể chuyển khoa lượt khám đang mở và đã check-in.");
+        }
+
+        if (encounter.DepartmentId == request.ToDepartmentId)
+        {
+            throw new InvalidOperationException("Khoa nhận phải khác khoa hiện tại.");
+        }
+
+        var reason = request.Reason.Trim();
+        if (reason.Length < 5)
+        {
+            throw new ArgumentException("Lý do chuyển khoa phải có ít nhất 5 ký tự.");
+        }
+
+        var target = await _context.Doctors
+            .Include(x => x.User)
+            .Include(x => x.Department)
+            .FirstOrDefaultAsync(x =>
+                x.DoctorId == request.ToDoctorId &&
+                x.DepartmentId == request.ToDepartmentId &&
+                x.IsActive &&
+                x.Department.IsActive);
+
+        if (target == null)
+        {
+            throw new InvalidOperationException(
+                "Bác sĩ nhận phải đang hoạt động và thuộc khoa nhận đang hoạt động.");
+        }
+
+        var source = await _context.Doctors
+            .Include(x => x.User)
+            .FirstAsync(x => x.DoctorId == encounter.DoctorId);
+        var sourceDepartment = await _context.Departments
+            .FirstAsync(x => x.DepartmentId == encounter.DepartmentId);
+        var referral = new EncounterReferral
+        {
+            EncounterId = encounter.EncounterId,
+            FromDepartmentId = encounter.DepartmentId,
+            ToDepartmentId = target.DepartmentId,
+            FromDoctorId = encounter.DoctorId,
+            ToDoctorId = target.DoctorId,
+            CreatedByUserId = userId,
+            Reason = reason,
+            CreatedAt = DateTime.UtcNow,
+            Encounter = encounter,
+            FromDepartment = sourceDepartment,
+            ToDepartment = target.Department
+        };
+
+        _context.EncounterReferrals.Add(referral);
+        encounter.DepartmentId = target.DepartmentId;
+        encounter.Department = target.Department;
+        encounter.DoctorId = target.DoctorId;
+        encounter.Doctor = target;
+        _context.EncounterAccessLogs.Add(new EncounterAccessLog
+        {
+            EncounterId = encounter.EncounterId,
+            UserId = userId,
+            Action = "Referred"
+        });
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        return new EncounterReferralResponse(
+            referral.EncounterReferralId,
+            referral.FromDepartmentId,
+            sourceDepartment.DepartmentName,
+            referral.ToDepartmentId,
+            target.Department.DepartmentName,
+            referral.FromDoctorId,
+            source.User.FullName,
+            referral.ToDoctorId,
+            target.User.FullName,
+            referral.CreatedByUserId,
+            referral.Reason,
+            ToUtcOffset(referral.CreatedAt)!.Value);
+    }
+
+    private static DateTimeOffset? ToUtcOffset(DateTime? value)
+    {
+        return value is null
+            ? null
+            : new DateTimeOffset(DateTime.SpecifyKind(value.Value, DateTimeKind.Utc));
+    }
+
+    private static EncounterDetailsResponse ToDetailsResponse(Encounter encounter)
+    {
+        return new EncounterDetailsResponse(
+            encounter.EncounterId,
+            encounter.AppointmentId,
+            encounter.Appointment.AppointmentCode,
+            encounter.PatientId,
+            encounter.Patient.User.FullName,
+            encounter.DoctorId,
+            encounter.Doctor.User.FullName,
+            encounter.DepartmentId,
+            encounter.Department.DepartmentName,
+            encounter.Status,
+            ToUtcOffset(encounter.CheckedInAt),
+            ToUtcOffset(encounter.ClosedAt),
+            encounter.Referrals
+                .OrderBy(x => x.CreatedAt)
+                .Select(x => new EncounterReferralResponse(
+                    x.EncounterReferralId,
+                    x.FromDepartmentId,
+                    x.FromDepartment.DepartmentName,
+                    x.ToDepartmentId,
+                    x.ToDepartment.DepartmentName,
+                    x.FromDoctorId,
+                    x.FromDoctor.User.FullName,
+                    x.ToDoctorId,
+                    x.ToDoctor.User.FullName,
+                    x.CreatedByUserId,
+                    x.Reason,
+                    ToUtcOffset(x.CreatedAt)!.Value))
+                .ToList());
     }
 
     private static string HashToken(string token)

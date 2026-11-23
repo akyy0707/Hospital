@@ -40,6 +40,8 @@ import DoctorSchedulesPage from "./pages/doctor/DoctorSchedulesPage";
 import DoctorAppointmentsPage from "./pages/doctor/DoctorAppointmentsPage";
 import DoctorPatientsPage from "./pages/doctor/DoctorPatientsPage";
 import DoctorQrScannerPage from "./pages/doctor/DoctorQrScannerPage";
+import DoctorEncounterPage from "./pages/doctor/DoctorEncounterPage";
+import DoctorEncounterQueuePage from "./pages/doctor/DoctorEncounterQueuePage";
 
 // =====================================================
 // OTHER MODULES
@@ -100,7 +102,7 @@ function RequireAuth({ children }) {
 
 function RequireRole({ role, children }) {
   const location = useLocation();
-  let currentRole = "";
+  let currentRole;
 
   try {
     const user = JSON.parse(localStorage.getItem("user") || "null");
@@ -275,6 +277,8 @@ function App() {
             <Route path="profile" element={<DoctorProfilePage />} />
             <Route path="schedules" element={<DoctorSchedulesPage />} />
             <Route path="appointments" element={<DoctorAppointmentsPage />} />
+            <Route path="encounters" element={<DoctorEncounterQueuePage />} />
+            <Route path="encounters/:encounterId" element={<DoctorEncounterPage />} />
             <Route path="patients" element={<DoctorPatientsPage />} />
             <Route path="scan-qr" element={<DoctorQrScannerPage />} />
           </Route>

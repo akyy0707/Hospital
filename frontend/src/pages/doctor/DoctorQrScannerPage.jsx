@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Html5QrcodeScanner } from "html5-qrcode";
+import { Link } from "react-router-dom";
 import appointmentService from "../../services/appointmentService";
 
 export default function DoctorQrScannerPage() {
     const [result, setResult] = useState(null);
     const [error, setError] = useState("");
-    const [processing, setProcessing] = useState(false);
     const [scanVersion, setScanVersion] = useState(0);
 
     useEffect(() => {
@@ -22,7 +22,6 @@ export default function DoctorQrScannerPage() {
 
                 try {
                     isProcessing = true;
-                    setProcessing(true);
                     setError("");
                     await scanner.clear();
                     const data =
@@ -30,7 +29,6 @@ export default function DoctorQrScannerPage() {
                     setResult(data);
                 } catch (err) {
                     isProcessing = false;
-                    setProcessing(false);
                     setError(
                         err?.response?.data?.message ||
                         err?.message ||
@@ -49,7 +47,6 @@ export default function DoctorQrScannerPage() {
     const resetScanner = () => {
         setResult(null);
         setError("");
-        setProcessing(false);
         setScanVersion((value) => value + 1);
     };
 
@@ -89,9 +86,15 @@ export default function DoctorQrScannerPage() {
                             <dt className="col-sm-4">Encounter</dt>
                             <dd className="col-sm-8">#{result.encounterId}</dd>
                         </dl>
+                        <Link
+                            className="btn btn-primary mt-3 me-2"
+                            to={`/doctor/encounters/${result.encounterId}`}
+                        >
+                            Mở hồ sơ lượt khám
+                        </Link>
                         <button
                             type="button"
-                            className="btn btn-primary mt-3"
+                            className="btn btn-outline-primary mt-3"
                             onClick={resetScanner}
                         >
                             Quét mã khác

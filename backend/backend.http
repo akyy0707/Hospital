@@ -1,6 +1,48 @@
 @backend_HostAddress = http://localhost:5139
+@doctorToken = replace-with-doctor-jwt
+@patientToken = replace-with-patient-jwt
 
 GET {{backend_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Issue a one-time QR token for the authenticated patient's appointment
+POST {{backend_HostAddress}}/api/encounters/appointments/1/qr
+Authorization: Bearer {{patientToken}}
+Accept: application/json
+
+### Resolve a patient's QR code (doctor must own the encounter)
+POST {{backend_HostAddress}}/api/encounters/qr/resolve
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "token": "paste-the-one-time-token-from-the-patient"
+}
+
+### Read encounter details (doctor or owning patient)
+GET {{backend_HostAddress}}/api/encounters/1
+Authorization: Bearer {{doctorToken}}
+Accept: application/json
+
+### List checked-in open encounters assigned to the authenticated doctor
+GET {{backend_HostAddress}}/api/encounters/my
+Authorization: Bearer {{doctorToken}}
+Accept: application/json
+
+### Read own encounter as patient
+GET {{backend_HostAddress}}/api/encounters/1
+Authorization: Bearer {{patientToken}}
+Accept: application/json
+
+### Refer an open, checked-in encounter to an active doctor in another department
+POST {{backend_HostAddress}}/api/encounters/1/referrals
+Authorization: Bearer {{doctorToken}}
+Content-Type: application/json
+
+{
+  "toDepartmentId": 2,
+  "toDoctorId": 3,
+  "reason": "Cần hội chẩn chuyên khoa phù hợp."
+}

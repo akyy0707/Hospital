@@ -43,6 +43,7 @@ public class HospitalDbContext : DbContext
     public DbSet<Encounter> Encounters => Set<Encounter>();
     public DbSet<EncounterQrToken> EncounterQrTokens => Set<EncounterQrToken>();
     public DbSet<EncounterAccessLog> EncounterAccessLogs => Set<EncounterAccessLog>();
+    public DbSet<EncounterReferral> EncounterReferrals => Set<EncounterReferral>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -826,6 +827,42 @@ public class HospitalDbContext : DbContext
                 .HasForeignKey(x => x.EncounterQrTokenId)
                 .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EncounterReferral>(entity =>
+        {
+           entity.HasKey(x => x.EncounterReferralId);
+           entity.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+
+           entity.HasOne(x => x.Encounter)
+               .WithMany(x => x.Referrals)
+               .HasForeignKey(x => x.EncounterId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.FromDepartment)
+               .WithMany()
+               .HasForeignKey(x => x.FromDepartmentId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.ToDepartment)
+               .WithMany()
+               .HasForeignKey(x => x.ToDepartmentId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.FromDoctor)
+               .WithMany()
+               .HasForeignKey(x => x.FromDoctorId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.ToDoctor)
+               .WithMany()
+               .HasForeignKey(x => x.ToDoctorId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.CreatedByUser)
+               .WithMany()
+               .HasForeignKey(x => x.CreatedByUserId)
+               .OnDelete(DeleteBehavior.Restrict);
         });
 
 

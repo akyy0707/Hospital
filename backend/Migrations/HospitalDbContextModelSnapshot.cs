@@ -348,7 +348,7 @@ namespace backend.Migrations
                     b.Property<int>("AppointmentId")
                         .HasColumnType("int");
 
-                    b.Property<DateTime>("CheckedInAt")
+                    b.Property<DateTime?>("CheckedInAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("ClosedAt")
@@ -461,6 +461,57 @@ namespace backend.Migrations
                         .IsUnique();
 
                     b.ToTable("EncounterQrTokens");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterReferral", b =>
+                {
+                    b.Property<int>("EncounterReferralId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EncounterReferralId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EncounterId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromDoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ToDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToDoctorId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EncounterReferralId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("FromDepartmentId");
+
+                    b.HasIndex("FromDoctorId");
+
+                    b.HasIndex("ToDepartmentId");
+
+                    b.HasIndex("ToDoctorId");
+
+                    b.ToTable("EncounterReferrals");
                 });
 
             modelBuilder.Entity("backend.Models.HealthArticle", b =>
@@ -1297,6 +1348,57 @@ namespace backend.Migrations
                     b.Navigation("IssuedByUser");
                 });
 
+            modelBuilder.Entity("backend.Models.EncounterReferral", b =>
+                {
+                    b.HasOne("backend.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("Referrals")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Department", "FromDepartment")
+                        .WithMany()
+                        .HasForeignKey("FromDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Doctor", "FromDoctor")
+                        .WithMany()
+                        .HasForeignKey("FromDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Department", "ToDepartment")
+                        .WithMany()
+                        .HasForeignKey("ToDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Doctor", "ToDoctor")
+                        .WithMany()
+                        .HasForeignKey("ToDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("FromDepartment");
+
+                    b.Navigation("FromDoctor");
+
+                    b.Navigation("ToDepartment");
+
+                    b.Navigation("ToDoctor");
+                });
+
             modelBuilder.Entity("backend.Models.HealthArticle", b =>
                 {
                     b.HasOne("backend.Models.User", "Author")
@@ -1524,6 +1626,8 @@ namespace backend.Migrations
                     b.Navigation("AccessLogs");
 
                     b.Navigation("QrTokens");
+
+                    b.Navigation("Referrals");
                 });
 
             modelBuilder.Entity("backend.Models.MedicalRecord", b =>
