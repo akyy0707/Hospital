@@ -44,6 +44,11 @@ public class HospitalDbContext : DbContext
     public DbSet<EncounterQrToken> EncounterQrTokens => Set<EncounterQrToken>();
     public DbSet<EncounterAccessLog> EncounterAccessLogs => Set<EncounterAccessLog>();
     public DbSet<EncounterReferral> EncounterReferrals => Set<EncounterReferral>();
+    public DbSet<InventoryMedicine> InventoryMedicines => Set<InventoryMedicine>();
+    public DbSet<MedicineBatch> MedicineBatches => Set<MedicineBatch>();
+    public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+    public DbSet<Dispensation> Dispensations => Set<Dispensation>();
+    public DbSet<DispensationItem> DispensationItems => Set<DispensationItem>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -466,6 +471,18 @@ public class HospitalDbContext : DbContext
                 .WithOne(x => x.MedicalRecord)
                 .HasForeignKey<MedicalRecord>(x => x.AppointmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Draft");
         });
 
 
@@ -556,6 +573,12 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.Patient)
                 .WithMany(x => x.Prescriptions)
                 .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.Prescriptions)
+                .HasForeignKey(x => x.EncounterId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -865,6 +888,87 @@ public class HospitalDbContext : DbContext
                .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<InventoryMedicine>(entity =>
+        {
+            entity.HasKey(x => x.InventoryMedicineId);
+            entity.HasIndex(x => x.MedicineId).IsUnique();
+            entity.HasOne(x => x.Medicine)
+                .WithOne(x => x.Inventory)
+                .HasForeignKey<InventoryMedicine>(x => x.MedicineId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MedicineBatch>(entity =>
+        {
+            entity.HasKey(x => x.MedicineBatchId);
+            entity.Property(x => x.BatchNumber).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.CostPrice).HasColumnType("decimal(18,2)");
+            entity.HasIndex(x => new { x.MedicineId, x.BatchNumber }).IsUnique();
+            entity.HasOne(x => x.Medicine)
+                .WithMany(x => x.Batches)
+                .HasForeignKey(x => x.MedicineId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<StockTransaction>(entity =>
+        {
+            entity.HasKey(x => x.StockTransactionId);
+            entity.Property(x => x.TransactionType).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.IdempotencyKey).HasMaxLength(100);
+            entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
+            entity.HasOne(x => x.MedicineBatch)
+                .WithMany(x => x.StockTransactions)
+                .HasForeignKey(x => x.MedicineBatchId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.PerformedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.PerformedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.DispensationItem)
+                .WithMany(x => x.StockTransactions)
+                .HasForeignKey(x => x.DispensationItemId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Dispensation>(entity =>
+        {
+            entity.HasKey(x => x.DispensationId);
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Draft");
+            entity.Property(x => x.IdempotencyKey).HasMaxLength(100);
+            entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
+            entity.HasOne(x => x.Prescription)
+                .WithMany(x => x.Dispensations)
+                .HasForeignKey(x => x.PrescriptionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.Dispensations)
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.PharmacistUser)
+                .WithMany()
+                .HasForeignKey(x => x.PharmacistUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<DispensationItem>(entity =>
+        {
+            entity.HasKey(x => x.DispensationItemId);
+            entity.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
+            entity.HasOne(x => x.Dispensation)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.DispensationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.PrescriptionItem)
+                .WithMany()
+                .HasForeignKey(x => x.PrescriptionItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.MedicineBatch)
+                .WithMany(x => x.DispensationItems)
+                .HasForeignKey(x => x.MedicineBatchId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
 
         // =========================================================
         // SEED ROLES
@@ -888,6 +992,18 @@ public class HospitalDbContext : DbContext
                 RoleId = 3,
                 RoleName = "PATIENT",
                 Description = "Bệnh nhân"
+            },
+            new Role
+            {
+                RoleId = 4,
+                RoleName = "PHARMACIST",
+                Description = "Dược sĩ"
+            },
+            new Role
+            {
+                RoleId = 5,
+                RoleName = "CASHIER",
+                Description = "Thu ngân"
             }
         );
     }

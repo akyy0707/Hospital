@@ -10,6 +10,14 @@ public class MedicalRecord
 
     public int AppointmentId { get; set; }
 
+    public int? EncounterId { get; set; }
+
+    public int? DepartmentId { get; set; }
+
+    public string Status { get; set; } = "Draft";
+
+    public DateTime? SignedAt { get; set; }
+
     public DateTime VisitDate { get; set; }
 
     public string? Symptoms { get; set; }
@@ -28,6 +36,10 @@ public class MedicalRecord
     public Doctor Doctor { get; set; } = null!;
 
     public Appointment Appointment { get; set; } = null!;
+
+    public Encounter? Encounter { get; set; }
+
+    public Department? Department { get; set; }
 
     public ICollection<Diagnosis> Diagnoses { get; set; }
         = new List<Diagnosis>();

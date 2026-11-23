@@ -18,4 +18,6 @@ public class Encounter
     public ICollection<EncounterQrToken> QrTokens { get; set; } = new List<EncounterQrToken>();
     public ICollection<EncounterAccessLog> AccessLogs { get; set; } = new List<EncounterAccessLog>();
     public ICollection<EncounterReferral> Referrals { get; set; } = new List<EncounterReferral>();
+    public ICollection<Prescription> Prescriptions { get; set; } = new List<Prescription>();
+    public ICollection<Dispensation> Dispensations { get; set; } = new List<Dispensation>();
 }

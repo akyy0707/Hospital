@@ -77,6 +77,7 @@ builder.Services.AddScoped<MedicalRecordService>();
 builder.Services.AddScoped<DiagnosisService>();
 builder.Services.AddScoped<MedicineService>();
 builder.Services.AddScoped<PrescriptionService>();
+builder.Services.AddScoped<PharmacyService>();
 
 // =====================================================
 // JWT

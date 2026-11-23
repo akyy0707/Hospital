@@ -1,0 +1,72 @@
+namespace backend.Dtos;
+
+public class DispensationItemInputDto
+{
+    public int PrescriptionItemId { get; set; }
+    public int MedicineBatchId { get; set; }
+    public int QuantityDispensed { get; set; }
+}
+
+public class ConfirmDispensationDto
+{
+    public string? IdempotencyKey { get; set; }
+    public List<DispensationItemInputDto> Items { get; set; } = new();
+}
+
+public class PharmacyPrescriptionDto
+{
+    public int PrescriptionId { get; set; }
+    public int EncounterId { get; set; }
+    public string PrescriptionCode { get; set; } = string.Empty;
+    public string PatientName { get; set; } = string.Empty;
+    public DateTime PrescriptionDate { get; set; }
+    public List<PharmacyPrescriptionItemDto> Items { get; set; } = new();
+}
+
+public class PharmacyPrescriptionItemDto
+{
+    public int PrescriptionItemId { get; set; }
+    public int MedicineId { get; set; }
+    public string MedicineName { get; set; } = string.Empty;
+    public string Unit { get; set; } = string.Empty;
+    public int Quantity { get; set; }
+    public int AlreadyDispensed { get; set; }
+}
+
+public class PharmacyBatchDto
+{
+    public int MedicineBatchId { get; set; }
+    public string BatchNumber { get; set; } = string.Empty;
+    public DateTime ExpiryDate { get; set; }
+    public int QuantityOnHand { get; set; }
+}
+
+public class CreateMedicineBatchDto
+{
+    public int MedicineId { get; set; }
+    public string BatchNumber { get; set; } = string.Empty;
+    public DateTime ExpiryDate { get; set; }
+    public decimal? CostPrice { get; set; }
+    public int OpeningQuantity { get; set; }
+}
+
+public class AdjustStockDto
+{
+    public int MedicineBatchId { get; set; }
+    public int Quantity { get; set; }
+    public string TransactionType { get; set; } = "ADJUSTMENT";
+    public string? Reason { get; set; }
+    public string? IdempotencyKey { get; set; }
+}
+
+public class MedicineBatchResponseDto
+{
+    public int MedicineBatchId { get; set; }
+    public int MedicineId { get; set; }
+    public string BatchNumber { get; set; } = string.Empty;
+    public DateTime ExpiryDate { get; set; }
+    public decimal? CostPrice { get; set; }
+    public int QuantityOnHand { get; set; }
+    public bool IsActive { get; set; }
+    public DateTime CreatedAt { get; set; }
+}

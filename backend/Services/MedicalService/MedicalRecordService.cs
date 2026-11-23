@@ -21,6 +21,7 @@ public class MedicalRecordService
             .Include(a => a.Patient).ThenInclude(p => p.User)
             .Include(a => a.Doctor).ThenInclude(d => d.User)
             .Include(a => a.MedicalRecord)
+            .Include(a => a.Encounter)
             .FirstOrDefaultAsync(a => a.AppointmentId == dto.AppointmentId);
 
         if (appointment == null)
@@ -37,6 +38,8 @@ public class MedicalRecordService
             PatientId = appointment.PatientId,
             DoctorId = appointment.DoctorId,
             AppointmentId = appointment.AppointmentId,
+            EncounterId = appointment.Encounter?.EncounterId,
+            DepartmentId = appointment.DepartmentId,
             VisitDate = DateTime.Now,
             Symptoms = dto.Symptoms,
             Examination = dto.Examination,
@@ -46,9 +49,6 @@ public class MedicalRecordService
         };
 
         _context.MedicalRecords.Add(record);
-
-        // Bệnh nhân đã được khám xong -> cập nhật trạng thái lịch hẹn
-        appointment.Status = "Completed";
 
         await _context.SaveChangesAsync();
 

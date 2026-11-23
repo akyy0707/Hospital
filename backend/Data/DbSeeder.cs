@@ -10,10 +10,62 @@ public static class DbSeeder
         await context.Database.MigrateAsync();
 
         await SeedDepartmentsAsync(context);
+        await SeedPharmacistAsync(context);
         await SeedDoctorUsersAsync(context);
         await SeedDoctorsAsync(context);
         await SeedDoctorSchedulesAsync(context);
         await SeedServicesAsync(context);
+    }
+
+    private static async Task SeedPharmacistAsync(HospitalDbContext context)
+    {
+        const string username = "pharmacist";
+        const string email = "pharmacist@hospital.vn";
+
+        var user = await context.Users
+            .Include(u => u.UserRoles)
+            .FirstOrDefaultAsync(u => u.Username == username || u.Email == email);
+
+        if (user == null)
+        {
+            user = new User
+            {
+                Username = username,
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+                FullName = "Dược sĩ Hệ thống",
+                Phone = "0901000009",
+                IsActive = true,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
+            context.Users.Add(user);
+            await context.SaveChangesAsync();
+        }
+        else
+        {
+            user.IsActive = true;
+        }
+
+        var pharmacistRole = await context.Roles
+            .FirstOrDefaultAsync(r => r.RoleName == "PHARMACIST");
+
+        if (pharmacistRole == null)
+            throw new InvalidOperationException("Không tìm thấy role PHARMACIST.");
+
+        var hasRole = await context.UserRoles
+            .AnyAsync(ur => ur.UserId == user.UserId && ur.RoleId == pharmacistRole.RoleId);
+
+        if (!hasRole)
+        {
+            context.UserRoles.Add(new UserRole
+            {
+                UserId = user.UserId,
+                RoleId = pharmacistRole.RoleId
+            });
+        }
+
+        await context.SaveChangesAsync();
     }
 
     // =========================================================

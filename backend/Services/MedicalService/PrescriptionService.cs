@@ -65,6 +65,7 @@ public class PrescriptionService
             MedicalRecordId = record.MedicalRecordId,
             DoctorId = record.DoctorId,
             PatientId = record.PatientId,
+            EncounterId = record.EncounterId,
             PrescriptionCode = await GeneratePrescriptionCodeAsync(),
             PrescriptionDate = DateTime.Now,
             Note = dto.Note

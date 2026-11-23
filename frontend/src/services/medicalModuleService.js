@@ -121,6 +121,34 @@ const medicalModuleService = {
       method: "DELETE",
     });
   },
+
+  getPharmacyQueue() {
+    return request("/pharmacist/prescriptions");
+  },
+
+  getMedicineBatches(medicineId) {
+    const params = medicineId ? `?medicineId=${encodeURIComponent(medicineId)}` : "";
+    return request(`/pharmacist/inventory/batches${params}`);
+  },
+
+  getFefoBatches(medicineId) {
+    return request(`/pharmacist/batches/${medicineId}`);
+  },
+
+  createMedicineBatch(data) {
+    return request("/pharmacist/inventory/batches", jsonRequest("POST", data));
+  },
+
+  adjustMedicineStock(data) {
+    return request("/pharmacist/inventory/adjust", jsonRequest("POST", data));
+  },
+
+  confirmDispensation(prescriptionId, data) {
+    return request(
+      `/pharmacist/prescriptions/${prescriptionId}/dispensations`,
+      jsonRequest("POST", data),
+    );
+  },
 };
 
 export default medicalModuleService;

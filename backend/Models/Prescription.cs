@@ -10,6 +10,8 @@ public class Prescription
 
     public int PatientId { get; set; }
 
+    public int? EncounterId { get; set; }
+
     public string PrescriptionCode { get; set; } = string.Empty;
 
     public DateTime PrescriptionDate { get; set; } = DateTime.Now;
@@ -23,6 +25,11 @@ public class Prescription
 
     public Patient Patient { get; set; } = null!;
 
+    public Encounter? Encounter { get; set; }
+
     public ICollection<PrescriptionItem> PrescriptionItems { get; set; }
         = new List<PrescriptionItem>();
+
+    public ICollection<Dispensation> Dispensations { get; set; }
+        = new List<Dispensation>();
 }

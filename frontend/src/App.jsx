@@ -52,6 +52,7 @@ import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
 import MedicineManagement from "./pages/MedicineManagement";
 import MedicalRecordsWorkspace from "./pages/MedicalRecordsWorkspace";
+import PharmacyWorkspace from "./pages/PharmacyWorkspace";
 
 // =====================================================
 // PATIENT
@@ -198,6 +199,17 @@ function App() {
                   <MedicineManagement />
                 </MainLayout>
               </div>
+            }
+          />
+
+          <Route
+            path="/pharmacy"
+            element={
+              <RequireRole role="PHARMACIST">
+                <MainLayout>
+                  <PharmacyWorkspace />
+                </MainLayout>
+              </RequireRole>
             }
           />
 

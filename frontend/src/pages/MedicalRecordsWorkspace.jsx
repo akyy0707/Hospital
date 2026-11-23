@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, ClipboardList, Search } from "lucide-react";
+import { AlertCircle, ClipboardList, Search, Stethoscope } from "lucide-react";
 import { Button, Field, TextInput } from "../components/ui";
 import medicalModuleService from "../services/medicalModuleService";
 import PatientMedicalHistory from "./PatientMedicalHistory";
@@ -188,7 +188,7 @@ export default function MedicalRecordsWorkspace() {
     <div className="medical-workspace">
       <header className="medical-workspace__hero">
         <span className="medical-workspace__hero-icon" aria-hidden="true">
-          <ClipboardList size={23} />
+          <Stethoscope size={23} />
         </span>
         <div>
           <p className="medical-workspace__eyebrow">HỒ SƠ ĐIỀU TRỊ</p>
