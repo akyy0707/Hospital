@@ -214,6 +214,95 @@ namespace backend.Migrations
                     b.ToTable("Diagnoses");
                 });
 
+            modelBuilder.Entity("backend.Models.Dispensation", b =>
+                {
+                    b.Property<int>("DispensationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DispensationId"));
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EncounterId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("PharmacistUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrescriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Draft");
+
+                    b.HasKey("DispensationId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("PharmacistUserId");
+
+                    b.HasIndex("PrescriptionId");
+
+                    b.ToTable("Dispensations");
+                });
+
+            modelBuilder.Entity("backend.Models.DispensationItem", b =>
+                {
+                    b.Property<int>("DispensationItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DispensationItemId"));
+
+                    b.Property<int>("DispensationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MedicineBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PrescriptionItemId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityDispensed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityPrescribed")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("DispensationItemId");
+
+                    b.HasIndex("DispensationId");
+
+                    b.HasIndex("MedicineBatchId");
+
+                    b.HasIndex("PrescriptionItemId");
+
+                    b.ToTable("DispensationItems");
+                });
+
             modelBuilder.Entity("backend.Models.Doctor", b =>
                 {
                     b.Property<int>("DoctorId")
@@ -337,6 +426,183 @@ namespace backend.Migrations
                     b.ToTable("DoctorSchedules");
                 });
 
+            modelBuilder.Entity("backend.Models.Encounter", b =>
+                {
+                    b.Property<int>("EncounterId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EncounterId"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("CheckedInAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Open");
+
+                    b.HasKey("EncounterId");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
+
+                    b.HasIndex("DepartmentId");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("PatientId");
+
+                    b.ToTable("Encounters");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterAccessLog", b =>
+                {
+                    b.Property<int>("EncounterAccessLogId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EncounterAccessLogId"));
+
+                    b.Property<DateTime>("AccessedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("EncounterId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EncounterQrTokenId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EncounterAccessLogId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("EncounterQrTokenId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("EncounterAccessLogs");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterQrToken", b =>
+                {
+                    b.Property<int>("EncounterQrTokenId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EncounterQrTokenId"));
+
+                    b.Property<DateTime?>("ConsumedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EncounterId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("IssuedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IssuedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("EncounterQrTokenId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("IssuedByUserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("EncounterQrTokens");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterReferral", b =>
+                {
+                    b.Property<int>("EncounterReferralId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("EncounterReferralId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EncounterId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromDoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ToDepartmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToDoctorId")
+                        .HasColumnType("int");
+
+                    b.HasKey("EncounterReferralId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("EncounterId");
+
+                    b.HasIndex("FromDepartmentId");
+
+                    b.HasIndex("FromDoctorId");
+
+                    b.HasIndex("ToDepartmentId");
+
+                    b.HasIndex("ToDoctorId");
+
+                    b.ToTable("EncounterReferrals");
+                });
+
             modelBuilder.Entity("backend.Models.HealthArticle", b =>
                 {
                     b.Property<int>("ArticleId")
@@ -436,6 +702,31 @@ namespace backend.Migrations
                     b.ToTable("ImagingResults");
                 });
 
+            modelBuilder.Entity("backend.Models.InventoryMedicine", b =>
+                {
+                    b.Property<int>("InventoryMedicineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("InventoryMedicineId"));
+
+                    b.Property<int>("MedicineId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinimumStock")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("TrackExpiry")
+                        .HasColumnType("bit");
+
+                    b.HasKey("InventoryMedicineId");
+
+                    b.HasIndex("MedicineId")
+                        .IsUnique();
+
+                    b.ToTable("InventoryMedicines");
+                });
+
             modelBuilder.Entity("backend.Models.LabResult", b =>
                 {
                     b.Property<int>("LabResultId")
@@ -500,7 +791,13 @@ namespace backend.Migrations
                     b.Property<string>("Conclusion")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("DepartmentId")
+                        .HasColumnType("int");
+
                     b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("EncounterId")
                         .HasColumnType("int");
 
                     b.Property<string>("Examination")
@@ -511,6 +808,16 @@ namespace backend.Migrations
 
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("SignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Draft");
 
                     b.Property<string>("Symptoms")
                         .HasColumnType("nvarchar(max)");
@@ -528,7 +835,11 @@ namespace backend.Migrations
                     b.HasIndex("AppointmentId")
                         .IsUnique();
 
+                    b.HasIndex("DepartmentId");
+
                     b.HasIndex("DoctorId");
+
+                    b.HasIndex("EncounterId");
 
                     b.HasIndex("PatientId");
 
@@ -575,6 +886,45 @@ namespace backend.Migrations
                         .IsUnique();
 
                     b.ToTable("Medicines");
+                });
+
+            modelBuilder.Entity("backend.Models.MedicineBatch", b =>
+                {
+                    b.Property<int>("MedicineBatchId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("MedicineBatchId"));
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("CostPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MedicineId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuantityOnHand")
+                        .HasColumnType("int");
+
+                    b.HasKey("MedicineBatchId");
+
+                    b.HasIndex("MedicineId", "BatchNumber")
+                        .IsUnique();
+
+                    b.ToTable("MedicineBatches");
                 });
 
             modelBuilder.Entity("backend.Models.News", b =>
@@ -747,6 +1097,9 @@ namespace backend.Migrations
                     b.Property<int>("DoctorId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("EncounterId")
+                        .HasColumnType("int");
+
                     b.Property<int>("MedicalRecordId")
                         .HasColumnType("int");
 
@@ -769,6 +1122,8 @@ namespace backend.Migrations
                     b.HasKey("PrescriptionId");
 
                     b.HasIndex("DoctorId");
+
+                    b.HasIndex("EncounterId");
 
                     b.HasIndex("MedicalRecordId");
 
@@ -864,6 +1219,18 @@ namespace backend.Migrations
                             RoleId = 3,
                             Description = "Bệnh nhân",
                             RoleName = "PATIENT"
+                        },
+                        new
+                        {
+                            RoleId = 4,
+                            Description = "Dược sĩ",
+                            RoleName = "PHARMACIST"
+                        },
+                        new
+                        {
+                            RoleId = 5,
+                            Description = "Thu ngân",
+                            RoleName = "CASHIER"
                         });
                 });
 
@@ -902,6 +1269,56 @@ namespace backend.Migrations
                     b.HasIndex("DepartmentId");
 
                     b.ToTable("Services");
+                });
+
+            modelBuilder.Entity("backend.Models.StockTransaction", b =>
+                {
+                    b.Property<int>("StockTransactionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StockTransactionId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DispensationItemId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("MedicineBatchId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PerformedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("StockTransactionId");
+
+                    b.HasIndex("DispensationItemId");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
+
+                    b.HasIndex("MedicineBatchId");
+
+                    b.HasIndex("PerformedByUserId");
+
+                    b.ToTable("StockTransactions");
                 });
 
             modelBuilder.Entity("backend.Models.User", b =>
@@ -1061,6 +1478,60 @@ namespace backend.Migrations
                     b.Navigation("MedicalRecord");
                 });
 
+            modelBuilder.Entity("backend.Models.Dispensation", b =>
+                {
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("Dispensations")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.User", "PharmacistUser")
+                        .WithMany()
+                        .HasForeignKey("PharmacistUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Prescription", "Prescription")
+                        .WithMany("Dispensations")
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("PharmacistUser");
+
+                    b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("backend.Models.DispensationItem", b =>
+                {
+                    b.HasOne("backend.Models.Dispensation", "Dispensation")
+                        .WithMany("Items")
+                        .HasForeignKey("DispensationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.MedicineBatch", "MedicineBatch")
+                        .WithMany("DispensationItems")
+                        .HasForeignKey("MedicineBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.PrescriptionItem", "PrescriptionItem")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionItemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Dispensation");
+
+                    b.Navigation("MedicineBatch");
+
+                    b.Navigation("PrescriptionItem");
+                });
+
             modelBuilder.Entity("backend.Models.Doctor", b =>
                 {
                     b.HasOne("backend.Models.Department", "Department")
@@ -1089,6 +1560,137 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("backend.Models.Encounter", b =>
+                {
+                    b.HasOne("backend.Models.Appointment", "Appointment")
+                        .WithOne("Encounter")
+                        .HasForeignKey("backend.Models.Encounter", "AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Department");
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterAccessLog", b =>
+                {
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("AccessLogs")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.EncounterQrToken", "EncounterQrToken")
+                        .WithMany()
+                        .HasForeignKey("EncounterQrTokenId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("backend.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("EncounterQrToken");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterQrToken", b =>
+                {
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("QrTokens")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.User", "IssuedByUser")
+                        .WithMany()
+                        .HasForeignKey("IssuedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("IssuedByUser");
+                });
+
+            modelBuilder.Entity("backend.Models.EncounterReferral", b =>
+                {
+                    b.HasOne("backend.Models.User", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("Referrals")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Department", "FromDepartment")
+                        .WithMany()
+                        .HasForeignKey("FromDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Doctor", "FromDoctor")
+                        .WithMany()
+                        .HasForeignKey("FromDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Department", "ToDepartment")
+                        .WithMany()
+                        .HasForeignKey("ToDepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Doctor", "ToDoctor")
+                        .WithMany()
+                        .HasForeignKey("ToDoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByUser");
+
+                    b.Navigation("Encounter");
+
+                    b.Navigation("FromDepartment");
+
+                    b.Navigation("FromDoctor");
+
+                    b.Navigation("ToDepartment");
+
+                    b.Navigation("ToDoctor");
                 });
 
             modelBuilder.Entity("backend.Models.HealthArticle", b =>
@@ -1121,6 +1723,17 @@ namespace backend.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("backend.Models.InventoryMedicine", b =>
+                {
+                    b.HasOne("backend.Models.Medicine", "Medicine")
+                        .WithOne("Inventory")
+                        .HasForeignKey("backend.Models.InventoryMedicine", "MedicineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Medicine");
+                });
+
             modelBuilder.Entity("backend.Models.LabResult", b =>
                 {
                     b.HasOne("backend.Models.MedicalRecord", "MedicalRecord")
@@ -1148,11 +1761,21 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.Department", "Department")
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("backend.Models.Doctor", "Doctor")
                         .WithMany("MedicalRecords")
                         .HasForeignKey("DoctorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany()
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("backend.Models.Patient", "Patient")
                         .WithMany("MedicalRecords")
@@ -1162,9 +1785,24 @@ namespace backend.Migrations
 
                     b.Navigation("Appointment");
 
+                    b.Navigation("Department");
+
                     b.Navigation("Doctor");
 
+                    b.Navigation("Encounter");
+
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("backend.Models.MedicineBatch", b =>
+                {
+                    b.HasOne("backend.Models.Medicine", "Medicine")
+                        .WithMany("Batches")
+                        .HasForeignKey("MedicineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Medicine");
                 });
 
             modelBuilder.Entity("backend.Models.News", b =>
@@ -1208,6 +1846,11 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("Prescriptions")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("backend.Models.MedicalRecord", "MedicalRecord")
                         .WithMany("Prescriptions")
                         .HasForeignKey("MedicalRecordId")
@@ -1221,6 +1864,8 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+
+                    b.Navigation("Encounter");
 
                     b.Navigation("MedicalRecord");
 
@@ -1257,6 +1902,32 @@ namespace backend.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("backend.Models.StockTransaction", b =>
+                {
+                    b.HasOne("backend.Models.DispensationItem", "DispensationItem")
+                        .WithMany("StockTransactions")
+                        .HasForeignKey("DispensationItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("backend.Models.MedicineBatch", "MedicineBatch")
+                        .WithMany("StockTransactions")
+                        .HasForeignKey("MedicineBatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.User", "PerformedByUser")
+                        .WithMany()
+                        .HasForeignKey("PerformedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DispensationItem");
+
+                    b.Navigation("MedicineBatch");
+
+                    b.Navigation("PerformedByUser");
+                });
+
             modelBuilder.Entity("backend.Models.UserRole", b =>
                 {
                     b.HasOne("backend.Models.Role", "Role")
@@ -1278,6 +1949,8 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.Appointment", b =>
                 {
+                    b.Navigation("Encounter");
+
                     b.Navigation("MedicalRecord");
                 });
 
@@ -1293,6 +1966,16 @@ namespace backend.Migrations
                     b.Navigation("Doctors");
 
                     b.Navigation("Services");
+                });
+
+            modelBuilder.Entity("backend.Models.Dispensation", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("backend.Models.DispensationItem", b =>
+                {
+                    b.Navigation("StockTransactions");
                 });
 
             modelBuilder.Entity("backend.Models.Doctor", b =>
@@ -1311,6 +1994,19 @@ namespace backend.Migrations
                     b.Navigation("AppointmentSlots");
                 });
 
+            modelBuilder.Entity("backend.Models.Encounter", b =>
+                {
+                    b.Navigation("AccessLogs");
+
+                    b.Navigation("Dispensations");
+
+                    b.Navigation("Prescriptions");
+
+                    b.Navigation("QrTokens");
+
+                    b.Navigation("Referrals");
+                });
+
             modelBuilder.Entity("backend.Models.MedicalRecord", b =>
                 {
                     b.Navigation("Diagnoses");
@@ -1324,7 +2020,18 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.Medicine", b =>
                 {
+                    b.Navigation("Batches");
+
+                    b.Navigation("Inventory");
+
                     b.Navigation("PrescriptionItems");
+                });
+
+            modelBuilder.Entity("backend.Models.MedicineBatch", b =>
+                {
+                    b.Navigation("DispensationItems");
+
+                    b.Navigation("StockTransactions");
                 });
 
             modelBuilder.Entity("backend.Models.Patient", b =>
@@ -1342,6 +2049,8 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.Prescription", b =>
                 {
+                    b.Navigation("Dispensations");
+
                     b.Navigation("PrescriptionItems");
                 });
 

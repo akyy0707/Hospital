@@ -81,10 +81,11 @@
 
 .medical-workspace__lookup {
   margin-bottom: 20px;
-  padding: 16px;
+  padding: 14px 16px;
   border: 1px solid #dce5ef;
-  border-radius: 8px;
-  background: #f8fbff;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f8fbff 0%, #f4f8fc 100%);
+  box-shadow: 0 4px 14px rgba(30, 64, 175, 0.04);
 }
 
 .medical-workspace__lookup-form {

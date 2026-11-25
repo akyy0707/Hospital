@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import appointmentService from "../../services/appointmentService";
 import serviceService from "../../services/serviceService";
+import "../../styles/patient-portal.css";
 
 export default function BookAppointmentPage() {
     const location = useLocation();
     const navigate = useNavigate();
 
     const doctor = location.state?.doctor;
+    const initialService = location.state?.selectedService;
 
     const [services, setServices] = useState([]);
     const [selectedService, setSelectedService] = useState(null);
@@ -27,49 +29,22 @@ export default function BookAppointmentPage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
-    /*
-     * Không có doctor
-     */
-    if (!doctor) {
-        return (
-            <div className="container py-5">
-                <div className="card border-0 shadow-sm">
-                    <div className="card-body text-center py-5">
-                        <div className="fs-1 mb-3">
-                            👨‍⚕️
-                        </div>
-
-                        <h4 className="fw-bold">
-                            Chưa chọn bác sĩ
-                        </h4>
-
-                        <p className="text-muted">
-                            Vui lòng chọn bác sĩ trước khi đặt lịch.
-                        </p>
-
-                        <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={() =>
-                                navigate("/appointments/doctors")
-                            }
-                        >
-                            Tìm bác sĩ
-                        </button>
-                    </div>
-                </div>
-            </div>
-        );
-    }
+    useEffect(() => {
+        if (initialService) {
+            setSelectedService(initialService);
+        }
+    }, [initialService]);
 
     /*
      * Load dịch vụ thuộc khoa của bác sĩ
      */
     useEffect(() => {
-        loadServices();
-    }, [doctor.departmentId]);
+        if (doctor) {
+            loadServices();
+        }
+    }, [doctor]);
 
-    const loadServices = async () => {
+    async function loadServices() {
         try {
             setLoadingServices(true);
             setError("");
@@ -79,7 +54,17 @@ export default function BookAppointmentPage() {
                     doctor.departmentId
                 );
 
-            setServices(Array.isArray(data) ? data : []);
+            const availableServices = Array.isArray(data) ? data : [];
+            setServices(availableServices);
+
+            if (initialService) {
+                const matchingService = availableServices.find(
+                    (service) =>
+                        String(service.serviceId) ===
+                        String(initialService.serviceId)
+                );
+                setSelectedService(matchingService || initialService);
+            }
         } catch (err) {
             console.error(
                 "Load services error:",
@@ -94,7 +79,11 @@ export default function BookAppointmentPage() {
         } finally {
             setLoadingServices(false);
         }
-    };
+    }
+
+    if (!doctor) {
+        return <Navigate to="/appointments/book-by-department" replace />;
+    }
 
     /*
      * Ngày hôm nay
@@ -273,13 +262,6 @@ export default function BookAppointmentPage() {
         setError("");
         setSuccess("");
 
-        if (!selectedService) {
-            setError(
-                "Vui lòng chọn dịch vụ khám."
-            );
-            return;
-        }
-
         if (!selectedDate) {
             setError(
                 "Vui lòng chọn ngày khám."
@@ -311,7 +293,7 @@ export default function BookAppointmentPage() {
                     doctor.departmentId,
 
                 serviceId:
-                    selectedService.serviceId,
+                    selectedService?.serviceId || null,
 
                 slotId:
                     selectedSlot.slotId,
@@ -373,7 +355,7 @@ export default function BookAppointmentPage() {
     };
 
     return (
-        <div className="container py-4">
+        <div className="container py-4 appointment-page book-appointment-page">
 
             {/* Back */}
             <button
@@ -409,7 +391,10 @@ export default function BookAppointmentPage() {
                                         fontSize: "32px",
                                     }}
                                 >
-                                    👨‍⚕️
+                                    {(
+                                        doctor.fullName ||
+                                        `Bác sĩ #${doctor.doctorId}`
+                                    ).charAt(0)}
                                 </div>
 
                                 <div>
@@ -440,7 +425,6 @@ export default function BookAppointmentPage() {
                                 </small>
 
                                 <div className="fw-semibold">
-                                    🏥{" "}
                                     {doctor.departmentName ||
                                         "Chưa cập nhật"}
                                 </div>
@@ -452,7 +436,6 @@ export default function BookAppointmentPage() {
                                 </small>
 
                                 <div className="fw-semibold">
-                                    🩺{" "}
                                     {doctor.specialization ||
                                         "Chưa cập nhật"}
                                 </div>
@@ -464,7 +447,6 @@ export default function BookAppointmentPage() {
                                 </small>
 
                                 <div className="fw-semibold">
-                                    🎓{" "}
                                     {doctor.experienceYears !=
                                     null
                                         ? `${doctor.experienceYears} năm`
@@ -493,7 +475,7 @@ export default function BookAppointmentPage() {
                             <div className="card-body p-4">
 
                                 <h6 className="fw-bold mb-3">
-                                    🩺 Dịch vụ đã chọn
+                                    Dịch vụ đã chọn
                                 </h6>
 
                                 <div className="fw-semibold mb-1">
@@ -559,7 +541,7 @@ export default function BookAppointmentPage() {
                                 <div className="d-flex justify-content-between align-items-center mb-2">
 
                                     <label className="form-label fw-semibold mb-0">
-                                        1. Chọn dịch vụ khám
+                                        1. Chọn dịch vụ khám (không bắt buộc)
                                     </label>
 
                                     {services.length > 0 && (
@@ -583,9 +565,9 @@ export default function BookAppointmentPage() {
                                     </div>
                                 ) : services.length === 0 ? (
                                     <div className="alert alert-warning">
-                                        Hiện chưa có dịch vụ
-                                        khám cho chuyên khoa
-                                        này.
+                                        Bạn có thể tiếp tục đặt lịch
+                                        theo bác sĩ mà không cần chọn
+                                        dịch vụ.
                                     </div>
                                 ) : (
                                     <div className="row g-3">
@@ -683,20 +665,10 @@ export default function BookAppointmentPage() {
                                     value={selectedDate}
                                     min={getToday()}
                                     max={getMaxDate()}
-                                    disabled={
-                                        !selectedService
-                                    }
                                     onChange={
                                         handleDateChange
                                     }
                                 />
-
-                                {!selectedService && (
-                                    <small className="text-muted">
-                                        Vui lòng chọn dịch vụ
-                                        trước.
-                                    </small>
-                                )}
 
                                 {selectedDate && (
                                     <small className="text-muted">
@@ -719,7 +691,7 @@ export default function BookAppointmentPage() {
 
                                 {!selectedDate && (
                                     <div className="alert alert-light border">
-                                        📅 Vui lòng chọn ngày
+                                        Vui lòng chọn ngày
                                         khám để xem khung
                                         giờ.
                                     </div>
@@ -948,7 +920,6 @@ export default function BookAppointmentPage() {
                                 className="btn btn-primary w-100 py-2"
                                 disabled={
                                     booking ||
-                                    !selectedService ||
                                     !selectedSlot
                                 }
                                 onClick={

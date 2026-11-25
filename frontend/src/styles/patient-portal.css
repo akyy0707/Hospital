@@ -1,0 +1,336 @@
+.appointment-page,
+.patient-profile-page {
+  --portal-primary: #2563eb;
+  --portal-primary-dark: #1d4ed8;
+  --portal-ink: #172554;
+  --portal-muted: #64748b;
+  --portal-border: #e2e8f0;
+  --portal-surface: #ffffff;
+}
+
+.appointment-card {
+  height: 100%;
+  padding: 1.5rem;
+  border: 1px solid var(--portal-border);
+  border-radius: 16px;
+  background: var(--portal-surface);
+  box-shadow: 0 8px 24px rgba(30, 64, 175, 0.06);
+}
+
+.appointment-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #eef2f7;
+}
+
+.appointment-code {
+  color: var(--portal-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.appointment-card h3 {
+  margin: 0.35rem 0 0.25rem;
+  color: var(--portal-ink);
+  font-size: 1.15rem;
+}
+
+.appointment-card-top p {
+  margin: 0;
+  color: var(--portal-muted);
+}
+
+.appointment-status {
+  flex-shrink: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.status-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-confirmed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-completed {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.status-cancelled,
+.status-noshow {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.appointment-info {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+
+.appointment-info > div {
+  padding: 0.85rem;
+  border-radius: 10px;
+  background: #f8fbff;
+}
+
+.appointment-info small {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--portal-muted);
+}
+
+.appointment-info strong {
+  color: var(--portal-ink);
+}
+
+.appointment-reason {
+  padding: 0.9rem 1rem;
+  border-left: 3px solid #93c5fd;
+  background: #f8fbff;
+  color: #475569;
+}
+
+.appointment-detail-btn {
+  width: 100%;
+  margin-top: 1.25rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid #bfdbfe;
+  border-radius: 9px;
+  background: #eff6ff;
+  color: var(--portal-primary-dark);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.appointment-detail-btn:hover {
+  background: #dbeafe;
+}
+
+.doctor-search-page .card,
+.book-appointment-page .card,
+.appointment-detail-page .card {
+  border: 1px solid var(--portal-border) !important;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(30, 64, 175, 0.06) !important;
+}
+
+.doctor-search-page .form-control,
+.doctor-search-page .form-select,
+.book-appointment-page .form-control,
+.book-appointment-page .form-select,
+.appointment-detail-page .form-control,
+.appointment-detail-page .form-select {
+  border-color: #dbe3ef;
+  border-radius: 9px;
+}
+
+.doctor-search-page .input-group .form-control {
+  border-radius: 9px !important;
+}
+
+.doctor-search-page .card h5,
+.book-appointment-page .card h4,
+.appointment-detail-page .card h3,
+.appointment-detail-page .card h5 {
+  color: var(--portal-ink);
+}
+
+.doctor-search-page .rounded-circle.bg-primary,
+.book-appointment-page .rounded-circle.bg-primary {
+  color: var(--portal-primary);
+  font-size: 1.75rem !important;
+  font-weight: 700;
+}
+
+.book-appointment-page .btn,
+.doctor-search-page .btn,
+.appointment-detail-page .btn {
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+@media (max-width: 576px) {
+  .appointment-card-top {
+    flex-direction: column;
+  }
+
+  .appointment-info {
+    grid-template-columns: 1fr;
+  }
+}
+
+.appointment-page {
+  max-width: 1120px;
+  min-height: 70vh;
+  padding-top: 2.5rem !important;
+  padding-bottom: 3.5rem !important;
+}
+
+.appointment-flow-switch {
+  display: inline-flex;
+  gap: 0.35rem;
+  padding: 0.3rem;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #eff6ff;
+}
+
+.appointment-flow-switch button {
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appointment-flow-switch button.active {
+  background: #2563eb;
+  color: white;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+}
+
+.appointment-page > .d-flex:first-child {
+  padding: 1.5rem 1.75rem;
+  margin-bottom: 1.5rem !important;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #eff6ff, #f8fbff);
+  border: 1px solid #dbeafe;
+}
+
+.appointment-page h2 {
+  color: var(--portal-ink);
+  letter-spacing: -0.02em;
+}
+
+.appointment-page .card {
+  border: 1px solid var(--portal-border) !important;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(30, 64, 175, 0.06) !important;
+}
+
+.appointment-page .card-body {
+  padding: 1.5rem !important;
+}
+
+.appointment-page .btn {
+  border-radius: 9px;
+  font-weight: 600;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.appointment-page .btn:hover {
+  transform: translateY(-1px);
+}
+
+.appointment-page .btn-primary {
+  background: var(--portal-primary);
+  border-color: var(--portal-primary);
+}
+
+.appointment-page .btn-primary:hover {
+  background: var(--portal-primary-dark);
+  border-color: var(--portal-primary-dark);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.2);
+}
+
+.appointment-page .border.rounded {
+  border-color: #bfdbfe !important;
+  border-radius: 12px !important;
+  background: #f8fbff;
+}
+
+.appointment-page .text-primary {
+  color: var(--portal-primary) !important;
+}
+
+.appointment-page .badge {
+  border-radius: 999px;
+  padding: 0.5rem 0.75rem;
+  font-weight: 600;
+}
+
+.appointment-page .alert {
+  border: 0;
+  border-radius: 12px;
+}
+
+.patient-profile-page {
+  background: #f6f9ff !important;
+}
+
+.patient-profile-page .profile-hero {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #60a5fa 100%) !important;
+}
+
+.patient-profile-page .card {
+  border: 1px solid var(--portal-border) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 10px 30px rgba(30, 64, 175, 0.07) !important;
+}
+
+.patient-profile-page .form-control,
+.patient-profile-page .form-select {
+  border-color: #dbe3ef;
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+}
+
+.patient-profile-page .form-control:focus,
+.patient-profile-page .form-select:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.12);
+}
+
+.patient-profile-page .form-control:disabled,
+.patient-profile-page .form-select:disabled {
+  background: #f8fafc;
+  color: #475569;
+  opacity: 1;
+}
+
+.patient-profile-page .btn {
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+.profile-avatar-placeholder {
+  color: var(--portal-primary);
+  font-size: 3.8rem;
+  font-weight: 700;
+}
+
+.profile-avatar-placeholder.small {
+  font-size: 2.4rem;
+}
+
+@media (max-width: 576px) {
+  .appointment-page {
+    padding-top: 1.25rem !important;
+  }
+
+  .appointment-page > .d-flex:first-child {
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+
+  .appointment-page > .d-flex:first-child .btn {
+    width: 100%;
+  }
+}

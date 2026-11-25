@@ -99,7 +99,7 @@ function DoctorDashboard() {
                                     <tr key={appointment.appointmentId}>
                                         <td className="ps-3">{appointment.startTime.slice(0, 5)} - {appointment.endTime.slice(0, 5)}</td>
                                         <td>{appointment.patientName}</td>
-                                        <td>{appointment.serviceName}</td>
+                                        <td>{appointment.serviceName || "Khám theo bác sĩ"}</td>
                                         <td>{appointment.status}</td>
                                     </tr>
                                 ))}

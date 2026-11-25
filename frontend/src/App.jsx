@@ -39,6 +39,9 @@ import DoctorProfilePage from "./pages/doctor/DoctorProfilePage";
 import DoctorSchedulesPage from "./pages/doctor/DoctorSchedulesPage";
 import DoctorAppointmentsPage from "./pages/doctor/DoctorAppointmentsPage";
 import DoctorPatientsPage from "./pages/doctor/DoctorPatientsPage";
+import DoctorQrScannerPage from "./pages/doctor/DoctorQrScannerPage";
+import DoctorEncounterPage from "./pages/doctor/DoctorEncounterPage";
+import DoctorEncounterQueuePage from "./pages/doctor/DoctorEncounterQueuePage";
 
 // =====================================================
 // OTHER MODULES
@@ -49,6 +52,7 @@ import HealthArticles from "./pages/HealthArticles";
 import News from "./pages/News";
 import MedicineManagement from "./pages/MedicineManagement";
 import MedicalRecordsWorkspace from "./pages/MedicalRecordsWorkspace";
+import PharmacyWorkspace from "./pages/PharmacyWorkspace";
 
 // =====================================================
 // PATIENT
@@ -62,6 +66,7 @@ import PatientAppointmentsPage from "./pages/patient/PatientAppointmentsPage";
 // =====================================================
 import DoctorSearchPage from "./pages/appointment/DoctorSearchPage";
 import BookAppointmentPage from "./pages/appointment/BookAppointmentPage";
+import AutoBookAppointmentPage from "./pages/appointment/AutoBookAppointmentPage";
 import AppointmentDetailPage from "./pages/appointment/AppointmentDetailPage";
 
 // =====================================================
@@ -98,7 +103,7 @@ function RequireAuth({ children }) {
 
 function RequireRole({ role, children }) {
   const location = useLocation();
-  let currentRole = "";
+  let currentRole;
 
   try {
     const user = JSON.parse(localStorage.getItem("user") || "null");
@@ -213,6 +218,17 @@ function App() {
             }
           />
 
+          <Route
+            path="/pharmacy"
+            element={
+              <RequireRole role="PHARMACIST">
+                <MainLayout>
+                  <PharmacyWorkspace />
+                </MainLayout>
+              </RequireRole>
+            }
+          />
+
 
           {/* =====================================================
               PATIENT + APPOINTMENT
@@ -259,6 +275,15 @@ function App() {
               }
             />
 
+            <Route
+              path="/appointments/book-by-department"
+              element={
+                <RequireAuth>
+                  <AutoBookAppointmentPage />
+                </RequireAuth>
+              }
+            />
+
             {/* Appointment Detail */}
             <Route
               path="/appointments/:id"
@@ -280,7 +305,10 @@ function App() {
             <Route path="profile" element={<DoctorProfilePage />} />
             <Route path="schedules" element={<DoctorSchedulesPage />} />
             <Route path="appointments" element={<DoctorAppointmentsPage />} />
+            <Route path="encounters" element={<DoctorEncounterQueuePage />} />
+            <Route path="encounters/:encounterId" element={<DoctorEncounterPage />} />
             <Route path="patients" element={<DoctorPatientsPage />} />
+            <Route path="scan-qr" element={<DoctorQrScannerPage />} />
           </Route>
 
 

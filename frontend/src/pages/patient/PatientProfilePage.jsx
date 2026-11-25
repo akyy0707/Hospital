@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import patientService from "../../services/patientService";
+import "../../styles/patient-portal.css";
 
 function PatientProfilePage() {
     const [profile, setProfile] = useState(null);
@@ -337,6 +338,7 @@ function PatientProfilePage() {
     if (loading) {
         return (
             <div
+                className="patient-profile-page"
                 style={{
                     backgroundColor: "#f7faff",
                     minHeight: "70vh",
@@ -372,8 +374,6 @@ function PatientProfilePage() {
             >
                 <div className="container py-5">
                     <div className="alert alert-danger">
-                        <i className="bi bi-exclamation-circle me-2" />
-
                         {error ||
                             "Không tìm thấy hồ sơ bệnh nhân."}
                     </div>
@@ -382,8 +382,6 @@ function PatientProfilePage() {
                         className="btn btn-primary"
                         onClick={loadProfile}
                     >
-                        <i className="bi bi-arrow-clockwise me-2" />
-
                         Thử lại
                     </button>
                 </div>
@@ -407,7 +405,7 @@ function PatientProfilePage() {
             ================================================= */}
 
             <section
-                className="py-5"
+                className="py-5 profile-hero"
                 style={{
                     background:
                         "linear-gradient(135deg, #0d6efd 0%, #0b5ed7 100%)",
@@ -451,8 +449,6 @@ function PatientProfilePage() {
                             className="alert alert-danger d-flex align-items-center"
                             role="alert"
                         >
-                            <i className="bi bi-exclamation-circle me-2" />
-
                             <span>
                                 {error}
                             </span>
@@ -466,8 +462,6 @@ function PatientProfilePage() {
                             className="alert alert-success d-flex align-items-center"
                             role="alert"
                         >
-                            <i className="bi bi-check-circle me-2" />
-
                             <span>
                                 {success}
                             </span>
@@ -542,13 +536,9 @@ function PatientProfilePage() {
 
                                         ) : (
 
-                                            <i
-                                                className="bi bi-person-fill text-primary"
-                                                style={{
-                                                    fontSize:
-                                                        "65px",
-                                                }}
-                                            />
+                                            <span className="profile-avatar-placeholder">
+                                                {profile.fullName?.charAt(0) || "?"}
+                                            </span>
 
                                         )}
                                     </div>
@@ -602,8 +592,6 @@ function PatientProfilePage() {
                                                 "#198754",
                                         }}
                                     >
-                                        <i className="bi bi-check-circle me-1" />
-
                                         Hồ sơ đang hoạt động
                                     </span>
                                 </div>
@@ -630,8 +618,6 @@ function PatientProfilePage() {
 
                                         <div>
                                             <h4 className="fw-bold mb-1">
-                                                <i className="bi bi-person-vcard text-primary me-2" />
-
                                                 Thông tin cá nhân
                                             </h4>
 
@@ -650,8 +636,6 @@ function PatientProfilePage() {
                                                     )
                                                 }
                                             >
-                                                <i className="bi bi-pencil me-2" />
-
                                                 Chỉnh sửa
                                             </button>
                                         )}
@@ -670,8 +654,6 @@ function PatientProfilePage() {
                                         <div className="mb-5">
 
                                             <label className="form-label fw-semibold">
-                                                <i className="bi bi-image me-2 text-primary" />
-
                                                 Ảnh đại diện
                                             </label>
 
@@ -736,13 +718,9 @@ function PatientProfilePage() {
                                                         <div
                                                             className="w-100 h-100 d-flex align-items-center justify-content-center"
                                                         >
-                                                            <i
-                                                                className="bi bi-person-fill text-primary"
-                                                                style={{
-                                                                    fontSize:
-                                                                        "45px",
-                                                                }}
-                                                            />
+                                                            <span className="profile-avatar-placeholder small">
+                                                                {profile.fullName?.charAt(0) || "?"}
+                                                            </span>
                                                         </div>
 
                                                     )}
@@ -761,8 +739,6 @@ function PatientProfilePage() {
                                                                     "pointer",
                                                             }}
                                                         >
-                                                            <i className="bi bi-camera me-2" />
-
                                                             Chọn ảnh
                                                         </label>
 
@@ -788,8 +764,6 @@ function PatientProfilePage() {
 
                                                         {avatarFile && (
                                                             <div className="small text-success mt-2">
-                                                                <i className="bi bi-check-circle me-1" />
-
                                                                 {avatarFile.name}
                                                             </div>
                                                         )}
@@ -991,8 +965,6 @@ function PatientProfilePage() {
                                         <div className="mb-4">
 
                                             <h4 className="fw-bold mb-1">
-                                                <i className="bi bi-heart-pulse text-primary me-2" />
-
                                                 Thông tin y tế
                                             </h4>
 
@@ -1124,8 +1096,6 @@ function PatientProfilePage() {
                                         <div className="mb-4">
 
                                             <h4 className="fw-bold mb-1">
-                                                <i className="bi bi-telephone text-primary me-2" />
-
                                                 Người liên hệ khẩn cấp
                                             </h4>
 
@@ -1229,8 +1199,6 @@ function PatientProfilePage() {
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <i className="bi bi-check-lg me-2" />
-
                                                             Lưu thay đổi
                                                         </>
                                                     )}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import appointmentService from "../../services/appointmentService";
+import "../../styles/patient-portal.css";
 
 export default function PatientAppointmentsPage() {
     const navigate = useNavigate();
@@ -159,7 +160,7 @@ export default function PatientAppointmentsPage() {
     };
 
     return (
-        <div className="container py-4">
+        <div className="container py-4 appointment-page">
 
             {/* Header */}
             <div className="d-flex justify-content-between align-items-center mb-4">
@@ -285,10 +286,6 @@ export default function PatientAppointmentsPage() {
                     <div className="card border-0 shadow-sm">
                         <div className="card-body text-center py-5">
 
-                            <div className="fs-1 mb-3">
-                                📅
-                            </div>
-
                             <h5 className="fw-bold">
                                 Chưa có lịch khám
                             </h5>
@@ -389,29 +386,26 @@ export default function PatientAppointmentsPage() {
                                                     </div>
 
                                                     <div className="text-muted mb-1">
-                                                        🏥{" "}
-                                                        {
-                                                            appointment.departmentName
-                                                        }
+                                                    {
+                                                        appointment.departmentName
+                                                    }
                                                     </div>
 
                                                     <div className="text-muted mb-1">
-                                                        🩺{" "}
-                                                        {
-                                                            appointment.serviceName
-                                                        }
+                                                    {
+                                                        appointment.serviceName ||
+                                                        "Khám theo bác sĩ"
+                                                    }
                                                     </div>
 
                                                     <div className="text-muted">
-                                                        📅{" "}
-                                                        {formatDate(
-                                                            appointment.appointmentDate
-                                                        )}
+                                                    {formatDate(
+                                                        appointment.appointmentDate
+                                                    )}
                                                     </div>
 
                                                     <div className="text-muted">
-                                                        🕐{" "}
-                                                        {formatTime(
+                                                    {formatTime(
                                                             appointment.startTime
                                                         )}{" "}
                                                         -{" "}
