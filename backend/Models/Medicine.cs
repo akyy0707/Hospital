@@ -19,4 +19,7 @@ public class Medicine
     // Navigation
     public ICollection<PrescriptionItem> PrescriptionItems { get; set; }
         = new List<PrescriptionItem>();
+
+    public InventoryMedicine? Inventory { get; set; }
+    public ICollection<MedicineBatch> Batches { get; set; } = new List<MedicineBatch>();
 }

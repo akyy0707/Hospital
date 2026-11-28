@@ -10,9 +10,62 @@ public static class DbSeeder
         await context.Database.MigrateAsync();
 
         await SeedDepartmentsAsync(context);
+        await SeedPharmacistAsync(context);
         await SeedDoctorUsersAsync(context);
         await SeedDoctorsAsync(context);
+        await SeedDoctorSchedulesAsync(context);
         await SeedServicesAsync(context);
+    }
+
+    private static async Task SeedPharmacistAsync(HospitalDbContext context)
+    {
+        const string username = "pharmacist";
+        const string email = "pharmacist@hospital.vn";
+
+        var user = await context.Users
+            .Include(u => u.UserRoles)
+            .FirstOrDefaultAsync(u => u.Username == username || u.Email == email);
+
+        if (user == null)
+        {
+            user = new User
+            {
+                Username = username,
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+                FullName = "Dược sĩ Hệ thống",
+                Phone = "0901000009",
+                IsActive = true,
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
+            context.Users.Add(user);
+            await context.SaveChangesAsync();
+        }
+        else
+        {
+            user.IsActive = true;
+        }
+
+        var pharmacistRole = await context.Roles
+            .FirstOrDefaultAsync(r => r.RoleName == "PHARMACIST");
+
+        if (pharmacistRole == null)
+            throw new InvalidOperationException("Không tìm thấy role PHARMACIST.");
+
+        var hasRole = await context.UserRoles
+            .AnyAsync(ur => ur.UserId == user.UserId && ur.RoleId == pharmacistRole.RoleId);
+
+        if (!hasRole)
+        {
+            context.UserRoles.Add(new UserRole
+            {
+                UserId = user.UserId,
+                RoleId = pharmacistRole.RoleId
+            });
+        }
+
+        await context.SaveChangesAsync();
     }
 
     // =========================================================
@@ -302,7 +355,60 @@ public static class DbSeeder
     }
 
     // =========================================================
-    // 4. SEED SERVICES
+    // 4. SEED WEEKDAY DOCTOR SCHEDULES (25 schedules)
+    // =========================================================
+
+    private static async Task SeedDoctorSchedulesAsync(HospitalDbContext context)
+    {
+        var doctorUsernames = new[]
+        {
+            "doctor.nguyen",
+            "doctor.tran",
+            "doctor.le",
+            "doctor.pham",
+            "doctor.vo"
+        };
+
+        var doctors = await context.Doctors
+            .Include(x => x.User)
+            .Where(x => doctorUsernames.Contains(x.User.Username))
+            .ToListAsync();
+
+        foreach (var doctor in doctors)
+        {
+            for (byte dayOfWeek = 1; dayOfWeek <= 5; dayOfWeek++)
+            {
+                var existing = await context.DoctorSchedules.AnyAsync(x =>
+                    x.DoctorId == doctor.DoctorId &&
+                    x.DayOfWeek == dayOfWeek &&
+                    x.StartTime == new TimeSpan(8, 0, 0) &&
+                    x.EndTime == new TimeSpan(12, 0, 0));
+
+                if (existing)
+                {
+                    continue;
+                }
+
+                context.DoctorSchedules.Add(new DoctorSchedule
+                {
+                    DoctorId = doctor.DoctorId,
+                    DayOfWeek = dayOfWeek,
+                    StartTime = new TimeSpan(8, 0, 0),
+                    EndTime = new TimeSpan(12, 0, 0),
+                    DurationMinutes = 30,
+                    Session = "Morning",
+                    MaxPatients = 8,
+                    IsActive = true,
+                    Status = "Approved"
+                });
+            }
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    // =========================================================
+    // 5. SEED SERVICES
     // 55 dịch vụ lấy theo danh sách bạn cung cấp
     // DepartmentId dùng trực tiếp ID của Departments
     // =========================================================

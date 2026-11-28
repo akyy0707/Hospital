@@ -123,6 +123,26 @@ public class AppointmentsController : ControllerBase
         return Ok(slots);
     }
 
+    [HttpGet("auto-available-slots")]
+    public async Task<IActionResult> GetAutoAvailableSlots(
+        [FromQuery] int departmentId,
+        [FromQuery] DateTime date,
+        [FromQuery] int? serviceId)
+    {
+        try
+        {
+            var slots = await _appointmentService.GetAutoAvailableSlotsAsync(
+                departmentId,
+                serviceId,
+                date);
+            return Ok(slots);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
 
     // =========================================================
     // POST: api/appointments
@@ -178,6 +198,46 @@ public class AppointmentsController : ControllerBase
             {
                 message = ex.Message
             });
+        }
+    }
+
+    [HttpPost("auto")]
+    public async Task<IActionResult> CreateAutoAppointment(
+        [FromBody] CreateAutoAppointmentDto dto)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        try
+        {
+            var appointment = await _appointmentService.CreateAutoAppointmentAsync(
+                userId.Value,
+                dto);
+
+            if (appointment == null)
+            {
+                return NotFound(new { message = "Không tìm thấy hồ sơ bệnh nhân." });
+            }
+
+            return CreatedAtAction(
+                nameof(GetAppointment),
+                new { id = appointment.AppointmentId },
+                new
+                {
+                    message = "Đặt lịch thành công. Bác sĩ phù hợp đã được tự động phân công.",
+                    data = appointment
+                });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 

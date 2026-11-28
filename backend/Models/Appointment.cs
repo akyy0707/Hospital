@@ -40,4 +40,5 @@ public class Appointment
     public AppointmentSlot Slot { get; set; } = null!;
 
     public MedicalRecord? MedicalRecord { get; set; }
+    public Encounter? Encounter { get; set; }
 }

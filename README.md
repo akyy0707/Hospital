@@ -334,7 +334,7 @@ File:
 Data/HospitalDbContext.cs
 ```
 
-DbContext quản lý toàn bộ 20 bảng của hệ thống.
+DbContext quản lý các bảng dữ liệu của hệ thống.
 
 ```text
 Users
@@ -357,6 +357,9 @@ ImagingResults
 News
 HealthArticles
 Notifications
+Encounters
+EncounterQrTokens
+EncounterAccessLogs
 ```
 
 Lịch bác sĩ được đăng ký theo thứ trong tuần. `DurationMinutes` quy định độ dài
@@ -364,6 +367,16 @@ mỗi lượt khám; sau khi lịch được duyệt, hệ thống tự sinh slo
 `MaxPatients` giới hạn số slot/bệnh nhân được tạo cho mỗi ngày làm việc, và mỗi
 slot tự sinh nhận một bệnh nhân. Các slot đã đặt được giữ nguyên khi lịch thay
 đổi hoặc bị hủy.
+
+Ngoài luồng chọn bác sĩ trực tiếp, bệnh nhân có thể chọn khoa, dịch vụ (không bắt
+buộc), ngày và giờ tại `/appointments/book-by-department`. Backend tự chọn bác sĩ
+còn slot phù hợp trong khoa, ưu tiên bác sĩ có ít lịch hẹn hơn trong ngày.
+`GET /api/Appointments/auto-available-slots` chỉ trả giờ và số lượt còn trống;
+`POST /api/Appointments/auto` thực hiện phân công và tạo lịch.
+
+Seeder tạo 25 lịch mẫu ngày thường cho năm tài khoản bác sĩ mẫu. Các lịch này
+được thêm idempotent khi ứng dụng khởi động; slot thử nghiệm được sinh tự động
+trong cửa sổ 30 ngày khi tra cứu giờ trống.
 
 Đăng ký DbContext trong:
 

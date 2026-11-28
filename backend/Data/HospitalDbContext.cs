@@ -40,6 +40,15 @@ public class HospitalDbContext : DbContext
     public DbSet<News> News => Set<News>();
     public DbSet<HealthArticle> HealthArticles => Set<HealthArticle>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<Encounter> Encounters => Set<Encounter>();
+    public DbSet<EncounterQrToken> EncounterQrTokens => Set<EncounterQrToken>();
+    public DbSet<EncounterAccessLog> EncounterAccessLogs => Set<EncounterAccessLog>();
+    public DbSet<EncounterReferral> EncounterReferrals => Set<EncounterReferral>();
+    public DbSet<InventoryMedicine> InventoryMedicines => Set<InventoryMedicine>();
+    public DbSet<MedicineBatch> MedicineBatches => Set<MedicineBatch>();
+    public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
+    public DbSet<Dispensation> Dispensations => Set<Dispensation>();
+    public DbSet<DispensationItem> DispensationItems => Set<DispensationItem>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -462,6 +471,18 @@ public class HospitalDbContext : DbContext
                 .WithOne(x => x.MedicalRecord)
                 .HasForeignKey<MedicalRecord>(x => x.AppointmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Draft");
         });
 
 
@@ -552,6 +573,12 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.Patient)
                 .WithMany(x => x.Prescriptions)
                 .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.Prescriptions)
+                .HasForeignKey(x => x.EncounterId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -755,6 +782,193 @@ public class HospitalDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        // =========================================================
+        // 21. ENCOUNTER / QR
+        // =========================================================
+
+        modelBuilder.Entity<Encounter>(entity =>
+        {
+            entity.HasKey(x => x.EncounterId);
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Open");
+            entity.HasIndex(x => x.AppointmentId).IsUnique();
+
+            entity.HasOne(x => x.Patient)
+                .WithMany()
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Appointment)
+                .WithOne(x => x.Encounter)
+                .HasForeignKey<Encounter>(x => x.AppointmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Doctor)
+                .WithMany()
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Department)
+                .WithMany()
+                .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EncounterQrToken>(entity =>
+        {
+            entity.HasKey(x => x.EncounterQrTokenId);
+            entity.Property(x => x.TokenHash).HasMaxLength(64).IsRequired();
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.QrTokens)
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.IssuedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.IssuedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EncounterAccessLog>(entity =>
+        {
+            entity.HasKey(x => x.EncounterAccessLogId);
+            entity.Property(x => x.Action).HasMaxLength(50).IsRequired();
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.AccessLogs)
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.EncounterQrToken)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterQrTokenId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<EncounterReferral>(entity =>
+        {
+           entity.HasKey(x => x.EncounterReferralId);
+           entity.Property(x => x.Reason).HasMaxLength(1000).IsRequired();
+
+           entity.HasOne(x => x.Encounter)
+               .WithMany(x => x.Referrals)
+               .HasForeignKey(x => x.EncounterId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.FromDepartment)
+               .WithMany()
+               .HasForeignKey(x => x.FromDepartmentId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.ToDepartment)
+               .WithMany()
+               .HasForeignKey(x => x.ToDepartmentId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.FromDoctor)
+               .WithMany()
+               .HasForeignKey(x => x.FromDoctorId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.ToDoctor)
+               .WithMany()
+               .HasForeignKey(x => x.ToDoctorId)
+               .OnDelete(DeleteBehavior.Restrict);
+
+           entity.HasOne(x => x.CreatedByUser)
+               .WithMany()
+               .HasForeignKey(x => x.CreatedByUserId)
+               .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<InventoryMedicine>(entity =>
+        {
+            entity.HasKey(x => x.InventoryMedicineId);
+            entity.HasIndex(x => x.MedicineId).IsUnique();
+            entity.HasOne(x => x.Medicine)
+                .WithOne(x => x.Inventory)
+                .HasForeignKey<InventoryMedicine>(x => x.MedicineId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MedicineBatch>(entity =>
+        {
+            entity.HasKey(x => x.MedicineBatchId);
+            entity.Property(x => x.BatchNumber).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.CostPrice).HasColumnType("decimal(18,2)");
+            entity.HasIndex(x => new { x.MedicineId, x.BatchNumber }).IsUnique();
+            entity.HasOne(x => x.Medicine)
+                .WithMany(x => x.Batches)
+                .HasForeignKey(x => x.MedicineId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<StockTransaction>(entity =>
+        {
+            entity.HasKey(x => x.StockTransactionId);
+            entity.Property(x => x.TransactionType).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.IdempotencyKey).HasMaxLength(100);
+            entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
+            entity.HasOne(x => x.MedicineBatch)
+                .WithMany(x => x.StockTransactions)
+                .HasForeignKey(x => x.MedicineBatchId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.PerformedByUser)
+                .WithMany()
+                .HasForeignKey(x => x.PerformedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.DispensationItem)
+                .WithMany(x => x.StockTransactions)
+                .HasForeignKey(x => x.DispensationItemId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Dispensation>(entity =>
+        {
+            entity.HasKey(x => x.DispensationId);
+            entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Draft");
+            entity.Property(x => x.IdempotencyKey).HasMaxLength(100);
+            entity.HasIndex(x => x.IdempotencyKey).IsUnique().HasFilter("[IdempotencyKey] IS NOT NULL");
+            entity.HasOne(x => x.Prescription)
+                .WithMany(x => x.Dispensations)
+                .HasForeignKey(x => x.PrescriptionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Encounter)
+                .WithMany(x => x.Dispensations)
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.PharmacistUser)
+                .WithMany()
+                .HasForeignKey(x => x.PharmacistUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<DispensationItem>(entity =>
+        {
+            entity.HasKey(x => x.DispensationItemId);
+            entity.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
+            entity.HasOne(x => x.Dispensation)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.DispensationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.PrescriptionItem)
+                .WithMany()
+                .HasForeignKey(x => x.PrescriptionItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.MedicineBatch)
+                .WithMany(x => x.DispensationItems)
+                .HasForeignKey(x => x.MedicineBatchId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
 
         // =========================================================
         // SEED ROLES
@@ -778,6 +992,18 @@ public class HospitalDbContext : DbContext
                 RoleId = 3,
                 RoleName = "PATIENT",
                 Description = "Bệnh nhân"
+            },
+            new Role
+            {
+                RoleId = 4,
+                RoleName = "PHARMACIST",
+                Description = "Dược sĩ"
+            },
+            new Role
+            {
+                RoleId = 5,
+                RoleName = "CASHIER",
+                Description = "Thu ngân"
             }
         );
     }
