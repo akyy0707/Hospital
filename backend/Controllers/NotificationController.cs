@@ -42,11 +42,11 @@ public class NotificationController : ControllerBase
 
     // =====================================================
     // CREATE NOTIFICATION
-    // ADMIN ONLY
+    // ADMIN
     // =====================================================
 
     [HttpPost]
-    [Authorize(Roles = "DOCTOR")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Create(
         CreateNotificationRequest request)
     {
@@ -64,12 +64,16 @@ public class NotificationController : ControllerBase
                 data = notification
             });
         }
-        catch (Exception ex)
+        catch (KeyNotFoundException ex)
         {
-            return BadRequest(new
+            return NotFound(new
             {
                 message = ex.Message
             });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 
@@ -147,6 +151,17 @@ public class NotificationController : ControllerBase
             message =
                 "Đã đánh dấu thông báo là chưa đọc."
         });
+    }
+
+    [HttpPut("read-all")]
+    public async Task<IActionResult> MarkAllAsRead()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+            return Unauthorized();
+
+        await _notificationService.MarkAllAsReadAsync(userId.Value);
+        return Ok(new { message = "Đã đánh dấu tất cả thông báo là đã đọc." });
     }
 
 

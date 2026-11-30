@@ -1,16 +1,14 @@
-import React, {
-    createContext,
-    useContext,
+import {
+    useCallback,
     useEffect,
     useState,
 } from "react";
+import { NotificationContext } from "./notification-context";
 
 import {
     startSignalRConnection,
     stopSignalRConnection,
 } from "../services/signalRService";
-
-const NotificationContext = createContext(null);
 
 const API_URL = "http://localhost:5139/api";
 
@@ -27,7 +25,7 @@ export const NotificationProvider = ({ children }) => {
     // LOAD NOTIFICATIONS
     // =========================
 
-    const loadNotifications = async () => {
+    const loadNotifications = useCallback(async () => {
         const token = getToken();
 
         if (!token) {
@@ -68,7 +66,7 @@ export const NotificationProvider = ({ children }) => {
                 error
             );
         }
-    };
+    }, []);
 
     // =========================
     // SIGNALR
@@ -126,7 +124,7 @@ export const NotificationProvider = ({ children }) => {
             setConnected(false);
             stopSignalRConnection();
         };
-    }, []);
+    }, [loadNotifications]);
 
     // =========================
     // MARK AS READ
@@ -136,6 +134,13 @@ export const NotificationProvider = ({ children }) => {
         const token = getToken();
 
         if (!token) {
+            return;
+        }
+
+        const notification = notifications.find(
+            (item) => item.notificationId === notificationId
+        );
+        if (!notification || notification.isRead) {
             return;
         }
 
@@ -301,17 +306,4 @@ export const NotificationProvider = ({ children }) => {
             {children}
         </NotificationContext.Provider>
     );
-};
-
-export const useNotifications = () => {
-    const context =
-        useContext(NotificationContext);
-
-    if (!context) {
-        throw new Error(
-            "useNotifications phải được sử dụng bên trong NotificationProvider"
-        );
-    }
-
-    return context;
 };

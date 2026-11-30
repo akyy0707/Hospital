@@ -1,19 +1,41 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { LogIn, Search, UserPlus, UserRound } from "lucide-react";
+import { ChevronDown, LogIn, Search, UserPlus, UserRound } from "lucide-react";
 import logo from "../../assets/logo.png";
 import NotificationBell from "../Notification/NotificationBell";
 import "../../styles/header-account.css";
+
+function getRoleLabel(role) {
+    return {
+        ADMIN: "Quản trị viên",
+        DOCTOR: "Bác sĩ",
+        PHARMACIST: "Dược sĩ",
+        CASHIER: "Thu ngân",
+        PATIENT: "Bệnh nhân",
+    }[role] || "Tài khoản HealHub";
+}
+
+function getInitials(name) {
+    return name
+        .trim()
+        .split(/\s+/)
+        .slice(-2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase() || "U";
+}
+
+function getStoredUser() {
+    try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+        return null;
+    }
+}
+
 function getAuth() {
     const token = localStorage.getItem("token");
-
-    let user = null;
-
-    try {
-        user = JSON.parse(localStorage.getItem("user") || "null");
-    } catch {
-        user = null;
-    }
+    const user = getStoredUser();
 
     const role = String(
         user?.role || user?.Role || ""
@@ -48,7 +70,7 @@ export default function Header() {
     }, []);
 
     const navClass = ({ isActive }) =>
-        `nav-link fw-semibold px-3 ${isActive ? "text-primary" : "text-dark"
+        `nav-link healhub-nav-link ${isActive ? "is-active" : ""
         }`;
 
     // ============================================
@@ -91,11 +113,11 @@ export default function Header() {
     };
 
     return (
-        <header className="sticky-top bg-white shadow-sm">
+        <header className="healhub-header sticky-top">
 
-            <nav className="navbar navbar-expand-xl bg-white border-bottom">
+            <nav className="navbar navbar-expand-xxl healhub-navbar">
 
-                <div className="container-fluid px-4 px-lg-5">
+                <div className="container-fluid healhub-container">
 
                     <Link
                         to={
@@ -103,39 +125,21 @@ export default function Header() {
                                 ? "/doctor"
                                 : "/"
                         }
-                        className="navbar-brand me-4"
+                        className="navbar-brand healhub-brand"
                     >
                         <img
                             src={logo}
                             alt="Bệnh viện HealHub"
-                            style={{ height: "64px", width: "auto", objectFit: "contain" }}
+                            className="healhub-logo"
                         />
                     </Link>
 
-                    {/* =====================================
-                        MOBILE BUTTON
-                    ===================================== */}
-                    <button
-                        className="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#healHubNavbar"
-                        aria-controls="healHubNavbar"
-                        aria-expanded="false"
-                        aria-label="Toggle navigation"
-                    >
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-
-                    {/* =====================================
-                        MENU
-                    ===================================== */}
                     <div
                         className="collapse navbar-collapse"
                         id="healHubNavbar"
                     >
 
-                        <ul className="navbar-nav align-items-xl-center">
+                        <ul className="navbar-nav healhub-nav">
 
                             {/* PUBLIC */}
 
@@ -249,121 +253,114 @@ export default function Header() {
 
                         </ul>
 
-                        {/* =====================================
-                            RIGHT SIDE
-                        ===================================== */}
+                    </div>
 
-                        <div className="ms-auto d-flex align-items-center gap-2 header-actions">
+                    <div className="d-flex align-items-center gap-2 header-actions">
+                        {auth.isLoggedIn && <NotificationBell />}
 
-                            {auth.isLoggedIn && <NotificationBell />}
-
-                            {searchOpen ? (
-                                <form className="header-search-form" onSubmit={handleSearchSubmit}>
-                                    <input
-                                        type="search"
-                                        className="form-control"
-                                        placeholder="Tìm bác sĩ, chuyên khoa..."
-                                        aria-label="Tìm bác sĩ hoặc chuyên khoa"
-                                        value={searchQuery}
-                                        onChange={(event) => setSearchQuery(event.target.value)}
-                                        autoFocus
-                                    />
-                                    <button className="header-icon-button" type="submit" aria-label="Tìm kiếm">
-                                        <Search size={19} />
-                                    </button>
-                                </form>
-                            ) : (
-                                <button
-                                    type="button"
-                                    className="header-icon-button"
-                                    onClick={() => setSearchOpen(true)}
-                                    aria-label="Mở tìm kiếm"
-                                    title="Tìm kiếm"
-                                >
-                                    <Search size={20} />
+                        {searchOpen ? (
+                            <form className="header-search-form" onSubmit={handleSearchSubmit}>
+                                <input
+                                    type="search"
+                                    className="form-control"
+                                    placeholder="Tìm bác sĩ, chuyên khoa..."
+                                    aria-label="Tìm bác sĩ hoặc chuyên khoa"
+                                    value={searchQuery}
+                                    onChange={(event) => setSearchQuery(event.target.value)}
+                                    autoFocus
+                                />
+                                <button className="header-icon-button" type="submit" aria-label="Tìm kiếm">
+                                    <Search size={19} />
                                 </button>
-                            )}
-
-                            {/* ĐẶT LỊCH */}
+                            </form>
+                        ) : (
                             <button
                                 type="button"
-                                className="btn btn-primary fw-semibold px-4 me-2"
-                                onClick={handleBooking}
+                                className="header-icon-button"
+                                onClick={() => setSearchOpen(true)}
+                                aria-label="Mở tìm kiếm"
+                                title="Tìm kiếm"
                             >
-                                <i className="bi bi-calendar-check me-2"></i>
+                                <Search size={20} />
+                            </button>
+                        )}
 
-                                Đặt lịch khám
+                        <button
+                            type="button"
+                            className="btn btn-primary fw-semibold booking-cta"
+                            onClick={handleBooking}
+                        >
+                            <i className="bi bi-calendar-check me-2"></i>
+                            Đặt lịch khám
+                        </button>
+
+                        <div className="dropdown account-dropdown">
+                            <button
+                                type="button"
+                                className="account-trigger"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                                aria-label={auth.isLoggedIn ? "Mở menu tài khoản" : "Đăng nhập hoặc đăng ký"}
+                                title={auth.isLoggedIn ? "Tài khoản" : "Đăng nhập / Đăng ký"}
+                            >
+                                <span className="account-trigger-avatar" aria-hidden="true">
+                                    {auth.isLoggedIn
+                                        ? getInitials(auth.user?.fullName || auth.user?.FullName || auth.user?.username || "User")
+                                        : <UserRound size={19} />}
+                                </span>
+                                <span className="account-trigger-label">
+                                    {auth.isLoggedIn
+                                        ? auth.user?.fullName || auth.user?.FullName || "Tài khoản"
+                                        : "Tài khoản"}
+                                </span>
+                                <ChevronDown size={15} aria-hidden="true" />
                             </button>
 
-                            {/* ACCOUNT */}
-                            <div className="dropdown">
+                            <ul className={`dropdown-menu dropdown-menu-end account-menu ${!auth.isLoggedIn ? "account-menu-guest" : ""}`}>
+                                {!auth.isLoggedIn && (
+                                    <>
+                                        <li className="account-menu-heading">
+                                            <span className="account-menu-avatar">
+                                                <UserRound size={22} aria-hidden="true" />
+                                            </span>
+                                            <span>
+                                                <strong>Chào mừng bạn</strong>
+                                                <small>Truy cập tài khoản HealHub</small>
+                                            </span>
+                                        </li>
 
-                                <button
-                                    type="button"
-                                    className="header-icon-button"
-                                    data-bs-toggle="dropdown"
-                                    aria-expanded="false"
-                                    aria-label={auth.isLoggedIn ? "Mở menu tài khoản" : "Đăng nhập hoặc đăng ký"}
-                                    title={auth.isLoggedIn ? "Tài khoản" : "Đăng nhập / Đăng ký"}
-                                >
-                                    <UserRound size={20} aria-hidden="true" />
-                                </button>
+                                        <li className="account-menu-actions">
+                                            <Link className="btn account-menu-login" to="/login">
+                                                <LogIn size={17} aria-hidden="true" />
+                                                Đăng nhập
+                                            </Link>
+                                            <Link className="btn account-menu-register" to="/register">
+                                                <UserPlus size={17} aria-hidden="true" />
+                                                Đăng ký
+                                            </Link>
+                                        </li>
 
-                                <ul className={`dropdown-menu dropdown-menu-end account-menu ${!auth.isLoggedIn ? "account-menu-guest" : ""}`}>
+                                        <li className="account-menu-caption">
+                                            Tạo tài khoản bệnh nhân để đặt lịch khám trực tuyến.
+                                        </li>
+                                    </>
+                                )}
 
-                                    {/* =================================
-                                        GUEST
-                                    ================================= */}
-
-                                    {!auth.isLoggedIn && (
-                                        <>
-                                            <li className="account-menu-heading">
-                                                <span className="account-menu-avatar">
-                                                    <UserRound size={22} aria-hidden="true" />
+                                {auth.isLoggedIn && (
+                                    <>
+                                            <li className="account-menu-heading account-menu-profile">
+                                                <span className="account-menu-avatar account-menu-avatar--initials" aria-hidden="true">
+                                                    {getInitials(auth.user?.fullName || auth.user?.FullName || auth.user?.username || "User")}
                                                 </span>
-                                                <span>
-                                                    <strong>Chào mừng bạn</strong>
-                                                    <small>Truy cập tài khoản HealHub</small>
-                                                </span>
-                                            </li>
-
-                                            <li className="account-menu-actions">
-                                                <Link
-                                                    className="btn account-menu-login"
-                                                    to="/login"
-                                                >
-                                                    <LogIn size={17} aria-hidden="true" />
-                                                    Đăng nhập
-                                                </Link>
-                                                <Link
-                                                    className="btn account-menu-register"
-                                                    to="/register"
-                                                >
-                                                    <UserPlus size={17} aria-hidden="true" />
-                                                    Đăng ký
-                                                </Link>
-                                            </li>
-
-                                            <li className="account-menu-caption">
-                                                Tạo tài khoản bệnh nhân để đặt lịch khám trực tuyến.
-                                            </li>
-                                        </>
-                                    )}
-
-                                    {/* =================================
-                                        LOGGED IN
-                                    ================================= */}
-
-                                    {auth.isLoggedIn && (
-                                        <>
-                                            <li>
-                                                <span className="dropdown-item-text fw-semibold">
-                                                    <i className="bi bi-person-circle me-2"></i>
-
-                                                    {auth.user?.fullName ||
-                                                        auth.user?.FullName ||
-                                                        auth.user?.name ||
-                                                        "Tài khoản"}
+                                                <span className="account-menu-user-meta">
+                                                    <strong>
+                                                        {auth.user?.fullName ||
+                                                            auth.user?.FullName ||
+                                                            auth.user?.name ||
+                                                            "Tài khoản"}
+                                                    </strong>
+                                                    <small>{auth.user?.email || auth.user?.Email || auth.user?.username || ""}</small>
+                                                    <span className="account-menu-role">{getRoleLabel(auth.role)}</span>
                                                 </span>
                                             </li>
 
@@ -441,6 +438,41 @@ export default function Header() {
                                                 </>
                                             )}
 
+                                            {auth.role === "ADMIN" && (
+                                                <>
+                                                    <li>
+                                                        <Link className="dropdown-item account-menu-link" to="/admin">
+                                                            <i className="bi bi-speedometer2 me-2"></i>
+                                                            Trang quản trị
+                                                        </Link>
+                                                    </li>
+                                                    <li>
+                                                        <Link className="dropdown-item account-menu-link" to="/admin/users">
+                                                            <i className="bi bi-people me-2"></i>
+                                                            Quản lý người dùng
+                                                        </Link>
+                                                    </li>
+                                                </>
+                                            )}
+
+                                            {auth.role === "PHARMACIST" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/pharmacy">
+                                                        <i className="bi bi-capsule me-2"></i>
+                                                        Khu vực dược sĩ
+                                                    </Link>
+                                                </li>
+                                            )}
+
+                                            {auth.role === "CASHIER" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/cashier">
+                                                        <i className="bi bi-receipt me-2"></i>
+                                                        Khu vực thu ngân
+                                                    </Link>
+                                                </li>
+                                            )}
+
                                             <li>
                                                 <hr className="dropdown-divider" />
                                             </li>
@@ -448,23 +480,30 @@ export default function Header() {
                                             <li>
                                                 <button
                                                     type="button"
-                                                    className="dropdown-item text-danger"
+                                                    className="dropdown-item account-menu-logout"
                                                     onClick={handleLogout}
                                                 >
                                                     <i className="bi bi-box-arrow-right me-2"></i>
                                                     Đăng xuất
                                                 </button>
                                             </li>
-                                        </>
-                                    )}
-
-                                </ul>
-
-                            </div>
-
+                                    </>
+                                )}
+                            </ul>
                         </div>
-
                     </div>
+
+                    <button
+                        className="navbar-toggler healhub-toggler"
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target="#healHubNavbar"
+                        aria-controls="healHubNavbar"
+                        aria-expanded="false"
+                        aria-label="Mở menu điều hướng"
+                    >
+                        <span className="navbar-toggler-icon"></span>
+                    </button>
                 </div>
             </nav>
         </header>

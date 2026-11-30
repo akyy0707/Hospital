@@ -183,20 +183,19 @@ public class AuthService : IAuthService
         await _context.SaveChangesAsync();
 
         // =====================================================
-        // Default role = PATIENT
-        // RoleId = 3 theo seed database hiện tại
+        // Assign the ADMIN role from the role table.
         // =====================================================
 
-        var patientRole = await _context.Roles
+        var adminRole = await _context.Roles
             .FirstOrDefaultAsync(x => x.RoleName == "ADMIN");
 
-        if (patientRole == null)
-            throw new Exception("Không tìm thấy role PATIENT.");
+        if (adminRole == null)
+            throw new Exception("Không tìm thấy role ADMIN.");
 
         var userRole = new UserRole
         {
             UserId = user.UserId,
-            RoleId = patientRole.RoleId
+            RoleId = adminRole.RoleId
         };
 
         _context.UserRoles.Add(userRole);

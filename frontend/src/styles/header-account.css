@@ -1,9 +1,10 @@
 .account-menu {
-    min-width: 13rem;
+    min-width: 16rem;
     padding: 0.45rem;
     border: 1px solid #dce5ec;
-    border-radius: 12px;
-    box-shadow: 0 14px 36px rgba(17, 39, 56, 0.16);
+    border-radius: 15px;
+    box-shadow: 0 18px 48px rgba(17, 39, 56, 0.18);
+    animation: account-menu-appear 140ms ease-out;
 }
 
 .account-menu-guest {
@@ -18,6 +19,148 @@
     gap: 0.8rem;
     padding: 0.2rem 0.1rem 1rem;
     color: #17354a;
+}
+
+.account-menu-profile {
+    padding: 0.55rem 0.5rem 0.85rem;
+    border-bottom: 1px solid #e7edf1;
+}
+
+.account-menu-avatar--initials {
+    display: grid;
+    width: 2.8rem;
+    height: 2.8rem;
+    flex-basis: 2.8rem;
+    place-items: center;
+    border-radius: 50%;
+    background: linear-gradient(140deg, #087f8c, #36a49c);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.account-menu-user-meta {
+    display: grid;
+    min-width: 0;
+    gap: 0.12rem;
+}
+
+.account-menu-user-meta strong,
+.account-menu-user-meta small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.account-menu-user-meta strong {
+    color: #17354a;
+    font-size: 0.91rem;
+}
+
+.account-menu-user-meta small {
+    color: #637583;
+    font-size: 0.73rem;
+}
+
+.account-menu-role {
+    width: fit-content;
+    margin-top: 0.15rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: #e8f4f3;
+    color: #17665f;
+    font-size: 0.67rem;
+    font-weight: 700;
+}
+
+.account-menu-link {
+    min-height: 2.5rem;
+    align-content: center;
+    border-radius: 8px;
+    color: #405664;
+    font-size: 0.86rem;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.account-menu-link:hover,
+.account-menu-link:focus-visible {
+    background: #f0f8f8;
+    color: #087f8c;
+}
+
+.account-menu-logout {
+    min-height: 2.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.account-menu-logout:hover,
+.account-menu-logout:focus-visible {
+    background: #fff1f1;
+    color: #a82d38 !important;
+}
+
+.account-dropdown {
+    position: relative;
+}
+
+.account-trigger {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.65rem 0.25rem 0.3rem;
+    border: 1px solid #d7e2e8;
+    border-radius: 999px;
+    background: #fff;
+    color: #17415a;
+    font-size: 0.84rem;
+    font-weight: 600;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.account-trigger:hover,
+.account-trigger:focus-visible,
+.account-trigger[aria-expanded="true"] {
+    border-color: #087f8c;
+    background: #edf8f8;
+    color: #087f8c;
+}
+
+.account-trigger:focus-visible {
+    outline: 3px solid rgba(8, 127, 140, 0.2);
+    outline-offset: 2px;
+}
+
+.account-trigger-avatar {
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    flex: 0 0 2.25rem;
+    place-items: center;
+    border-radius: 50%;
+    background: #e8f4f3;
+    color: #17665f;
+    font-size: 0.73rem;
+    font-weight: 700;
+}
+
+.account-trigger-label {
+    max-width: 8.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@keyframes account-menu-appear {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .account-menu-avatar {
@@ -95,6 +238,173 @@
     color: #637583;
     font-size: 0.77rem;
     line-height: 1.45;
+}
+
+.healhub-header {
+    position: relative;
+    z-index: 1020;
+    border-top: 3px solid #087f8c;
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 5px 24px rgba(23, 53, 74, 0.08);
+    backdrop-filter: blur(14px);
+}
+
+.healhub-navbar {
+    min-height: 78px;
+    padding: 0;
+    background: transparent;
+}
+
+.healhub-container {
+    width: min(100%, 1600px);
+    min-height: 78px;
+    gap: clamp(0.7rem, 1.4vw, 1.5rem);
+    padding-inline: clamp(1rem, 3.2vw, 3rem);
+}
+
+.healhub-brand {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    padding: 0;
+    margin: 0;
+}
+
+.healhub-logo {
+    display: block;
+    width: auto;
+    height: 56px;
+    object-fit: contain;
+}
+
+.healhub-nav {
+    align-items: center;
+    gap: 0.2rem;
+    white-space: nowrap;
+}
+
+.healhub-nav-link {
+    position: relative;
+    padding: 0.68rem 0.8rem !important;
+    border-radius: 999px;
+    color: #435663;
+    font-size: 0.88rem;
+    font-weight: 600 !important;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.healhub-nav-link:hover,
+.healhub-nav-link:focus-visible {
+    background: #f0f8f8;
+    color: #087f8c;
+}
+
+.healhub-nav-link.is-active {
+    background: #eaf6f5;
+    color: #087f8c;
+}
+
+.healhub-nav-link:focus-visible {
+    outline: 3px solid rgba(8, 127, 140, 0.18);
+    outline-offset: 2px;
+}
+
+.header-actions {
+    margin-left: auto;
+    gap: 0.55rem !important;
+}
+
+.booking-cta {
+    min-height: 44px;
+    padding: 0.6rem 1.05rem;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #087f8c, #1267bd);
+    box-shadow: 0 5px 12px rgba(8, 127, 140, 0.2);
+    font-size: 0.84rem;
+    white-space: nowrap;
+    transition: box-shadow 150ms ease, transform 150ms ease;
+}
+
+.booking-cta:hover,
+.booking-cta:focus-visible {
+    background: linear-gradient(135deg, #076f7a, #105ba8);
+    box-shadow: 0 7px 16px rgba(8, 127, 140, 0.27);
+    transform: translateY(-1px);
+}
+
+.healhub-toggler {
+    flex: 0 0 auto;
+    padding: 0.45rem 0.55rem;
+    border-color: #d7e2e8;
+    border-radius: 10px;
+}
+
+.healhub-toggler:focus {
+    box-shadow: 0 0 0 0.2rem rgba(8, 127, 140, 0.15);
+}
+
+@media (max-width: 1399.98px) {
+    .healhub-container {
+        flex-wrap: wrap;
+        padding-block: 0.65rem;
+    }
+
+    .healhub-brand {
+        order: 1;
+    }
+
+    .header-actions {
+        order: 2;
+        margin-left: auto;
+    }
+
+    .healhub-toggler {
+        order: 3;
+    }
+
+    .healhub-navbar .navbar-collapse {
+        order: 4;
+        flex-basis: 100%;
+        padding: 0.6rem 0 0.15rem;
+        margin-top: 0.3rem;
+        border-top: 1px solid #edf1f3;
+    }
+
+    .healhub-nav {
+        align-items: stretch;
+        gap: 0.15rem;
+        white-space: normal;
+    }
+
+    .healhub-nav-link {
+        padding: 0.65rem 0.8rem !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .healhub-container {
+        min-height: 66px;
+        gap: 0.4rem;
+        padding-inline: 0.75rem;
+    }
+
+    .healhub-logo {
+        height: 46px;
+        max-width: 126px;
+    }
+
+    .header-actions {
+        gap: 0.3rem !important;
+    }
+
+    .header-actions .booking-cta {
+        display: none;
+    }
+
+    .healhub-toggler {
+        padding: 0.36rem 0.42rem;
+    }
 }
 
 .header-actions {
@@ -298,5 +608,14 @@
         top: calc(100% + 0.45rem);
         right: 0.75rem;
         width: calc(100vw - 1.5rem);
+    }
+
+    .account-trigger {
+        gap: 0.25rem;
+        padding-right: 0.45rem;
+    }
+
+    .account-trigger-label {
+        display: none;
     }
 }

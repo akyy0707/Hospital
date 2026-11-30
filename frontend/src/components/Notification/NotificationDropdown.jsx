@@ -1,13 +1,21 @@
-import React from "react";
-import { useNotifications } from "../../context/NotificationContext";
+import { useNotifications } from "../../context/useNotifications";
+import { useNavigate } from "react-router-dom";
 
 const NotificationDropdown = ({ onClose }) => {
+    const navigate = useNavigate();
     const {
         notifications,
         markAsRead,
         markAllAsRead,
         deleteNotification,
     } = useNotifications();
+    const typeLabels = {
+        GENERAL: "Chung",
+        APPOINTMENT: "Lịch hẹn",
+        BILLING: "Viện phí",
+        PRESCRIPTION: "Đơn thuốc",
+        SYSTEM: "Hệ thống",
+    };
 
     const handleNotificationClick = async (
         notification
@@ -21,8 +29,7 @@ const NotificationDropdown = ({ onClose }) => {
         onClose();
 
         if (notification.link) {
-            window.location.href =
-                notification.link;
+            navigate(notification.link);
         }
     };
 
@@ -94,6 +101,11 @@ const NotificationDropdown = ({ onClose }) => {
                                     {
                                         notification.message
                                     }
+                                </div>
+
+                                <div className="notification-time">
+                                    {typeLabels[notification.type] || typeLabels.GENERAL}
+                                    {notification.referenceId ? ` · #${notification.referenceId}` : ""}
                                 </div>
 
                                 <div className="notification-time">

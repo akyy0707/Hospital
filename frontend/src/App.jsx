@@ -34,6 +34,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminDepartments from "./pages/admin/AdminDepartments";
 import AppointmentSlotsPage from "./pages/admin/AppointmentSlotsPage";
 import UserManager from "./pages/admin/UserManager";
+import AdminNotifications from "./pages/admin/AdminNotifications";
 import DoctorDashboard from "./pages/doctor/DoctorDashboard";
 import DoctorProfilePage from "./pages/doctor/DoctorProfilePage";
 import DoctorSchedulesPage from "./pages/doctor/DoctorSchedulesPage";
@@ -53,6 +54,7 @@ import News from "./pages/News";
 import MedicineManagement from "./pages/MedicineManagement";
 import MedicalRecordsWorkspace from "./pages/MedicalRecordsWorkspace";
 import PharmacyWorkspace from "./pages/PharmacyWorkspace";
+import InvoiceDashboard from "./pages/billing/InvoiceDashboard";
 
 // =====================================================
 // PATIENT
@@ -117,7 +119,13 @@ function RequireRole({ role, children }) {
   }
 
   if (currentRole !== role) {
-    return <Navigate to={currentRole === "ADMIN" ? "/admin" : "/dashboard"} replace />;
+    const home = {
+      ADMIN: "/admin",
+      DOCTOR: "/doctor",
+      PHARMACIST: "/pharmacy",
+      CASHIER: "/cashier",
+    }[currentRole] || "/dashboard";
+    return <Navigate to={home} replace />;
   }
 
   return children;
@@ -209,6 +217,15 @@ function App() {
                 <MainLayout>
                   <PharmacyWorkspace />
                 </MainLayout>
+              </RequireRole>
+            }
+          />
+
+          <Route
+            path="/cashier"
+            element={
+              <RequireRole role="CASHIER">
+                <InvoiceDashboard />
               </RequireRole>
             }
           />
@@ -338,7 +355,9 @@ function App() {
           <Route
             path="/admin"
             element={
-              <AdminDashboardLayout />
+              <RequireRole role="ADMIN">
+                <AdminDashboardLayout />
+              </RequireRole>
             }
           >
             <Route
@@ -353,6 +372,11 @@ function App() {
               element={
                 <UserManager />
               }
+            />
+
+            <Route
+              path="notifications"
+              element={<AdminNotifications />}
             />
 
             <Route
@@ -389,6 +413,11 @@ function App() {
             <Route
               path="appointment-slots"
               element={<AppointmentSlotsPage />}
+            />
+
+            <Route
+              path="payments"
+              element={<InvoiceDashboard />}
             />
 
           </Route>

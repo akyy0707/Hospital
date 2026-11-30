@@ -9,6 +9,7 @@ import {
     X,
     Building2,
     Clock3,
+    Bell,
 } from "lucide-react";
 
 import "../../styles/admin/admin-sidebar.css";
@@ -23,6 +24,11 @@ const menuItems = [
         name: "Người dùng",
         path: "/admin/users",
         icon: Users,
+    },
+    {
+        name: "Thông báo",
+        path: "/admin/notifications",
+        icon: Bell,
     },
     {
         name: "Bác sĩ",

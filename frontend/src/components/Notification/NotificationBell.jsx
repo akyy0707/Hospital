@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Bell } from "lucide-react";
-import { useNotifications } from "../../context/NotificationContext";
+import { useNotifications } from "../../context/useNotifications";
 import NotificationDropdown from "./NotificationDropdown";
 
 const NotificationBell = () => {

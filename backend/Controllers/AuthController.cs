@@ -2,6 +2,7 @@ using backend.DTOs.Auth;
 using backend.Services.AuthService;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace backend.Controllers;
 
@@ -47,6 +48,7 @@ public class AuthController : ControllerBase
     // =========================================================
     
     [HttpPost("register-admin")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> RegisterAdmin(
         RegisterRequest request)
     {

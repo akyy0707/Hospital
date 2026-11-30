@@ -15,6 +15,9 @@ public static class DbSeeder
         await SeedDoctorsAsync(context);
         await SeedDoctorSchedulesAsync(context);
         await SeedServicesAsync(context);
+        await SeedCashierAsync(context);
+        await SeedDemoPatientAsync(context);
+        await SeedDemoInvoiceAsync(context);
     }
 
     private static async Task SeedPharmacistAsync(HospitalDbContext context)
@@ -245,6 +248,264 @@ public static class DbSeeder
             });
         }
 
+        await context.SaveChangesAsync();
+
+        foreach (var doctor in doctors)
+        {
+            var user = await context.Users
+                .FirstAsync(u => u.Username == doctor.Username);
+            await EnsureUserRoleAsync(context, user.UserId, "DOCTOR");
+        }
+    }
+
+    private static async Task EnsureUserRoleAsync(
+        HospitalDbContext context,
+        int userId,
+        string roleName)
+    {
+        var role = await context.Roles
+            .FirstOrDefaultAsync(x => x.RoleName == roleName);
+        if (role == null)
+            throw new InvalidOperationException($"Không tìm thấy role {roleName}.");
+
+        var hasRole = await context.UserRoles
+            .AnyAsync(x => x.UserId == userId && x.RoleId == role.RoleId);
+        if (hasRole)
+            return;
+
+        context.UserRoles.Add(new UserRole
+        {
+            UserId = userId,
+            RoleId = role.RoleId
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedCashierAsync(HospitalDbContext context)
+    {
+        const string username = "cashier.demo";
+        const string email = "cashier.demo@hospital.vn";
+
+        var user = await context.Users
+            .FirstOrDefaultAsync(x => x.Username == username || x.Email == email);
+
+        if (user == null)
+        {
+            user = new User
+            {
+                Username = username,
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+                FullName = "Thu ngân kiểm thử",
+                Phone = "0901000010",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            context.Users.Add(user);
+            await context.SaveChangesAsync();
+        }
+        else
+        {
+            user.IsActive = true;
+            await context.SaveChangesAsync();
+        }
+
+        await EnsureUserRoleAsync(context, user.UserId, "CASHIER");
+    }
+
+    private static async Task SeedDemoPatientAsync(HospitalDbContext context)
+    {
+        const string username = "patient.demo";
+        const string email = "patient.demo@hospital.vn";
+
+        var user = await context.Users
+            .FirstOrDefaultAsync(x => x.Username == username || x.Email == email);
+
+        if (user == null)
+        {
+            user = new User
+            {
+                Username = username,
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+                FullName = "Nguyễn Minh An",
+                Phone = "0901000011",
+                Gender = "Male",
+                DateOfBirth = new DateTime(1995, 5, 12),
+                Address = "Quận 1, TP. Hồ Chí Minh",
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            context.Users.Add(user);
+            await context.SaveChangesAsync();
+        }
+        else
+        {
+            user.IsActive = true;
+            await context.SaveChangesAsync();
+        }
+
+        await EnsureUserRoleAsync(context, user.UserId, "PATIENT");
+
+        var patient = await context.Patients
+            .FirstOrDefaultAsync(x => x.UserId == user.UserId);
+        if (patient == null)
+        {
+            context.Patients.Add(new Patient
+            {
+                UserId = user.UserId,
+                PatientCode = $"BN{user.UserId:D6}",
+                BloodType = "O+",
+                InsuranceNumber = "DEMO-INS-0001",
+                CreatedAt = DateTime.UtcNow
+            });
+            await context.SaveChangesAsync();
+        }
+    }
+
+    private static async Task SeedDemoInvoiceAsync(HospitalDbContext context)
+    {
+        var patient = await context.Patients
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.User.Username == "patient.demo");
+        var cashier = await context.Users
+            .FirstOrDefaultAsync(x => x.Username == "cashier.demo");
+        var doctor = await context.Doctors
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.User.Username == "doctor.nguyen");
+        var service = await context.Services
+            .FirstOrDefaultAsync(x => x.ServiceName == "Phòng khám Tim mạch");
+
+        if (patient == null || cashier == null || doctor == null || service == null)
+            throw new InvalidOperationException("Không đủ dữ liệu để tạo hóa đơn kiểm thử.");
+
+        var appointment = await context.Appointments
+            .FirstOrDefaultAsync(x => x.AppointmentCode == "DEMO-BILL-001");
+
+        if (appointment == null)
+        {
+            var appointmentDate = DateTime.Today.AddDays(1);
+            var weekday = appointmentDate.DayOfWeek == DayOfWeek.Sunday
+                ? (byte)7
+                : (byte)appointmentDate.DayOfWeek;
+            var schedule = await context.DoctorSchedules
+                .FirstOrDefaultAsync(x =>
+                    x.DoctorId == doctor.DoctorId &&
+                    x.DayOfWeek == weekday &&
+                    x.StartTime == new TimeSpan(9, 0, 0) &&
+                    x.EndTime == new TimeSpan(12, 0, 0));
+
+            if (schedule == null)
+            {
+                schedule = new DoctorSchedule
+                {
+                    DoctorId = doctor.DoctorId,
+                    DayOfWeek = weekday,
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(12, 0, 0),
+                    DurationMinutes = 30,
+                    Session = "Morning",
+                    MaxPatients = 8,
+                    IsActive = true,
+                    Status = "Approved"
+                };
+                context.DoctorSchedules.Add(schedule);
+                await context.SaveChangesAsync();
+            }
+
+            var slot = await context.AppointmentSlots
+                .FirstOrDefaultAsync(x =>
+                    x.ScheduleId == schedule.ScheduleId &&
+                    x.SlotDate == appointmentDate &&
+                    x.StartTime == new TimeSpan(9, 0, 0));
+
+            if (slot == null)
+            {
+                slot = new AppointmentSlot
+                {
+                    ScheduleId = schedule.ScheduleId,
+                    SlotDate = appointmentDate,
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(9, 30, 0),
+                    Status = "Booked",
+                    MaxPatients = 1,
+                    BookedCount = 1
+                };
+                context.AppointmentSlots.Add(slot);
+                await context.SaveChangesAsync();
+            }
+
+            appointment = new Appointment
+            {
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                DepartmentId = service.DepartmentId,
+                ServiceId = service.ServiceId,
+                SlotId = slot.SlotId,
+                AppointmentCode = "DEMO-BILL-001",
+                AppointmentDate = appointmentDate,
+                Reason = "Khám tim mạch (dữ liệu kiểm thử)",
+                Status = "Completed",
+                CreatedAt = DateTime.UtcNow
+            };
+            context.Appointments.Add(appointment);
+            await context.SaveChangesAsync();
+        }
+
+        var encounter = await context.Encounters
+            .FirstOrDefaultAsync(x => x.AppointmentId == appointment.AppointmentId);
+        if (encounter == null)
+        {
+            encounter = new Encounter
+            {
+                PatientId = patient.PatientId,
+                AppointmentId = appointment.AppointmentId,
+                DoctorId = doctor.DoctorId,
+                DepartmentId = service.DepartmentId,
+                Status = "Closed",
+                CheckedInAt = DateTime.UtcNow.AddHours(-1),
+                ClosedAt = DateTime.UtcNow
+            };
+            context.Encounters.Add(encounter);
+            await context.SaveChangesAsync();
+        }
+
+        if (await context.Invoices.AnyAsync(x => x.EncounterId == encounter.EncounterId))
+            return;
+
+        var orderItem = new ServiceOrderItem
+        {
+            EncounterId = encounter.EncounterId,
+            ServiceId = service.ServiceId,
+            Description = service.ServiceName,
+            Quantity = 1,
+            UnitPrice = service.Price,
+            CreatedAt = DateTime.UtcNow
+        };
+        var invoice = new Invoice
+        {
+            EncounterId = encounter.EncounterId,
+            PatientId = patient.PatientId,
+            CashierUserId = cashier.UserId,
+            InvoiceNumber = "INV-DEMO-UNPAID-001",
+            Status = "Unpaid",
+            TotalAmount = service.Price,
+            CreatedAt = DateTime.UtcNow,
+            Items = new List<InvoiceItem>
+            {
+                new()
+                {
+                    Description = service.ServiceName,
+                    ServiceOrderItem = orderItem,
+                    Quantity = 1,
+                    UnitPrice = service.Price,
+                    LineTotal = service.Price
+                }
+            }
+        };
+        context.Invoices.Add(invoice);
         await context.SaveChangesAsync();
     }
 

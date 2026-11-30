@@ -70,6 +70,10 @@ function Login() {
                 navigate("/admin");
             } else if (role === "DOCTOR") {
                 navigate("/doctor");
+            } else if (role === "PHARMACIST") {
+                navigate("/pharmacy");
+            } else if (role === "CASHIER") {
+                navigate("/cashier");
             } else if (destination) {
                 navigate(destination, {
                     replace: true,

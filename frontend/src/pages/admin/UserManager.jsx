@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
-    Search,
     Lock,
     Unlock,
     Edit,
-    Trash2,
     X,
     UserPlus,
+    Search,
+    Users,
+    UserRoundCheck,
+    UserRoundX,
 } from "lucide-react";
 
 import adminService from "../../services/adminService";
@@ -45,21 +47,15 @@ function UserManager() {
 
     const [formError, setFormError] = useState("");
 
-    useEffect(() => {
-        loadUsers();
-    }, []);
-
     // =========================
     // LOAD USERS
     // =========================
 
-    const loadUsers = async () => {
+    const loadUsers = useCallback(async () => {
         try {
-            setLoading(true);
-            setError("");
-
             const data = await adminService.getUsers();
 
+            setError("");
             setUsers(
                 Array.isArray(data)
                     ? data
@@ -75,7 +71,13 @@ function UserManager() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        // Initial account loading is an external synchronization.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        loadUsers();
+    }, [loadUsers]);
 
     // =========================
     // LOCK / UNLOCK
@@ -199,7 +201,7 @@ function UserManager() {
         setFormError("");
 
         if (!formData.username.trim()) {
-            setFormError("Username không được để trống.");
+            setFormError("Tên đăng nhập không được để trống.");
             return;
         }
 
@@ -285,35 +287,6 @@ function UserManager() {
     };
 
     // =========================
-    // DELETE
-    // =========================
-
-    const handleDelete = async (user) => {
-        const userId =
-            user.userId ??
-            user.id;
-
-        const confirmed = window.confirm(
-            `Bạn có chắc muốn xóa tài khoản "${user.username}" không?`
-        );
-
-        if (!confirmed) return;
-
-        try {
-            await adminService.deleteUser(userId);
-
-            await loadUsers();
-        } catch (err) {
-            console.error(err);
-
-            setError(
-                err.response?.data?.message ||
-                    "Không thể xóa người dùng."
-            );
-        }
-    };
-
-    // =========================
     // ROLE
     // =========================
 
@@ -330,6 +303,12 @@ function UserManager() {
             case "PATIENT":
                 return "role-patient";
 
+            case "PHARMACIST":
+                return "role-pharmacist";
+
+            case "CASHIER":
+                return "role-cashier";
+
             default:
                 return "role-default";
         }
@@ -340,16 +319,22 @@ function UserManager() {
             role?.toString().toUpperCase()
         ) {
             case "ADMIN":
-                return "ADMIN";
+                return "Quản trị viên";
 
             case "DOCTOR":
-                return "DOCTOR";
+                return "Bác sĩ";
 
             case "PATIENT":
-                return "PATIENT";
+                return "Bệnh nhân";
+
+            case "PHARMACIST":
+                return "Dược sĩ";
+
+            case "CASHIER":
+                return "Thu ngân";
 
             default:
-                return role || "USER";
+                return role || "Người dùng";
         }
     };
 
@@ -383,27 +368,41 @@ function UserManager() {
                 HEADER
             ========================= */}
 
-            <div className="d-flex justify-content-between align-items-center mb-4">
+            <div className="user-manager-header">
 
                 <div>
-                    <h2 className="fw-bold mb-1">
+                    <span className="user-manager-eyebrow">QUẢN TRỊ HỆ THỐNG</span>
+                    <h2>
                         Quản lý người dùng
                     </h2>
 
-                    <p className="text-muted mb-0">
-                        Quản lý tài khoản và phân quyền
-                        người dùng.
+                    <p>
+                        Quản lý tài khoản, vai trò và trạng thái truy cập.
                     </p>
                 </div>
 
                 <button
-                    className="btn btn-primary rounded-pill px-4 d-flex align-items-center gap-2"
+                    type="button"
+                    className="user-manager-create"
                     onClick={openCreateModal}
                 >
-                    <UserPlus size={18} />
-
-                    Thêm người dùng
+                    <UserPlus size={18} /> Thêm người dùng
                 </button>
+            </div>
+
+            <div className="user-manager-stats">
+                <article className="user-stat-card">
+                    <span className="user-stat-icon user-stat-icon--total"><Users size={20} /></span>
+                    <div><strong>{users.length}</strong><span>Tổng người dùng</span></div>
+                </article>
+                <article className="user-stat-card">
+                    <span className="user-stat-icon user-stat-icon--active"><UserRoundCheck size={20} /></span>
+                    <div><strong>{users.filter((user) => user.isActive).length}</strong><span>Đang hoạt động</span></div>
+                </article>
+                <article className="user-stat-card">
+                    <span className="user-stat-icon user-stat-icon--locked"><UserRoundX size={20} /></span>
+                    <div><strong>{users.filter((user) => !user.isActive).length}</strong><span>Đã khóa</span></div>
+                </article>
             </div>
 
             {/* =========================
@@ -415,6 +414,7 @@ function UserManager() {
                     <span>{error}</span>
 
                     <button
+                        type="button"
                         className="btn-close"
                         onClick={() =>
                             setError("")
@@ -427,17 +427,23 @@ function UserManager() {
                 USER TABLE
             ========================= */}
 
-            <div className="card border-0 modern-shadow rounded-4">
+            <div className="user-manager-panel">
 
-                <div className="card-body">
+                <div className="user-manager-panel-heading">
+                    <div>
+                        <h3>Danh sách tài khoản</h3>
+                        <p>{filteredUsers.length} kết quả</p>
+                    </div>
 
                     {/* SEARCH */}
 
-                    <div className="position-relative mb-4">
+                    <label className="user-search-wrap">
+                        <Search size={18} aria-hidden="true" />
                         <input
                             type="text"
                             className="form-control user-search"
-                            placeholder="Tìm username, email, họ tên..."
+                            placeholder="Tìm theo tên, tên đăng nhập hoặc email..."
+                            aria-label="Tìm người dùng"
                             value={search}
                             onChange={(e) =>
                                 setSearch(
@@ -445,27 +451,29 @@ function UserManager() {
                                 )
                             }
                         />
-                    </div>
+                    </label>
+                </div>
 
                     {/* TABLE */}
 
                     {loading ? (
-                        <div className="text-center py-5">
+                        <div className="user-manager-loading" role="status">
                             <div className="spinner-border text-primary" />
+                            <span>Đang tải danh sách người dùng...</span>
                         </div>
                     ) : (
-                        <div className="table-responsive">
+                        <div className="table-responsive user-manager-table-wrap">
 
-                            <table className="table align-middle">
+                            <table className="table align-middle user-manager-table">
 
                                 <thead>
                                     <tr>
-                                        <th>User</th>
+                                        <th>Người dùng</th>
                                         <th>Email</th>
-                                        <th>Role</th>
+                                        <th>Vai trò</th>
                                         <th>Trạng thái</th>
 
-                                        <th className="text-end">
+                                        <th className="text-end user-actions-heading">
                                             Thao tác
                                         </th>
                                     </tr>
@@ -477,10 +485,9 @@ function UserManager() {
                                         <tr>
                                             <td
                                                 colSpan="5"
-                                                className="text-center py-5 text-muted"
+                                                className="user-manager-empty"
                                             >
-                                                Không tìm thấy
-                                                người dùng.
+                                                Không tìm thấy người dùng phù hợp.
                                             </td>
                                         </tr>
                                     ) : (
@@ -508,17 +515,14 @@ function UserManager() {
 
                                                         <td>
 
-                                                            <div className="fw-semibold">
+                                                            <div className="user-name">
                                                                 {
                                                                     user.fullName
                                                                 }
                                                             </div>
 
-                                                            <small className="text-muted">
-                                                                @
-                                                                {
-                                                                    user.username
-                                                                }
+                                                            <small className="user-username">
+                                                                @{user.username}
                                                             </small>
 
                                                         </td>
@@ -593,7 +597,8 @@ function UserManager() {
 
                                                                 {user.isActive ? (
                                                                     <button
-                                                                        className="user-action-btn"
+                                                                        className="user-action-btn lock-btn"
+                                                                        type="button"
                                                                         title="Khóa tài khoản"
                                                                         onClick={() =>
                                                                             handleLock(
@@ -609,7 +614,8 @@ function UserManager() {
                                                                     </button>
                                                                 ) : (
                                                                     <button
-                                                                        className="user-action-btn"
+                                                                        className="user-action-btn unlock-btn"
+                                                                        type="button"
                                                                         title="Mở khóa tài khoản"
                                                                         onClick={() =>
                                                                             handleUnlock(
@@ -625,23 +631,6 @@ function UserManager() {
                                                                     </button>
                                                                 )}
 
-                                                                {/* DELETE */}
-
-                                                                {/* <button
-                                                                    className="user-action-btn delete-btn"
-                                                                    title="Xóa người dùng"
-                                                                    onClick={() =>
-                                                                        handleDelete(
-                                                                            user
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <Trash2
-                                                                        size={
-                                                                            16
-                                                                        }
-                                                                    />
-                                                                </button> */}
 
                                                             </div>
 
@@ -661,7 +650,6 @@ function UserManager() {
                     )}
 
                 </div>
-            </div>
 
             {/* =========================
                 CREATE / EDIT MODAL
@@ -680,14 +668,14 @@ function UserManager() {
                     }}
                 >
 
-                    <div className="user-modal">
+                    <div className="user-modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
 
                         {/* MODAL HEADER */}
 
                         <div className="user-modal-header">
 
                             <div>
-                                <h4>
+                                <h4 id="user-modal-title">
                                     {editingUser
                                         ? "Sửa người dùng"
                                         : "Thêm người dùng"}
@@ -737,7 +725,7 @@ function UserManager() {
                                     <div className="col-md-6">
 
                                         <label className="form-label">
-                                            Username
+                                            Tên đăng nhập
                                             <span className="required">
                                                 *
                                             </span>
@@ -756,7 +744,7 @@ function UserManager() {
                                             disabled={
                                                 !!editingUser
                                             }
-                                            placeholder="Nhập username"
+                                            placeholder="Nhập tên đăng nhập"
                                         />
 
                                     </div>
@@ -841,7 +829,7 @@ function UserManager() {
                                     <div className="col-md-6">
 
                                         <label className="form-label">
-                                            Role
+                                            Vai trò
                                             <span className="required">
                                                 *
                                             </span>
@@ -857,17 +845,15 @@ function UserManager() {
                                                 handleChange
                                             }
                                         >
-                                            <option value="PATIENT">
-                                                PATIENT
-                                            </option>
+                                            <option value="PATIENT">Bệnh nhân</option>
 
-                                            <option value="DOCTOR">
-                                                DOCTOR
-                                            </option>
+                                            <option value="DOCTOR">Bác sĩ</option>
 
-                                            <option value="ADMIN">
-                                                ADMIN
-                                            </option>
+                                            <option value="ADMIN">Quản trị viên</option>
+
+                                            <option value="PHARMACIST">Dược sĩ</option>
+
+                                            <option value="CASHIER">Thu ngân</option>
                                         </select>
 
                                         <div
@@ -875,10 +861,7 @@ function UserManager() {
                                                 formData.role
                                             )}`}
                                         >
-                                            Role đang chọn:{" "}
-                                            {
-                                                formData.role
-                                            }
+                                            Vai trò đang chọn: {getRoleName(formData.role)}
                                         </div>
 
                                     </div>

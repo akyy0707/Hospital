@@ -204,6 +204,17 @@ public class UserService : IUserService
             }
         };
 
+        if (roleName == "PATIENT" &&
+            !await _context.Patients.AnyAsync(x => x.UserId == userId))
+        {
+            _context.Patients.Add(new backend.Models.Patient
+            {
+                UserId = userId,
+                PatientCode = $"BN{userId:D6}",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
         await _context.SaveChangesAsync();
 
         return true;
@@ -328,6 +339,8 @@ public class UserService : IUserService
             throw new InvalidOperationException(
                 "Role không tồn tại.");
 
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+
         var user = new backend.Models.User
         {
             Username = username,
@@ -354,7 +367,18 @@ public class UserService : IUserService
             }
         );
 
+        if (roleName == "PATIENT")
+        {
+            _context.Patients.Add(new backend.Models.Patient
+            {
+                UserId = user.UserId,
+                PatientCode = $"BN{user.UserId:D6}",
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         await _context.Entry(user)
             .Collection(x => x.UserRoles)
@@ -500,6 +524,17 @@ public async Task<UserResponse?> UpdateUserByAdminAsync(
             RoleId = role.RoleId
         }
     };
+
+    if (roleName == "PATIENT" &&
+        !await _context.Patients.AnyAsync(x => x.UserId == userId))
+    {
+        _context.Patients.Add(new backend.Models.Patient
+        {
+            UserId = userId,
+            PatientCode = $"BN{userId:D6}",
+            CreatedAt = DateTime.UtcNow
+        });
+    }
 
     await _context.SaveChangesAsync();
 

@@ -49,6 +49,11 @@ public class HospitalDbContext : DbContext
     public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
     public DbSet<Dispensation> Dispensations => Set<Dispensation>();
     public DbSet<DispensationItem> DispensationItems => Set<DispensationItem>();
+    public DbSet<ServiceOrderItem> ServiceOrderItems => Set<ServiceOrderItem>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -966,6 +971,102 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.MedicineBatch)
                 .WithMany(x => x.DispensationItems)
                 .HasForeignKey(x => x.MedicineBatchId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ServiceOrderItem>(entity =>
+        {
+            entity.HasKey(x => x.ServiceOrderItemId);
+            entity.Property(x => x.Description).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
+            entity.HasOne(x => x.Encounter)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Service)
+                .WithMany()
+                .HasForeignKey(x => x.ServiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Invoice>(entity =>
+        {
+            entity.HasKey(x => x.InvoiceId);
+            entity.Property(x => x.InvoiceNumber).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.TotalAmount).HasColumnType("decimal(18,2)");
+            entity.HasIndex(x => x.InvoiceNumber).IsUnique();
+            entity.HasIndex(x => x.EncounterId).IsUnique();
+            entity.HasOne(x => x.Encounter)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Patient)
+                .WithMany()
+                .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.CashierUser)
+                .WithMany()
+                .HasForeignKey(x => x.CashierUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<InvoiceItem>(entity =>
+        {
+            entity.HasKey(x => x.InvoiceItemId);
+            entity.Property(x => x.Description).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
+            entity.Property(x => x.LineTotal).HasColumnType("decimal(18,2)");
+            entity.HasOne(x => x.ServiceOrderItem)
+                .WithMany(x => x.InvoiceItems)
+                .HasForeignKey(x => x.ServiceOrderItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.DispensationItem)
+                .WithMany()
+                .HasForeignKey(x => x.DispensationItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.Invoice)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.InvoiceId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Payment>(entity =>
+        {
+            entity.HasKey(x => x.PaymentId);
+            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.Method).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.Amount).HasColumnType("decimal(18,2)");
+            entity.HasOne(x => x.Invoice)
+                .WithMany(x => x.Payments)
+                .HasForeignKey(x => x.InvoiceId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.ReceiverUser)
+                .WithMany()
+                .HasForeignKey(x => x.ReceiverUserId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PaymentTransaction>(entity =>
+        {
+            entity.HasKey(x => x.TransactionId);
+            entity.Property(x => x.TransactionType).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.IdempotencyKey).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ReferenceNumber).HasMaxLength(100);
+            entity.Property(x => x.Reason).HasMaxLength(500);
+            entity.Property(x => x.FailureMessage).HasMaxLength(500);
+            entity.Property(x => x.Amount).HasColumnType("decimal(18,2)");
+            entity.HasIndex(x => x.IdempotencyKey).IsUnique();
+            entity.HasOne(x => x.Payment)
+                .WithMany(x => x.Transactions)
+                .HasForeignKey(x => x.PaymentId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.ProcessorUser)
+                .WithMany()
+                .HasForeignKey(x => x.ProcessorUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

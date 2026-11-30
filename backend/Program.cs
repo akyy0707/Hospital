@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Claims;
 using backend.Data;
 using backend.Hubs;
 
@@ -14,6 +15,7 @@ using backend.Services.PatientService;
 using backend.Services.AppointmentService;
 using backend.Services.ServiceService;
 using backend.Services.EncounterService;
+using backend.Services.Billing;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -54,6 +56,7 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<BillingService>();
 
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
@@ -132,6 +135,42 @@ builder.Services
 
         options.Events = new JwtBearerEvents
         {
+            OnTokenValidated = async context =>
+            {
+                var userIdValue = context.Principal?.FindFirstValue(
+                    ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdValue, out var userId))
+                {
+                    context.Fail("Token không có user id hợp lệ.");
+                    return;
+                }
+
+                await using var scope = context.HttpContext.RequestServices
+                    .CreateAsyncScope();
+                var dbContext = scope.ServiceProvider
+                    .GetRequiredService<HospitalDbContext>();
+                var user = await dbContext.Users
+                    .AsNoTracking()
+                    .Include(x => x.UserRoles)
+                    .ThenInclude(x => x.Role)
+                    .FirstOrDefaultAsync(x => x.UserId == userId);
+
+                if (user == null || !user.IsActive)
+                {
+                    context.Fail("Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.");
+                    return;
+                }
+
+                var tokenRoles = context.Principal!.FindAll(ClaimTypes.Role)
+                    .Select(x => x.Value)
+                    .ToHashSet(StringComparer.Ordinal);
+                var currentRoles = user.UserRoles
+                    .Select(x => x.Role.RoleName)
+                    .ToHashSet(StringComparer.Ordinal);
+
+                if (!tokenRoles.SetEquals(currentRoles))
+                    context.Fail("Quyền của tài khoản đã thay đổi; vui lòng đăng nhập lại.");
+            },
             OnMessageReceived = context =>
             {
                 var accessToken =

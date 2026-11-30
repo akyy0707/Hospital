@@ -360,6 +360,10 @@ Notifications
 Encounters
 EncounterQrTokens
 EncounterAccessLogs
+Invoices
+InvoiceItems
+Payments
+Refunds
 ```
 
 Lịch bác sĩ được đăng ký theo thứ trong tuần. `DurationMinutes` quy định độ dài
@@ -377,6 +381,28 @@ còn slot phù hợp trong khoa, ưu tiên bác sĩ có ít lịch hẹn hơn tr
 Seeder tạo 25 lịch mẫu ngày thường cho năm tài khoản bác sĩ mẫu. Các lịch này
 được thêm idempotent khi ứng dụng khởi động; slot thử nghiệm được sinh tự động
 trong cửa sổ 30 ngày khi tra cứu giờ trống.
+
+## Thu ngân và hóa đơn
+
+Tài khoản có role `CASHIER` truy cập `/cashier`; quản trị viên truy cập chức năng
+này tại `/admin/payments`. Role được cấp qua màn hình quản lý người dùng.
+
+Các API hóa đơn yêu cầu JWT của `CASHIER` hoặc `ADMIN`:
+
+* `GET /api/invoices/billable-encounters`: Encounter chưa có hóa đơn, có phí dịch vụ hoặc thuốc đã cấp.
+* `POST /api/invoices` với `{ "encounterId": 123 }`: tạo hóa đơn; phí được chụp từ dịch vụ đã đặt và các thuốc đã cấp phát hoàn tất.
+* `GET /api/invoices` và `GET /api/invoices/{invoiceId}`: danh sách và chi tiết hóa đơn.
+* `POST /api/invoices/{invoiceId}/payments`: ghi nhận thanh toán (`CASH`, `CARD`, `BANK_TRANSFER`); bắt buộc gửi `idempotencyKey`.
+* `POST /api/invoices/payments/{paymentId}/refunds`: hoàn một phần/toàn phần; bắt buộc gửi `amount`, `reason`, `idempotencyKey`.
+
+Mỗi Encounter chỉ có một hóa đơn. Hóa đơn, giao dịch và hoàn tiền được lưu riêng
+để giữ lịch sử; thanh toán/hoàn tiền được kiểm tra số dư trong transaction.
+
+Seeder tạo sẵn dữ liệu thanh toán có thể dùng để kiểm thử:
+
+* Thu ngân: `cashier.demo` / `123456`
+* Bệnh nhân: `patient.demo` / `123456`
+* Hóa đơn `INV-DEMO-UNPAID-001` ở trạng thái chưa thanh toán, gắn với một Encounter và dịch vụ khám mẫu.
 
 Đăng ký DbContext trong:
 

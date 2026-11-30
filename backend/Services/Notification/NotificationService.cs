@@ -10,6 +10,15 @@ namespace backend.Services.Notification;
 
 public class NotificationService : INotificationService
 {
+    public static readonly string[] SupportedTypes =
+    [
+        "GENERAL",
+        "APPOINTMENT",
+        "BILLING",
+        "PRESCRIPTION",
+        "SYSTEM"
+    ];
+
     private readonly HospitalDbContext _context;
     private readonly IHubContext<NotificationHub> _hubContext;
 
@@ -29,20 +38,30 @@ public class NotificationService : INotificationService
     public async Task<NotificationResponse> CreateAsync(
         CreateNotificationRequest request)
     {
-        var userExists =
-            await _context.Users
-                .AnyAsync(x => x.UserId == request.UserId);
+        if (request.UserId <= 0)
+            throw new InvalidOperationException("Người nhận không hợp lệ.");
+        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length > 200)
+            throw new InvalidOperationException("Tiêu đề bắt buộc và tối đa 200 ký tự.");
+        if (string.IsNullOrWhiteSpace(request.Message) || request.Message.Trim().Length > 1000)
+            throw new InvalidOperationException("Nội dung bắt buộc và tối đa 1000 ký tự.");
 
+        var type = string.IsNullOrWhiteSpace(request.Type)
+            ? "GENERAL"
+            : request.Type.Trim().ToUpperInvariant();
+        if (!SupportedTypes.Contains(type, StringComparer.Ordinal))
+            throw new InvalidOperationException("Loại thông báo không hợp lệ.");
+
+        var userExists = await _context.Users.AnyAsync(x => x.UserId == request.UserId);
         if (!userExists)
-            throw new Exception(
-                "Không tìm thấy người dùng."
-            );
+            throw new KeyNotFoundException("Không tìm thấy người dùng.");
 
         var notification = new Models.Notification
         {
             UserId = request.UserId,
             Title = request.Title.Trim(),
             Message = request.Message.Trim(),
+            Type = type,
+            ReferenceId = request.ReferenceId,
             IsRead = false,
             CreatedAt = DateTime.UtcNow
         };
@@ -65,6 +84,10 @@ public class NotificationService : INotificationService
 
             Message =
                 notification.Message,
+
+            Type = notification.Type ?? "GENERAL",
+
+            ReferenceId = notification.ReferenceId,
 
             IsRead =
                 notification.IsRead,
@@ -115,6 +138,10 @@ public class NotificationService : INotificationService
 
                     Message =
                         x.Message,
+
+                    Type = x.Type ?? "GENERAL",
+
+                    ReferenceId = x.ReferenceId,
 
                     IsRead =
                         x.IsRead,
@@ -177,6 +204,13 @@ public class NotificationService : INotificationService
         await _context.SaveChangesAsync();
 
         return true;
+    }
+
+    public async Task MarkAllAsReadAsync(int userId)
+    {
+        await _context.Notifications
+            .Where(x => x.UserId == userId && !x.IsRead)
+            .ExecuteUpdateAsync(update => update.SetProperty(x => x.IsRead, true));
     }
 
 
