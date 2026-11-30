@@ -7,6 +7,10 @@ public class LabResultDto
 
     public int? MedicalRecordId { get; set; }
 
+    public int? ServiceOrderItemId { get; set; }
+
+    public int? EncounterId { get; set; }
+
     public int PatientId { get; set; }
 
     public string TestName { get; set; } = string.Empty;

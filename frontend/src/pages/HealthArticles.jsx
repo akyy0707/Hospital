@@ -1,12 +1,19 @@
 
 import { useEffect, useMemo, useState } from "react";
+import contentService from "../services/contentService";
 import "./HealthArticles.css";
-
-const API_BASE = "http://localhost:5139/api/HealthArticles";
 
 const categories = ["", "Tim mạch", "Dinh dưỡng", "Hô hấp", "Tiêu hóa"];
 
 function HealthArticles() {
+    const [isAdmin] = useState(() => {
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "null");
+            return String(user?.role || user?.Role || "").toUpperCase() === "ADMIN";
+        } catch {
+            return false;
+        }
+    });
     const [articles, setArticles] = useState([]);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
@@ -16,6 +23,7 @@ function HealthArticles() {
     const [showAddModal, setShowAddModal] = useState(false);
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [selectedArticle, setSelectedArticle] = useState(null);
+    const [editingArticleId, setEditingArticleId] = useState(null);
 
     const [form, setForm] = useState({
         title: "",
@@ -24,9 +32,7 @@ function HealthArticles() {
         summary: "",
         content: "",
         thumbnailUrl: "",
-        authorId: "",
-        publishedAt: "",
-        isPublished: true
+        isPublished: false
     });
 
     // =========================
@@ -37,13 +43,7 @@ function HealthArticles() {
             setLoading(true);
             setError("");
 
-            const response = await fetch(API_BASE);
-
-            if (!response.ok) {
-                throw new Error("Không thể tải danh sách bài viết.");
-            }
-
-            const data = await response.json();
+            const data = await contentService.getHealthArticles(isAdmin);
             setArticles(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error(err);
@@ -54,8 +54,22 @@ function HealthArticles() {
     };
 
     useEffect(() => {
-        loadArticles();
-    }, []);
+        let isCurrent = true;
+        contentService.getHealthArticles(isAdmin)
+            .then((data) => {
+                if (isCurrent) setArticles(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                if (isCurrent) setError(err.message || "Có lỗi xảy ra khi tải dữ liệu.");
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [isAdmin]);
 
     // =========================
     // SEARCH + FILTER
@@ -104,36 +118,18 @@ function HealthArticles() {
         e.preventDefault();
 
         try {
-            const payload = {
-                title: form.title,
-                category: form.category,
-                slug: form.slug,
-                summary: form.summary,
-                content: form.content,
-                thumbnailUrl: form.thumbnailUrl || null,
-                authorId: Number(form.authorId),
-                publishedAt: form.publishedAt
-                    ? new Date(form.publishedAt).toISOString()
-                    : null,
-                isPublished: form.isPublished
-            };
-
-            const response = await fetch(API_BASE, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
+            await contentService.saveHealthArticle(editingArticleId, {
+                ...form,
+                title: form.title.trim(),
+                slug: form.slug.trim(),
+                summary: form.summary.trim() || null,
+                content: form.content.trim(),
+                thumbnailUrl: form.thumbnailUrl.trim() || null,
+                category: form.category || null
             });
 
-            if (!response.ok) {
-                const message = await response.text();
-                throw new Error(message || "Không thể thêm bài viết.");
-            }
-
-            alert("Thêm bài viết thành công!");
-
             setShowAddModal(false);
+            setEditingArticleId(null);
 
             setForm({
                 title: "",
@@ -142,9 +138,7 @@ function HealthArticles() {
                 summary: "",
                 content: "",
                 thumbnailUrl: "",
-                authorId: "",
-                publishedAt: "",
-                isPublished: true
+                isPublished: false
             });
 
             await loadArticles();
@@ -159,19 +153,37 @@ function HealthArticles() {
     // =========================
     const handleViewArticle = async (id) => {
         try {
-            const response = await fetch(`${API_BASE}/${id}`);
-
-            if (!response.ok) {
-                throw new Error("Không tìm thấy bài viết.");
-            }
-
-            const data = await response.json();
+            const data = await contentService.getHealthArticleById(id);
 
             setSelectedArticle(data);
             setShowDetailModal(true);
         } catch (err) {
             console.error(err);
             alert("Không thể tải bài viết.");
+        }
+    };
+
+    const editArticle = (article) => {
+        setEditingArticleId(article.articleId);
+        setForm({
+            title: article.title || "",
+            category: article.category || "Tim mạch",
+            slug: article.slug || "",
+            summary: article.summary || "",
+            content: article.content || "",
+            thumbnailUrl: article.thumbnailUrl || "",
+            isPublished: Boolean(article.isPublished)
+        });
+        setShowAddModal(true);
+    };
+
+    const deleteArticle = async (id) => {
+        if (!window.confirm("Bạn có chắc muốn xóa bài viết này?")) return;
+        try {
+            await contentService.deleteHealthArticle(id);
+            await loadArticles();
+        } catch (err) {
+            setError(err.message || "Không thể xóa bài viết.");
         }
     };
 
@@ -237,13 +249,27 @@ function HealthArticles() {
                         </p>
                     </div>
 
-                    <button
-                        className="btn btn-med rounded-pill px-4"
-                        onClick={() => setShowAddModal(true)}
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        Thêm bài viết
-                    </button>
+                    {isAdmin && (
+                        <button
+                            className="btn btn-med rounded-pill px-4"
+                            onClick={() => {
+                                setEditingArticleId(null);
+                                setForm({
+                                    title: "",
+                                    category: "Tim mạch",
+                                    slug: "",
+                                    summary: "",
+                                    content: "",
+                                    thumbnailUrl: "",
+                                    isPublished: false
+                                });
+                                setShowAddModal(true);
+                            }}
+                        >
+                            <i className="bi bi-plus-lg me-1"></i>
+                            Thêm bài viết
+                        </button>
+                    )}
                 </div>
 
                 {/* CATEGORY */}
@@ -334,6 +360,11 @@ function HealthArticles() {
                                                 )}
                                             </small>
                                         </div>
+                                        {isAdmin && !article.isPublished && (
+                                            <span className="badge text-bg-secondary mt-2">
+                                                Bản nháp
+                                            </span>
+                                        )}
 
                                         <h5 className="mt-3">
                                             {article.title}
@@ -355,6 +386,22 @@ function HealthArticles() {
                                             Xem bài viết
                                             <i className="bi bi-arrow-right ms-1"></i>
                                         </button>
+                                        {isAdmin && (
+                                            <div className="d-flex gap-2 mt-3">
+                                                <button
+                                                    className="btn btn-outline-primary btn-sm"
+                                                    onClick={() => editArticle(article)}
+                                                >
+                                                    Sửa
+                                                </button>
+                                                <button
+                                                    className="btn btn-outline-danger btn-sm"
+                                                    onClick={() => deleteArticle(article.articleId)}
+                                                >
+                                                    Xóa
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 </article>
                             </div>
@@ -378,7 +425,7 @@ function HealthArticles() {
                         >
                             <div className="modal-header">
                                 <h5 className="modal-title">
-                                    Thêm bài viết sức khỏe
+                                    {editingArticleId ? "Sửa bài viết sức khỏe" : "Thêm bài viết sức khỏe"}
                                 </h5>
 
                                 <button
@@ -484,36 +531,7 @@ function HealthArticles() {
                                         />
                                     </div>
 
-                                    <div className="col-md-4">
-                                        <label className="form-label">
-                                            Author ID
-                                        </label>
-
-                                        <input
-                                            type="number"
-                                            name="authorId"
-                                            className="form-control"
-                                            value={form.authorId}
-                                            onChange={handleChange}
-                                            required
-                                        />
-                                    </div>
-
-                                    <div className="col-md-8">
-                                        <label className="form-label">
-                                            Ngày đăng
-                                        </label>
-
-                                        <input
-                                            type="datetime-local"
-                                            name="publishedAt"
-                                            className="form-control"
-                                            value={form.publishedAt}
-                                            onChange={handleChange}
-                                        />
-                                    </div>
-
-                                    <div className="col-md-4 d-flex align-items-end">
+                                    <div className="col-12">
                                         <div className="form-check mb-2">
                                             <input
                                                 type="checkbox"

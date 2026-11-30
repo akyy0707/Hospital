@@ -1,4 +1,5 @@
 using backend.Data;
+using backend.DTOs.ImagingResults;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,108 +14,67 @@ public class ImagingResultService
         _context = context;
     }
 
-    public async Task<List<ImagingResult>> GetAllAsync()
+    public async Task<List<ImagingResultDto>> GetAllAsync(int userId, string role)
     {
-        return await _context.ImagingResults
-            .AsNoTracking()
+        return await ApplyAccessScope(_context.ImagingResults.AsNoTracking(), userId, role)
             .OrderByDescending(x => x.ResultDate)
+            .Select(ToDto())
             .ToListAsync();
     }
 
-    public async Task<List<ImagingResult>> GetByPatientIdAsync(int patientId)
+    public async Task<List<ImagingResultDto>> GetByPatientIdAsync(
+        int patientId,
+        int userId,
+        string role)
     {
-        return await _context.ImagingResults
-            .AsNoTracking()
+        return await ApplyAccessScope(_context.ImagingResults.AsNoTracking(), userId, role)
             .Where(x => x.PatientId == patientId)
             .OrderByDescending(x => x.ResultDate)
+            .Select(ToDto())
             .ToListAsync();
     }
 
-    public async Task<ImagingResult?> GetByIdAsync(int id)
+    public async Task<ImagingResultDto?> GetByIdAsync(int id, int userId, string role)
     {
-        return await _context.ImagingResults
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.ImagingResultId == id);
+        return await ApplyAccessScope(_context.ImagingResults.AsNoTracking(), userId, role)
+            .Where(x => x.ImagingResultId == id)
+            .Select(ToDto())
+            .FirstOrDefaultAsync();
     }
 
-    public async Task<ImagingResult> CreateAsync(ImagingResult result)
+    private static IQueryable<ImagingResult> ApplyAccessScope(
+        IQueryable<ImagingResult> query,
+        int userId,
+        string role)
     {
-        await ValidateReferencesAsync(result.MedicalRecordId, result.PatientId);
-        result.ServiceOrderItemId = null;
-        result.ServiceOrderItem = null;
-
-        _context.ImagingResults.Add(result);
-        await _context.SaveChangesAsync();
-
-        return result;
+        return role switch
+        {
+            "ADMIN" => query,
+            "DOCTOR" => query.Where(x =>
+                (x.MedicalRecord != null && x.MedicalRecord.Doctor.UserId == userId) ||
+                (x.ServiceOrderItem != null &&
+                 x.ServiceOrderItem.ServiceOrder.Doctor.UserId == userId)),
+            "PATIENT" => query.Where(x => x.Patient.UserId == userId),
+            _ => query.Where(_ => false)
+        };
     }
 
-    public async Task<bool> UpdateAsync(int id, ImagingResult data)
+    private static System.Linq.Expressions.Expression<Func<ImagingResult, ImagingResultDto>> ToDto()
     {
-        var result = await _context.ImagingResults
-            .FirstOrDefaultAsync(x => x.ImagingResultId == id);
-
-        if (result == null)
-            return false;
-
-        await ValidateReferencesAsync(data.MedicalRecordId, data.PatientId);
-
-        result.MedicalRecordId = data.MedicalRecordId;
-        result.PatientId = data.PatientId;
-        result.ImagingType = data.ImagingType;
-        result.Description = data.Description;
-        result.Conclusion = data.Conclusion;
-        result.ResultDate = data.ResultDate;
-        result.FileUrl = data.FileUrl;
-
-        await _context.SaveChangesAsync();
-
-        return true;
-    }
-
-    private async Task ValidateReferencesAsync(int? medicalRecordId, int patientId)
-    {
-        if (medicalRecordId == null)
+        return x => new ImagingResultDto
         {
-            throw new ArgumentException("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
-        }
-
-        var medicalRecord = await _context.MedicalRecords
-            .FirstOrDefaultAsync(x => x.MedicalRecordId == medicalRecordId.Value);
-
-        if (medicalRecord == null)
-        {
-            throw new Exception(
-                $"MedicalRecordId {medicalRecordId} không tồn tại.");
-        }
-
-        var patientExists = await _context.Patients
-            .AnyAsync(x => x.PatientId == patientId);
-
-        if (!patientExists)
-        {
-            throw new Exception(
-                $"PatientId {patientId} không tồn tại.");
-        }
-
-        if (medicalRecord.PatientId != patientId)
-        {
-            throw new Exception(
-                "MedicalRecordId không thuộc PatientId đã chọn.");
-        }
-    }
-
-    public async Task<bool> DeleteAsync(int id)
-    {
-        var result = await _context.ImagingResults
-            .FirstOrDefaultAsync(x => x.ImagingResultId == id);
-
-        if (result == null)
-            return false;
-
-        _context.ImagingResults.Remove(result);
-        await _context.SaveChangesAsync();
-
-        return true;
+            ImagingResultId = x.ImagingResultId,
+            MedicalRecordId = x.MedicalRecordId,
+            ServiceOrderItemId = x.ServiceOrderItemId,
+            EncounterId = x.ServiceOrderItem != null
+                ? x.ServiceOrderItem.ServiceOrder.EncounterId
+                : x.MedicalRecord != null ? x.MedicalRecord.EncounterId : null,
+            PatientId = x.PatientId,
+            ImagingType = x.ImagingType,
+            Description = x.Description,
+            Conclusion = x.Conclusion,
+            ResultDate = x.ResultDate,
+            FileUrl = x.FileUrl
+        };
     }
 }

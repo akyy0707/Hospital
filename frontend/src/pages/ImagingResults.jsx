@@ -2,12 +2,18 @@ import { useEffect, useState } from "react";
 import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./ImagingResults.css";
 
-const API_BASE = "http://localhost:5139/api/ImagingResults";
+const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5139/api"}/ImagingResults`;
+
+const authHeaders = () => {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 function ImagingResults() {
     const [results, setResults] = useState([]);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     const [showModal, setShowModal] = useState(false);
     const [selectedResult, setSelectedResult] = useState(null);
@@ -29,8 +35,9 @@ function ImagingResults() {
     const loadImagingResults = async () => {
         try {
             setLoading(true);
+            setError("");
 
-            const response = await fetch(API_BASE);
+            const response = await fetch(API_BASE, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error("Không thể tải dữ liệu");
@@ -41,15 +48,33 @@ function ImagingResults() {
             setResults(data);
         } catch (error) {
             console.error(error);
-
-            setResults([]);
+            setError(error.message || "Không thể tải kết quả hình ảnh.");
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        loadImagingResults();
+        let isCurrent = true;
+        fetch(API_BASE, { headers: authHeaders() })
+            .then((response) => {
+                if (!response.ok) throw new Error("Không thể tải kết quả hình ảnh.");
+                return response.json();
+            })
+            .then((data) => {
+                if (isCurrent) setResults(Array.isArray(data) ? data : []);
+            })
+            .catch((error) => {
+                console.error(error);
+                if (isCurrent) setError(error.message || "Không thể tải kết quả hình ảnh.");
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     // =========================
@@ -156,7 +181,7 @@ function ImagingResults() {
 
     const viewImaging = async (id) => {
         try {
-            const response = await fetch(`${API_BASE}/${id}`);
+            const response = await fetch(`${API_BASE}/${id}`, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error("Không tìm thấy kết quả");
@@ -263,14 +288,6 @@ function ImagingResults() {
                         </p>
                     </div>
 
-                    <button
-                        className="btn btn-med rounded-pill px-4"
-                        onClick={() => setShowModal(true)}
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        Thêm kết quả
-                    </button>
-
                 </div>
 
                 {/* ================= CARDS ================= */}
@@ -292,6 +309,12 @@ function ImagingResults() {
 
                         </div>
 
+                    ) : error ? (
+                        <div className="col-12">
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        </div>
                     ) : filteredResults.length === 0 ? (
 
                         <div className="col-12">

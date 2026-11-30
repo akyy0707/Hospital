@@ -14,166 +14,69 @@ public class LabResultService
         _context = context;
     }
 
-    // GET ALL
-    public async Task<List<LabResult>> GetAllAsync()
+    public async Task<List<LabResultDto>> GetAllAsync(int userId, string role)
     {
-        return await _context.LabResults
-            .AsNoTracking()
+        return await ApplyAccessScope(_context.LabResults.AsNoTracking(), userId, role)
             .OrderByDescending(x => x.ResultDate)
+            .Select(ToDto())
             .ToListAsync();
     }
 
-    // GET BY PATIENT
-    public async Task<List<LabResult>> GetByPatientIdAsync(int patientId)
+    public async Task<List<LabResultDto>> GetByPatientIdAsync(
+        int patientId,
+        int userId,
+        string role)
     {
-        return await _context.LabResults
-            .AsNoTracking()
+        return await ApplyAccessScope(_context.LabResults.AsNoTracking(), userId, role)
             .Where(x => x.PatientId == patientId)
             .OrderByDescending(x => x.ResultDate)
+            .Select(ToDto())
             .ToListAsync();
     }
 
-    // GET BY ID
-    public async Task<LabResult?> GetByIdAsync(int id)
+    public async Task<LabResultDto?> GetByIdAsync(int id, int userId, string role)
     {
-        return await _context.LabResults
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.LabResultId == id);
+        return await ApplyAccessScope(_context.LabResults.AsNoTracking(), userId, role)
+            .Where(x => x.LabResultId == id)
+            .Select(ToDto())
+            .FirstOrDefaultAsync();
     }
 
-    // CREATE - DTO
-    public async Task<LabResultDto> CreateAsync(
-        CreateLabResultDto dto)
+    private static IQueryable<LabResult> ApplyAccessScope(
+        IQueryable<LabResult> query,
+        int userId,
+        string role)
     {
-        // Kiểm tra MedicalRecord
-        var medicalRecord = await _context.MedicalRecords
-            .FirstOrDefaultAsync(x =>
-                x.MedicalRecordId == dto.MedicalRecordId);
-
-        if (medicalRecord == null)
+        return role switch
         {
-            throw new Exception(
-                $"MedicalRecordId {dto.MedicalRecordId} không tồn tại.");
-        }
-
-        // Kiểm tra Patient
-        var patient = await _context.Patients
-            .FirstOrDefaultAsync(x =>
-                x.PatientId == dto.PatientId);
-
-        if (patient == null)
-        {
-            throw new Exception(
-                $"PatientId {dto.PatientId} không tồn tại.");
-        }
-
-        // Kiểm tra MedicalRecord thuộc Patient
-        if (medicalRecord.PatientId != dto.PatientId)
-        {
-            throw new Exception(
-                "MedicalRecordId không thuộc PatientId đã chọn.");
-        }
-
-        // DTO -> Entity
-        var labResult = new LabResult
-        {
-            MedicalRecordId = dto.MedicalRecordId,
-            PatientId = dto.PatientId,
-            TestName = dto.TestName,
-            Result = dto.Result,
-            Unit = dto.Unit,
-            ReferenceRange = dto.ReferenceRange,
-            Conclusion = dto.Conclusion,
-            ResultDate = dto.ResultDate,
-            FileUrl = dto.FileUrl
-        };
-
-        _context.LabResults.Add(labResult);
-
-        await _context.SaveChangesAsync();
-
-        // Entity -> DTO
-        return new LabResultDto
-        {
-            LabResultId = labResult.LabResultId,
-            MedicalRecordId = labResult.MedicalRecordId,
-            PatientId = labResult.PatientId,
-            TestName = labResult.TestName,
-            Result = labResult.Result,
-            Unit = labResult.Unit,
-            ReferenceRange = labResult.ReferenceRange,
-            Conclusion = labResult.Conclusion,
-            ResultDate = labResult.ResultDate,
-            FileUrl = labResult.FileUrl
+            "ADMIN" => query,
+            "DOCTOR" => query.Where(x =>
+                (x.MedicalRecord != null && x.MedicalRecord.Doctor.UserId == userId) ||
+                (x.ServiceOrderItem != null &&
+                 x.ServiceOrderItem.ServiceOrder.Doctor.UserId == userId)),
+            "PATIENT" => query.Where(x => x.Patient.UserId == userId),
+            _ => query.Where(_ => false)
         };
     }
 
-    // UPDATE
-    public async Task<bool> UpdateAsync(int id, LabResult data)
+    private static System.Linq.Expressions.Expression<Func<LabResult, LabResultDto>> ToDto()
     {
-        var result = await _context.LabResults
-            .FirstOrDefaultAsync(x => x.LabResultId == id);
-
-        if (result == null)
-            return false;
-
-        if (data.MedicalRecordId == null)
-            throw new ArgumentException("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
-
-        var medicalRecord = await _context.MedicalRecords
-            .FirstOrDefaultAsync(x =>
-                x.MedicalRecordId == data.MedicalRecordId.Value);
-
-        if (medicalRecord == null)
+        return x => new LabResultDto
         {
-            throw new Exception(
-                $"MedicalRecordId {data.MedicalRecordId} không tồn tại.");
-        }
-
-        var patient = await _context.Patients
-            .FirstOrDefaultAsync(x =>
-                x.PatientId == data.PatientId);
-
-        if (patient == null)
-        {
-            throw new Exception(
-                $"PatientId {data.PatientId} không tồn tại.");
-        }
-
-        if (medicalRecord.PatientId != data.PatientId)
-        {
-            throw new Exception(
-                "MedicalRecordId không thuộc PatientId đã chọn.");
-        }
-
-        result.MedicalRecordId = data.MedicalRecordId;
-        result.PatientId = data.PatientId;
-        result.TestName = data.TestName;
-        result.Result = data.Result;
-        result.Unit = data.Unit;
-        result.ReferenceRange = data.ReferenceRange;
-        result.Conclusion = data.Conclusion;
-        result.ResultDate = data.ResultDate;
-        result.FileUrl = data.FileUrl;
-
-        await _context.SaveChangesAsync();
-
-        return true;
-    }
-
-    // DELETE
-    public async Task<bool> DeleteAsync(int id)
-    {
-        var result = await _context.LabResults
-            .FirstOrDefaultAsync(x => x.LabResultId == id);
-
-        if (result == null)
-            return false;
-
-        _context.LabResults.Remove(result);
-
-        await _context.SaveChangesAsync();
-
-        return true;
+            LabResultId = x.LabResultId,
+            MedicalRecordId = x.MedicalRecordId,
+            ServiceOrderItemId = x.ServiceOrderItemId,
+            EncounterId = x.ServiceOrderItem != null
+                ? x.ServiceOrderItem.ServiceOrder.EncounterId
+                : x.MedicalRecord != null ? x.MedicalRecord.EncounterId : null,
+            PatientId = x.PatientId,
+            TestName = x.TestName,
+            Result = x.Result,
+            Unit = x.Unit,
+            ReferenceRange = x.ReferenceRange,
+            Conclusion = x.Conclusion,
+            ResultDate = x.ResultDate,
+            FileUrl = x.FileUrl
+        };
     }
 }

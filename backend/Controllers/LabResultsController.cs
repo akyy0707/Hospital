@@ -1,13 +1,13 @@
-
-using backend.Models;
+using System.Security.Claims;
 using backend.Services.LabResultService;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using backend.DTOs.LabResults;
 
 namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
 public class LabResultsController : ControllerBase
 {
     private readonly LabResultService _service;
@@ -17,78 +17,79 @@ public class LabResultsController : ControllerBase
         _service = service;
     }
 
-    // GET: api/LabResults
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
-        return Ok(await _service.GetAllAsync());
+        var userId = GetCurrentUserId();
+        return userId == null
+            ? Unauthorized()
+            : Ok(await _service.GetAllAsync(userId.Value, GetCurrentRole()));
     }
 
-    // GET: api/LabResults/patient/1
-    [HttpGet("patient/{patientId}")]
+    [HttpGet("patient/{patientId:int}")]
     public async Task<IActionResult> GetByPatient(int patientId)
     {
-        return Ok(await _service.GetByPatientIdAsync(patientId));
+        var userId = GetCurrentUserId();
+        return userId == null
+            ? Unauthorized()
+            : Ok(await _service.GetByPatientIdAsync(
+                patientId,
+                userId.Value,
+                GetCurrentRole()));
     }
 
-    // GET: api/LabResults/1
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
-        var result = await _service.GetByIdAsync(id);
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
 
-        if (result == null)
-            return NotFound();
-
-        return Ok(result);
+        var result = await _service.GetByIdAsync(id, userId.Value, GetCurrentRole());
+        return result == null ? NotFound() : Ok(result);
     }
 
-    // POST: api/LabResults
     [HttpPost]
-    public async Task<IActionResult> Create(CreateLabResultDto dto)
+    public IActionResult Create()
     {
-        try
+        return Conflict(new
         {
-            var result = await _service.CreateAsync(dto);
-
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = result.LabResultId },
-                result
-            );
-        }
-        catch (ArgumentException ex)
-        {
-            return BadRequest(ex.Message);
-        }
+            message = "Kết quả phải được nhập từ một chỉ định xét nghiệm đang chờ."
+        });
     }
 
-    // PUT: api/LabResults/1
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(
-        int id,
-        LabResult result)
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id)
     {
-        if (result.MedicalRecordId == null)
-            return BadRequest("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
-
-        var success = await _service.UpdateAsync(id, result);
-
-        if (!success)
-            return NotFound();
-
-        return Ok(await _service.GetByIdAsync(id));
+        return Conflict(new
+        {
+            message = "Không thể sửa trực tiếp kết quả; hãy xử lý qua chỉ định xét nghiệm."
+        });
     }
 
-    // DELETE: api/LabResults/1
-    [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
+    [HttpDelete("{id:int}")]
+    public IActionResult Delete(int id)
     {
-        var success = await _service.DeleteAsync(id);
+        return Conflict(new
+        {
+            message = "Không thể xóa trực tiếp kết quả đã gắn với chỉ định."
+        });
+    }
 
-        if (!success)
-            return NotFound();
+    private int? GetCurrentUserId()
+    {
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+        return claim != null && int.TryParse(claim.Value, out var userId)
+            ? userId
+            : null;
+    }
 
-        return NoContent();
+    private string GetCurrentRole()
+    {
+        if (User.IsInRole("ADMIN")) return "ADMIN";
+        if (User.IsInRole("DOCTOR")) return "DOCTOR";
+        return "PATIENT";
     }
 }

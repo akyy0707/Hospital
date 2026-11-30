@@ -240,6 +240,13 @@ public sealed class ServiceOrderService
 
         EnsureDoctorAccess(item, doctorId);
         EnsureResultCanBeEntered(item, LabType);
+        if (string.IsNullOrWhiteSpace(request.Result) &&
+            string.IsNullOrWhiteSpace(request.Conclusion) &&
+            string.IsNullOrWhiteSpace(request.FileUrl))
+        {
+            throw new ArgumentException("Cần nhập kết quả, kết luận hoặc tệp kết quả.");
+        }
+
         ValidateMaxLength(request.Result, 500, nameof(request.Result));
         ValidateMaxLength(request.Unit, 50, nameof(request.Unit));
         ValidateMaxLength(request.ReferenceRange, 100, nameof(request.ReferenceRange));
@@ -281,6 +288,13 @@ public sealed class ServiceOrderService
 
         EnsureDoctorAccess(item, doctorId);
         EnsureResultCanBeEntered(item, ImagingType);
+        if (string.IsNullOrWhiteSpace(request.Description) &&
+            string.IsNullOrWhiteSpace(request.Conclusion) &&
+            string.IsNullOrWhiteSpace(request.FileUrl))
+        {
+            throw new ArgumentException("Cần nhập mô tả, kết luận hoặc tệp kết quả.");
+        }
+
         ValidateMaxLength(request.FileUrl, 500, nameof(request.FileUrl));
 
         var medicalRecordId = await GetMedicalRecordIdAsync(item.ServiceOrder.EncounterId);

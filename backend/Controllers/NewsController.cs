@@ -1,6 +1,9 @@
-using backend.Models;
+using System.Security.Claims;
+using backend.DTOs;
 using backend.Services.NewsService;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace backend.Controllers;
 
@@ -16,58 +19,83 @@ public class NewsController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
     }
 
     [HttpGet("published")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetPublished()
     {
         return Ok(await _service.GetPublishedAsync());
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
+    [AllowAnonymous]
     public async Task<IActionResult> GetById(int id)
     {
-        var news = await _service.GetByIdAsync(id);
-
-        if (news == null)
-            return NotFound();
-
-        return Ok(news);
+        var news = await _service.GetByIdAsync(id, User.IsInRole("ADMIN"));
+        return news == null ? NotFound() : Ok(news);
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(News news)
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Create([FromBody] NewsRequest request)
     {
-        var created = await _service.CreateAsync(news);
+        var authorId = GetCurrentUserId();
+        if (authorId == null)
+        {
+            return Unauthorized();
+        }
 
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = created.NewsId },
-            created);
+        try
+        {
+            var created = await _service.CreateAsync(request, authorId.Value);
+            return CreatedAtAction(nameof(GetById), new { id = created.NewsId }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new { message = "Slug tin tức đã tồn tại hoặc không hợp lệ." });
+        }
     }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, News news)
+    [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
+    public async Task<IActionResult> Update(int id, [FromBody] NewsRequest request)
     {
-        var success = await _service.UpdateAsync(id, news);
-
-        if (!success)
-            return NotFound();
-
-        return Ok(await _service.GetByIdAsync(id));
+        try
+        {
+            var updated = await _service.UpdateAsync(id, request);
+            return updated == null ? NotFound() : Ok(updated);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new { message = "Slug tin tức đã tồn tại hoặc không hợp lệ." });
+        }
     }
 
-    [HttpDelete("{id}")]
+    [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN")]
     public async Task<IActionResult> Delete(int id)
     {
-        var success = await _service.DeleteAsync(id);
+        return await _service.DeleteAsync(id) ? NoContent() : NotFound();
+    }
 
-        if (!success)
-            return NotFound();
-
-        return NoContent();
+    private int? GetCurrentUserId()
+    {
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+        return claim != null && int.TryParse(claim.Value, out var userId)
+            ? userId
+            : null;
     }
 }

@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./LabResults.css";
-const API_BASE = "http://localhost:5139/api/LabResults";
+const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5139/api"}/LabResults`;
+
+const authHeaders = () => {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 function LabResults() {
     const [allData, setAllData] = useState([]);
@@ -38,7 +43,7 @@ function LabResults() {
             setLoading(true);
             setError(false);
 
-            const response = await fetch(API_BASE);
+            const response = await fetch(API_BASE, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error("API Error");
@@ -56,7 +61,26 @@ function LabResults() {
     };
 
     useEffect(() => {
-        loadLabResults();
+        let isCurrent = true;
+        fetch(API_BASE, { headers: authHeaders() })
+            .then((response) => {
+                if (!response.ok) throw new Error("Không thể tải kết quả xét nghiệm.");
+                return response.json();
+            })
+            .then((data) => {
+                if (isCurrent) setAllData(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                console.error(err);
+                if (isCurrent) setError(true);
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     // =========================================
@@ -146,7 +170,7 @@ function LabResults() {
     const viewLab = async (id) => {
         try {
             const response =
-                await fetch(`${API_BASE}/${id}`);
+                await fetch(`${API_BASE}/${id}`, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error();
@@ -385,16 +409,6 @@ function LabResults() {
                         </p>
 
                     </div>
-
-                    <button
-                        className="btn btn-med rounded-pill px-4 py-2"
-                        onClick={() =>
-                            setShowAddModal(true)
-                        }
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        Thêm kết quả
-                    </button>
 
                 </div>
 

@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import appointmentService from "../../services/appointmentService";
 import departmentService from "../../services/departmentService";
 import doctorService from "../../services/doctorService";
+import EncounterServiceOrders from "../../components/EncounterServiceOrders";
 
 export default function DoctorEncounterPage() {
     const { encounterId } = useParams();
@@ -153,6 +154,8 @@ export default function DoctorEncounterPage() {
                     </dl>
                 </div>
             </section>
+
+            <EncounterServiceOrders encounter={encounter} />
 
             <section className="card border-0 shadow-sm mb-4" aria-labelledby="referral-history-heading">
                 <div className="card-body p-4">

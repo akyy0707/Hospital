@@ -12,6 +12,15 @@ const emptyResult = {
 
 function DiagnosticQueue({ type }) {
     const [tokenAvailable] = useState(() => Boolean(localStorage.getItem("token")));
+    const [canProcess] = useState(() => {
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "null");
+            const role = String(user?.role || user?.Role || "").toUpperCase();
+            return role === "ADMIN" || role === "DOCTOR";
+        } catch {
+            return false;
+        }
+    });
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(tokenAvailable);
     const [error, setError] = useState("");
@@ -33,7 +42,7 @@ function DiagnosticQueue({ type }) {
     }, [type]);
 
     useEffect(() => {
-        if (!tokenAvailable) return undefined;
+        if (!tokenAvailable || !canProcess) return undefined;
 
         let isCurrent = true;
         medicalModuleService.getServiceOrderQueue(type)
@@ -50,7 +59,11 @@ function DiagnosticQueue({ type }) {
         return () => {
             isCurrent = false;
         };
-    }, [type, tokenAvailable]);
+    }, [type, tokenAvailable, canProcess]);
+
+    if (!tokenAvailable || !canProcess) {
+        return null;
+    }
 
     const runItemAction = async (item, action) => {
         setError("");
@@ -111,12 +124,9 @@ function DiagnosticQueue({ type }) {
                     )}
                 </div>
                 <div className="card-body">
-                    {!tokenAvailable && (
-                        <p className="text-muted mb-0">Đăng nhập bằng tài khoản nhân viên để xem hàng đợi.</p>
-                    )}
                     {error && <div className="alert alert-danger py-2">{error}</div>}
-                    {tokenAvailable && loading && <p className="text-muted mb-0">Đang tải hàng đợi...</p>}
-                    {tokenAvailable && !loading && !items.length && !error && (
+                    {loading && <p className="text-muted mb-0">Đang tải hàng đợi...</p>}
+                    {!loading && !items.length && !error && (
                         <p className="text-muted mb-0">Không có order đang chờ xử lý.</p>
                     )}
                     {items.map((item) => (
