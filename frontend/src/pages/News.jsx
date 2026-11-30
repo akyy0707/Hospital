@@ -1,8 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
+import contentService from "../services/contentService";
 import "./News.css";
-
-const API_BASE = "http://localhost:5139/api/News";
 
 const categories = [
     "",
@@ -13,6 +12,14 @@ const categories = [
 ];
 
 function News() {
+    const [isAdmin] = useState(() => {
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "null");
+            return String(user?.role || user?.Role || "").toUpperCase() === "ADMIN";
+        } catch {
+            return false;
+        }
+    });
     const [news, setNews] = useState([]);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
@@ -23,14 +30,16 @@ function News() {
     const [showAddModal, setShowAddModal] = useState(false);
     const [showDetailModal, setShowDetailModal] = useState(false);
     const [selectedNews, setSelectedNews] = useState(null);
+    const [editingNewsId, setEditingNewsId] = useState(null);
 
     const [form, setForm] = useState({
         title: "",
-        authorId: "",
         slug: "",
         summary: "",
         content: "",
-        thumbnailUrl: ""
+        thumbnailUrl: "",
+        category: "Tin tức",
+        isPublished: false
     });
 
     // =========================
@@ -41,14 +50,7 @@ function News() {
             setLoading(true);
             setError("");
 
-            const response = await fetch(API_BASE);
-
-            if (!response.ok) {
-                throw new Error("Không thể tải danh sách tin tức.");
-            }
-
-            const data = await response.json();
-
+            const data = await contentService.getNews(isAdmin);
             setNews(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error(err);
@@ -61,8 +63,22 @@ function News() {
     };
 
     useEffect(() => {
-        loadNews();
-    }, []);
+        let isCurrent = true;
+        contentService.getNews(isAdmin)
+            .then((data) => {
+                if (isCurrent) setNews(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                if (isCurrent) setError(err.message || "Có lỗi xảy ra khi tải tin tức.");
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
+    }, [isAdmin]);
 
     // =========================
     // SEARCH + FILTER
@@ -96,11 +112,11 @@ function News() {
     // FORM CHANGE
     // =========================
     const handleChange = (e) => {
-        const { name, value } = e.target;
+        const { name, value, type, checked } = e.target;
 
         setForm((prev) => ({
             ...prev,
-            [name]: value
+            [name]: type === "checkbox" ? checked : value
         }));
     };
 
@@ -111,42 +127,26 @@ function News() {
         e.preventDefault();
 
         try {
-            const payload = {
-                title: form.title,
-                authorId: Number(form.authorId),
-                slug: form.slug,
-                summary: form.summary,
-                content: form.content,
-                thumbnailUrl: form.thumbnailUrl || null
-            };
-
-            const response = await fetch(API_BASE, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(payload)
+            await contentService.saveNews(editingNewsId, {
+                ...form,
+                title: form.title.trim(),
+                slug: form.slug.trim(),
+                summary: form.summary.trim() || null,
+                content: form.content.trim(),
+                thumbnailUrl: form.thumbnailUrl.trim() || null
             });
 
-            if (!response.ok) {
-                const message = await response.text();
-
-                throw new Error(
-                    message || "Không thể thêm tin tức."
-                );
-            }
-
-            alert("Thêm tin tức thành công!");
-
             setShowAddModal(false);
+            setEditingNewsId(null);
 
             setForm({
                 title: "",
-                authorId: "",
                 slug: "",
                 summary: "",
                 content: "",
-                thumbnailUrl: ""
+                thumbnailUrl: "",
+                category: "Tin tức",
+                isPublished: false
             });
 
             await loadNews();
@@ -162,24 +162,37 @@ function News() {
     // =========================
     const handleViewNews = async (id) => {
         try {
-            const response = await fetch(
-                `${API_BASE}/${id}`
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    "Không tìm thấy tin tức."
-                );
-            }
-
-            const data = await response.json();
-
+            const data = await contentService.getNewsById(id);
             setSelectedNews(data);
             setShowDetailModal(true);
         } catch (err) {
             console.error(err);
 
             alert("Không thể tải chi tiết tin tức.");
+        }
+    };
+
+    const editNews = (item) => {
+        setEditingNewsId(item.newsId);
+        setForm({
+            title: item.title || "",
+            slug: item.slug || "",
+            summary: item.summary || "",
+            content: item.content || "",
+            thumbnailUrl: item.thumbnailUrl || "",
+            category: item.category || "Tin tức",
+            isPublished: Boolean(item.isPublished)
+        });
+        setShowAddModal(true);
+    };
+
+    const deleteNews = async (id) => {
+        if (!window.confirm("Bạn có chắc muốn xóa tin tức này?")) return;
+        try {
+            await contentService.deleteNews(id);
+            await loadNews();
+        } catch (err) {
+            setError(err.message || "Không thể xóa tin tức.");
         }
     };
 
@@ -194,94 +207,6 @@ function News() {
 
     return (
         <>
-            {/* ================= TOP BAR ================= */}
-            <div className="top py-2">
-                <div className="container d-flex justify-content-between">
-                    <span>
-                        <i className="bi bi-heart-pulse me-2"></i>
-                        Hệ thống Quản lý Bệnh viện
-                    </span>
-
-                    <span>
-                        Hotline: 1900 0000
-                    </span>
-                </div>
-            </div>
-
-            {/* ================= NAVBAR ================= */}
-            <nav className="navbar navbar-expand-lg sticky-top">
-                <div className="container">
-                    <a
-                        className="navbar-brand brand"
-                        href="/"
-                    >
-                        <i className="bi bi-hospital me-2"></i>
-                        HOSPITAL CARE
-                    </a>
-
-                    <button
-                        className="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#nav"
-                    >
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-
-                    <div
-                        id="nav"
-                        className="collapse navbar-collapse"
-                    >
-                        <ul className="navbar-nav ms-auto">
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/"
-                                >
-                                    Trang chủ
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/lab-results"
-                                >
-                                    Xét nghiệm
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/imaging-results"
-                                >
-                                    Hình ảnh
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link active"
-                                    href="/news"
-                                >
-                                    Tin tức
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/health-articles"
-                                >
-                                    Thư viện sức khỏe
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </nav>
-
             {/* ================= HERO ================= */}
             <section className="hero py-5">
                 <div className="container py-3">
@@ -312,15 +237,27 @@ function News() {
                         </p>
                     </div>
 
-                    <button
-                        className="btn btn-med rounded-pill px-4"
-                        onClick={() =>
-                            setShowAddModal(true)
-                        }
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        Thêm bài viết
-                    </button>
+                    {isAdmin && (
+                        <button
+                            className="btn btn-med rounded-pill px-4"
+                            onClick={() => {
+                                setEditingNewsId(null);
+                                setForm({
+                                    title: "",
+                                    slug: "",
+                                    summary: "",
+                                    content: "",
+                                    thumbnailUrl: "",
+                                    category: "Tin tức",
+                                    isPublished: false
+                                });
+                                setShowAddModal(true);
+                            }}
+                        >
+                            <i className="bi bi-plus-lg me-1"></i>
+                            Thêm tin tức
+                        </button>
+                    )}
                 </div>
 
                 {/* ================= FILTER ================= */}
@@ -447,6 +384,11 @@ function News() {
                                                     )}
                                                 </small>
                                             </div>
+                                            {isAdmin && !item.isPublished && (
+                                                <span className="badge text-bg-secondary mt-2">
+                                                    Bản nháp
+                                                </span>
+                                            )}
 
                                             <h5 className="mt-3">
                                                 {item.title}
@@ -468,6 +410,22 @@ function News() {
                                                 Đọc tiếp
                                                 <i className="bi bi-arrow-right ms-1"></i>
                                             </button>
+                                            {isAdmin && (
+                                                <div className="d-flex gap-2 mt-3">
+                                                    <button
+                                                        className="btn btn-outline-primary btn-sm"
+                                                        onClick={() => editNews(item)}
+                                                    >
+                                                        Sửa
+                                                    </button>
+                                                    <button
+                                                        className="btn btn-outline-danger btn-sm"
+                                                        onClick={() => deleteNews(item.newsId)}
+                                                    >
+                                                        Xóa
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </article>
                                 </div>
@@ -493,7 +451,7 @@ function News() {
                         >
                             <div className="modal-header">
                                 <h5 className="modal-title">
-                                    Thêm tin tức
+                                    {editingNewsId ? "Sửa tin tức" : "Thêm tin tức"}
                                 </h5>
 
                                 <button
@@ -525,24 +483,20 @@ function News() {
                                         />
                                     </div>
 
-                                    {/* AUTHOR */}
                                     <div className="col-md-4">
                                         <label className="form-label">
-                                            Author ID
+                                            Danh mục
                                         </label>
-
-                                        <input
-                                            type="number"
-                                            name="authorId"
-                                            className="form-control"
-                                            value={
-                                                form.authorId
-                                            }
-                                            onChange={
-                                                handleChange
-                                            }
-                                            required
-                                        />
+                                        <select
+                                            name="category"
+                                            className="form-select"
+                                            value={form.category}
+                                            onChange={handleChange}
+                                        >
+                                            {categories.filter(Boolean).map((item) => (
+                                                <option key={item} value={item}>{item}</option>
+                                            ))}
+                                        </select>
                                     </div>
 
                                     {/* SLUG */}
@@ -620,6 +574,21 @@ function News() {
                                             }
                                             placeholder="https://..."
                                         />
+                                    </div>
+                                    <div className="col-12">
+                                        <div className="form-check">
+                                            <input
+                                                type="checkbox"
+                                                className="form-check-input"
+                                                id="newsPublished"
+                                                name="isPublished"
+                                                checked={form.isPublished}
+                                                onChange={handleChange}
+                                            />
+                                            <label className="form-check-label" htmlFor="newsPublished">
+                                                Công khai tin tức
+                                            </label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -743,15 +712,6 @@ function News() {
                 )}
 
             {/* ================= FOOTER ================= */}
-            <footer className="mt-5 py-5">
-                <div className="container">
-                    <h5>HOSPITAL CARE</h5>
-
-                    <p className="mb-0">
-                        Hệ thống quản lý và chăm sóc sức khỏe.
-                    </p>
-                </div>
-            </footer>
         </>
     );
 }

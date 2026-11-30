@@ -1,12 +1,19 @@
 import { useEffect, useState } from "react";
+import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./ImagingResults.css";
 
-const API_BASE = "http://localhost:5139/api/ImagingResults";
+const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5139/api"}/ImagingResults`;
+
+const authHeaders = () => {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 function ImagingResults() {
     const [results, setResults] = useState([]);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     const [showModal, setShowModal] = useState(false);
     const [selectedResult, setSelectedResult] = useState(null);
@@ -28,8 +35,9 @@ function ImagingResults() {
     const loadImagingResults = async () => {
         try {
             setLoading(true);
+            setError("");
 
-            const response = await fetch(API_BASE);
+            const response = await fetch(API_BASE, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error("Không thể tải dữ liệu");
@@ -40,15 +48,33 @@ function ImagingResults() {
             setResults(data);
         } catch (error) {
             console.error(error);
-
-            setResults([]);
+            setError(error.message || "Không thể tải kết quả hình ảnh.");
         } finally {
             setLoading(false);
         }
     };
 
     useEffect(() => {
-        loadImagingResults();
+        let isCurrent = true;
+        fetch(API_BASE, { headers: authHeaders() })
+            .then((response) => {
+                if (!response.ok) throw new Error("Không thể tải kết quả hình ảnh.");
+                return response.json();
+            })
+            .then((data) => {
+                if (isCurrent) setResults(Array.isArray(data) ? data : []);
+            })
+            .catch((error) => {
+                console.error(error);
+                if (isCurrent) setError(error.message || "Không thể tải kết quả hình ảnh.");
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     // =========================
@@ -155,7 +181,7 @@ function ImagingResults() {
 
     const viewImaging = async (id) => {
         try {
-            const response = await fetch(`${API_BASE}/${id}`);
+            const response = await fetch(`${API_BASE}/${id}`, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error("Không tìm thấy kết quả");
@@ -189,99 +215,6 @@ function ImagingResults() {
 
     return (
         <>
-            {/* ================= TOP BAR ================= */}
-
-            <div className="top-bar py-2">
-                <div className="container d-flex justify-content-between">
-                    <span>
-                        <i className="bi bi-heart-pulse me-2"></i>
-                        Hệ thống Quản lý Bệnh viện
-                    </span>
-
-                    <span>
-                        Hotline: 1900 0000
-                    </span>
-                </div>
-            </div>
-
-            {/* ================= NAVBAR ================= */}
-
-            <nav className="navbar navbar-expand-lg sticky-top">
-                <div className="container">
-
-                    <a
-                        className="navbar-brand brand"
-                        href="/"
-                    >
-                        <i className="bi bi-hospital me-2"></i>
-                        HOSPITAL CARE
-                    </a>
-
-                    <button
-                        className="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#nav"
-                    >
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-
-                    <div
-                        id="nav"
-                        className="collapse navbar-collapse"
-                    >
-                        <ul className="navbar-nav ms-auto">
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/"
-                                >
-                                    Trang chủ
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/lab-results"
-                                >
-                                    Xét nghiệm
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link active"
-                                    href="/imaging-results"
-                                >
-                                    Hình ảnh
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/news"
-                                >
-                                    Tin tức
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/health-articles"
-                                >
-                                    Thư viện sức khỏe
-                                </a>
-                            </li>
-
-                        </ul>
-                    </div>
-                </div>
-            </nav>
-
             {/* ================= HERO ================= */}
 
             <section className="hero py-5">
@@ -337,6 +270,8 @@ function ImagingResults() {
                 </div>
             </section>
 
+            <DiagnosticQueue type="Imaging" />
+
             {/* ================= MAIN ================= */}
 
             <main className="container py-5">
@@ -352,14 +287,6 @@ function ImagingResults() {
                             Tra cứu mô tả và kết luận.
                         </p>
                     </div>
-
-                    <button
-                        className="btn btn-med rounded-pill px-4"
-                        onClick={() => setShowModal(true)}
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        Thêm kết quả
-                    </button>
 
                 </div>
 
@@ -382,6 +309,12 @@ function ImagingResults() {
 
                         </div>
 
+                    ) : error ? (
+                        <div className="col-12">
+                            <div className="alert alert-danger" role="alert">
+                                {error}
+                            </div>
+                        </div>
                     ) : filteredResults.length === 0 ? (
 
                         <div className="col-12">
@@ -977,21 +910,6 @@ function ImagingResults() {
 
             {/* ================= FOOTER ================= */}
 
-            <footer className="mt-5 py-5">
-
-                <div className="container">
-
-                    <h5>
-                        HOSPITAL CARE
-                    </h5>
-
-                    <p>
-                        Hệ thống quản lý và chăm sóc sức khỏe.
-                    </p>
-
-                </div>
-
-            </footer>
         </>
     );
 }

@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./LabResults.css";
-const API_BASE = "http://localhost:5139/api/LabResults";
+const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5139/api"}/LabResults`;
+
+const authHeaders = () => {
+    const token = localStorage.getItem("token");
+    return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
 function LabResults() {
     const [allData, setAllData] = useState([]);
@@ -37,7 +43,7 @@ function LabResults() {
             setLoading(true);
             setError(false);
 
-            const response = await fetch(API_BASE);
+            const response = await fetch(API_BASE, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error("API Error");
@@ -55,7 +61,26 @@ function LabResults() {
     };
 
     useEffect(() => {
-        loadLabResults();
+        let isCurrent = true;
+        fetch(API_BASE, { headers: authHeaders() })
+            .then((response) => {
+                if (!response.ok) throw new Error("Không thể tải kết quả xét nghiệm.");
+                return response.json();
+            })
+            .then((data) => {
+                if (isCurrent) setAllData(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                console.error(err);
+                if (isCurrent) setError(true);
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
     // =========================================
@@ -145,7 +170,7 @@ function LabResults() {
     const viewLab = async (id) => {
         try {
             const response =
-                await fetch(`${API_BASE}/${id}`);
+                await fetch(`${API_BASE}/${id}`, { headers: authHeaders() });
 
             if (!response.ok) {
                 throw new Error();
@@ -300,102 +325,6 @@ function LabResults() {
     return (
         <div className="hospital-page">
 
-            {/* ================= TOP BAR ================= */}
-
-            <div className="top py-2">
-                <div className="container d-flex justify-content-between">
-                    <span>
-                        <i className="bi bi-heart-pulse me-1"></i>
-                        Hệ thống Quản lý Bệnh viện
-                    </span>
-
-                    <span>
-                        <i className="bi bi-telephone me-1"></i>
-                        Hotline: 1900 0000
-                    </span>
-                </div>
-            </div>
-
-
-            {/* ================= NAVBAR ================= */}
-
-            <nav className="navbar navbar-expand-lg sticky-top">
-                <div className="container">
-
-                    <a
-                        className="navbar-brand brand"
-                        href="/"
-                    >
-                        <i className="bi bi-hospital me-2"></i>
-                        HOSPITAL CARE
-                    </a>
-
-                    <button
-                        className="navbar-toggler"
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target="#nav"
-                    >
-                        <span className="navbar-toggler-icon"></span>
-                    </button>
-
-                    <div
-                        id="nav"
-                        className="collapse navbar-collapse"
-                    >
-                        <ul className="navbar-nav ms-auto">
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/"
-                                >
-                                    Trang chủ
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link active"
-                                    href="/lab-results"
-                                >
-                                    Xét nghiệm
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/imaging-results"
-                                >
-                                    Hình ảnh
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/news"
-                                >
-                                    Tin tức
-                                </a>
-                            </li>
-
-                            <li className="nav-item">
-                                <a
-                                    className="nav-link"
-                                    href="/health-articles"
-                                >
-                                    Thư viện sức khỏe
-                                </a>
-                            </li>
-
-                        </ul>
-                    </div>
-                </div>
-            </nav>
-
-
             {/* ================= HERO ================= */}
 
             <section className="hero py-5">
@@ -458,6 +387,8 @@ function LabResults() {
 
             </section>
 
+            <DiagnosticQueue type="Lab" />
+
 
             {/* ================= MAIN ================= */}
 
@@ -478,16 +409,6 @@ function LabResults() {
                         </p>
 
                     </div>
-
-                    <button
-                        className="btn btn-med rounded-pill px-4 py-2"
-                        onClick={() =>
-                            setShowAddModal(true)
-                        }
-                    >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        Thêm kết quả
-                    </button>
 
                 </div>
 
@@ -877,44 +798,6 @@ function LabResults() {
 
 
             {/* ================= FOOTER ================= */}
-
-            <footer className="mt-5 py-5">
-
-                <div className="container">
-
-                    <div className="row g-4">
-
-                        <div className="col-md-6">
-
-                            <h5>
-                                <i className="bi bi-hospital me-2"></i>
-                                HOSPITAL CARE
-                            </h5>
-
-                            <p className="mb-0">
-                                Hệ thống quản lý và chăm sóc sức khỏe.
-                            </p>
-
-                        </div>
-
-                        <div className="col-md-6">
-
-                            <h6>
-                                Liên hệ
-                            </h6>
-
-                            <p className="mb-0">
-                                TP. Hồ Chí Minh · Hotline 1900 0000
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </footer>
-
 
             {/* ================= DETAIL MODAL ================= */}
 

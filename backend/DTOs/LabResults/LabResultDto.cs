@@ -5,7 +5,11 @@ public class LabResultDto
 {
     public int LabResultId { get; set; }
 
-    public int MedicalRecordId { get; set; }
+    public int? MedicalRecordId { get; set; }
+
+    public int? ServiceOrderItemId { get; set; }
+
+    public int? EncounterId { get; set; }
 
     public int PatientId { get; set; }
 

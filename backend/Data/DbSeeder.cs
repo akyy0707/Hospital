@@ -181,6 +181,13 @@ public static class DbSeeder
 
     private static async Task SeedDoctorUsersAsync(HospitalDbContext context)
     {
+        var doctorRole = await context.Roles
+            .FirstOrDefaultAsync(role => role.RoleName == "DOCTOR");
+        if (doctorRole == null)
+        {
+            throw new InvalidOperationException("Không tìm thấy role DOCTOR.");
+        }
+
         var doctors = new[]
         {
             new
@@ -227,25 +234,40 @@ public static class DbSeeder
 
         foreach (var doctor in doctors)
         {
-            var exists = await context.Users.AnyAsync(u =>
+            var user = await context.Users.FirstOrDefaultAsync(u =>
                 u.Username == doctor.Username ||
                 u.Email == doctor.Email);
 
-            if (exists)
-                continue;
-
-            context.Users.Add(new User
+            if (user == null)
             {
-                Username = doctor.Username,
-                Email = doctor.Email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                FullName = doctor.FullName,
-                Phone = doctor.Phone,
-                Gender = doctor.Gender,
-                IsActive = true,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
-            });
+                user = new User
+                {
+                    Username = doctor.Username,
+                    Email = doctor.Email,
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+                    FullName = doctor.FullName,
+                    Phone = doctor.Phone,
+                    Gender = doctor.Gender,
+                    IsActive = true,
+                    CreatedAt = DateTime.Now,
+                    UpdatedAt = DateTime.Now
+                };
+                context.Users.Add(user);
+                await context.SaveChangesAsync();
+            }
+
+            var hasRole = await context.UserRoles
+                .AnyAsync(userRole =>
+                    userRole.UserId == user.UserId &&
+                    userRole.RoleId == doctorRole.RoleId);
+            if (!hasRole)
+            {
+                context.UserRoles.Add(new UserRole
+                {
+                    UserId = user.UserId,
+                    RoleId = doctorRole.RoleId
+                });
+            }
         }
 
         await context.SaveChangesAsync();

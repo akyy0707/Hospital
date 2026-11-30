@@ -378,6 +378,29 @@ còn slot phù hợp trong khoa, ưu tiên bác sĩ có ít lịch hẹn hơn tr
 `GET /api/Appointments/auto-available-slots` chỉ trả giờ và số lượt còn trống;
 `POST /api/Appointments/auto` thực hiện phân công và tạo lịch.
 
+### Chỉ định và kết quả cận lâm sàng
+
+Bác sĩ tạo chỉ định cho Encounter đang mở bằng `POST /api/service-orders` với
+các item có loại `Lab` hoặc `Imaging`. ADMIN xem toàn bộ hàng đợi; bác sĩ chỉ xem
+và xử lý các chỉ định do mình tạo tại
+`GET /api/service-orders/queue?type=Lab|Imaging`. Bác sĩ có thể bắt đầu/hủy item
+và nhập kết quả qua `POST /api/service-orders/items/{itemId}/lab-result` hoặc
+`POST /api/service-orders/items/{itemId}/imaging-result`. Kết quả được liên kết
+duy nhất với ServiceOrderItem; không tạo, sửa hay xóa kết quả trực tiếp qua
+`/api/LabResults` hoặc `/api/ImagingResults`.
+
+Đọc kết quả yêu cầu đăng nhập: bệnh nhân chỉ xem kết quả của mình, bác sĩ chỉ
+xem kết quả thuộc hồ sơ/chỉ định của mình, còn ADMIN có thể xem toàn bộ.
+`GET /api/service-orders/encounters/{encounterId}` áp dụng cùng kiểm tra quyền
+cho bệnh nhân, bác sĩ phụ trách và ADMIN.
+
+### Tin tức và bài viết sức khỏe
+
+`GET /api/News/published` và `GET /api/HealthArticles/published` là endpoint công
+khai. Danh sách đầy đủ, tạo, sửa và xóa yêu cầu role `ADMIN`; người tạo được lấy
+từ JWT, không nhận `AuthorId` từ request. Bản nháp chỉ hiển thị trong danh sách
+quản trị và không thể đọc bằng endpoint công khai.
+
 Seeder tạo 25 lịch mẫu ngày thường cho năm tài khoản bác sĩ mẫu. Các lịch này
 được thêm idempotent khi ứng dụng khởi động; slot thử nghiệm được sinh tự động
 trong cửa sổ 30 ngày khi tra cứu giờ trống.

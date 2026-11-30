@@ -4,7 +4,9 @@ public class ImagingResult
 {
     public int ImagingResultId { get; set; }
 
-    public int MedicalRecordId { get; set; }
+    public int? MedicalRecordId { get; set; }
+
+    public int? ServiceOrderItemId { get; set; }
 
     public int PatientId { get; set; }
 
@@ -19,7 +21,9 @@ public class ImagingResult
     public string? FileUrl { get; set; }
 
     // Navigation
-    public MedicalRecord MedicalRecord { get; set; } = null!;
+    public MedicalRecord? MedicalRecord { get; set; }
 
     public Patient Patient { get; set; } = null!;
+
+    public ServiceOrderItem? ServiceOrderItem { get; set; }
 }
