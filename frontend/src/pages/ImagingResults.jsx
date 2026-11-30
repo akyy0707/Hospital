@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./ImagingResults.css";
 
 const API_BASE = "http://localhost:5139/api/ImagingResults";
@@ -243,6 +244,8 @@ function ImagingResults() {
 
                 </div>
             </section>
+
+            <DiagnosticQueue type="Imaging" />
 
             {/* ================= MAIN ================= */}
 

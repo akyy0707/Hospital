@@ -36,6 +36,8 @@ public class HospitalDbContext : DbContext
 
     public DbSet<LabResult> LabResults => Set<LabResult>();
     public DbSet<ImagingResult> ImagingResults => Set<ImagingResult>();
+    public DbSet<ServiceOrder> ServiceOrders => Set<ServiceOrder>();
+    public DbSet<ServiceOrderItem> ServiceOrderItems => Set<ServiceOrderItem>();
 
     public DbSet<News> News => Set<News>();
     public DbSet<HealthArticle> HealthArticles => Set<HealthArticle>();
@@ -642,11 +644,22 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.MedicalRecord)
                 .WithMany(x => x.LabResults)
                 .HasForeignKey(x => x.MedicalRecordId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(x => x.Patient)
                 .WithMany(x => x.LabResults)
                 .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.ServiceOrderItemId)
+                .IsUnique()
+                .HasFilter("[ServiceOrderItemId] IS NOT NULL");
+
+            entity.HasOne(x => x.ServiceOrderItem)
+                .WithOne(x => x.LabResult)
+                .HasForeignKey<LabResult>(x => x.ServiceOrderItemId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -669,11 +682,22 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.MedicalRecord)
                 .WithMany(x => x.ImagingResults)
                 .HasForeignKey(x => x.MedicalRecordId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
 
             entity.HasOne(x => x.Patient)
                 .WithMany(x => x.ImagingResults)
                 .HasForeignKey(x => x.PatientId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasIndex(x => x.ServiceOrderItemId)
+                .IsUnique()
+                .HasFilter("[ServiceOrderItemId] IS NOT NULL");
+
+            entity.HasOne(x => x.ServiceOrderItem)
+                .WithOne(x => x.ImagingResult)
+                .HasForeignKey<ImagingResult>(x => x.ServiceOrderItemId)
+                .IsRequired(false)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
@@ -810,6 +834,38 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.Department)
                 .WithMany()
                 .HasForeignKey(x => x.DepartmentId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ServiceOrder>(entity =>
+        {
+            entity.HasKey(x => x.ServiceOrderId);
+            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.CreatedAt).HasDefaultValueSql("GETUTCDATE()");
+            entity.HasIndex(x => new { x.EncounterId, x.CreatedAt });
+
+            entity.HasOne(x => x.Encounter)
+                .WithMany()
+                .HasForeignKey(x => x.EncounterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(x => x.Doctor)
+                .WithMany()
+                .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ServiceOrderItem>(entity =>
+        {
+            entity.HasKey(x => x.ServiceOrderItemId);
+            entity.Property(x => x.Type).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.HasIndex(x => new { x.Type, x.Status, x.OrderedAt });
+
+            entity.HasOne(x => x.ServiceOrder)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.ServiceOrderId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

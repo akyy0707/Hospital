@@ -40,6 +40,8 @@ public class ImagingResultService
     public async Task<ImagingResult> CreateAsync(ImagingResult result)
     {
         await ValidateReferencesAsync(result.MedicalRecordId, result.PatientId);
+        result.ServiceOrderItemId = null;
+        result.ServiceOrderItem = null;
 
         _context.ImagingResults.Add(result);
         await _context.SaveChangesAsync();
@@ -70,10 +72,15 @@ public class ImagingResultService
         return true;
     }
 
-    private async Task ValidateReferencesAsync(int medicalRecordId, int patientId)
+    private async Task ValidateReferencesAsync(int? medicalRecordId, int patientId)
     {
+        if (medicalRecordId == null)
+        {
+            throw new ArgumentException("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
+        }
+
         var medicalRecord = await _context.MedicalRecords
-            .FirstOrDefaultAsync(x => x.MedicalRecordId == medicalRecordId);
+            .FirstOrDefaultAsync(x => x.MedicalRecordId == medicalRecordId.Value);
 
         if (medicalRecord == null)
         {

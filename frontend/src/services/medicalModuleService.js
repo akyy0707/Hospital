@@ -126,6 +126,35 @@ const medicalModuleService = {
     return request("/pharmacist/prescriptions");
   },
 
+  createServiceOrder(data) {
+    return request("/service-orders", jsonRequest("POST", data));
+  },
+
+  getServiceOrdersByEncounter(encounterId) {
+    return request(`/service-orders/encounters/${encounterId}`);
+  },
+
+  getServiceOrderQueue(type) {
+    const params = new URLSearchParams({ type });
+    return request(`/service-orders/queue?${params}`);
+  },
+
+  startServiceOrderItem(itemId) {
+    return request(`/service-orders/items/${itemId}/start`, { method: "POST" });
+  },
+
+  cancelServiceOrderItem(itemId) {
+    return request(`/service-orders/items/${itemId}/cancel`, { method: "POST" });
+  },
+
+  enterLabOrderResult(itemId, data) {
+    return request(`/service-orders/items/${itemId}/lab-result`, jsonRequest("POST", data));
+  },
+
+  enterImagingOrderResult(itemId, data) {
+    return request(`/service-orders/items/${itemId}/imaging-result`, jsonRequest("POST", data));
+  },
+
   getMedicineBatches(medicineId) {
     const params = medicineId ? `?medicineId=${encodeURIComponent(medicineId)}` : "";
     return request(`/pharmacist/inventory/batches${params}`);

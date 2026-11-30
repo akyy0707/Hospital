@@ -69,6 +69,9 @@ public class LabResultsController : ControllerBase
         int id,
         LabResult result)
     {
+        if (result.MedicalRecordId == null)
+            return BadRequest("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
+
         var success = await _service.UpdateAsync(id, result);
 
         if (!success)

@@ -41,6 +41,9 @@ public class ImagingResultsController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create(ImagingResult result)
     {
+        if (result.MedicalRecordId == null)
+            return BadRequest("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
+
         var created = await _service.CreateAsync(result);
 
         return CreatedAtAction(
@@ -54,6 +57,9 @@ public class ImagingResultsController : ControllerBase
         int id,
         ImagingResult result)
     {
+        if (result.MedicalRecordId == null)
+            return BadRequest("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
+
         var success = await _service.UpdateAsync(id, result);
 
         if (!success)

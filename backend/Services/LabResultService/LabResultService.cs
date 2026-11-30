@@ -117,9 +117,12 @@ public class LabResultService
         if (result == null)
             return false;
 
+        if (data.MedicalRecordId == null)
+            throw new ArgumentException("MedicalRecordId là bắt buộc cho kết quả không gắn order.");
+
         var medicalRecord = await _context.MedicalRecords
             .FirstOrDefaultAsync(x =>
-                x.MedicalRecordId == data.MedicalRecordId);
+                x.MedicalRecordId == data.MedicalRecordId.Value);
 
         if (medicalRecord == null)
         {

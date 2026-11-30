@@ -684,7 +684,7 @@ namespace backend.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<int>("MedicalRecordId")
+                    b.Property<int?>("MedicalRecordId")
                         .HasColumnType("int");
 
                     b.Property<int>("PatientId")
@@ -693,11 +693,18 @@ namespace backend.Migrations
                     b.Property<DateTime>("ResultDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ServiceOrderItemId")
+                        .HasColumnType("int");
+
                     b.HasKey("ImagingResultId");
 
                     b.HasIndex("MedicalRecordId");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("ServiceOrderItemId")
+                        .IsUnique()
+                        .HasFilter("[ServiceOrderItemId] IS NOT NULL");
 
                     b.ToTable("ImagingResults");
                 });
@@ -742,7 +749,7 @@ namespace backend.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<int>("MedicalRecordId")
+                    b.Property<int?>("MedicalRecordId")
                         .HasColumnType("int");
 
                     b.Property<int>("PatientId")
@@ -759,6 +766,9 @@ namespace backend.Migrations
                     b.Property<DateTime>("ResultDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ServiceOrderItemId")
+                        .HasColumnType("int");
+
                     b.Property<string>("TestName")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -773,6 +783,10 @@ namespace backend.Migrations
                     b.HasIndex("MedicalRecordId");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("ServiceOrderItemId")
+                        .IsUnique()
+                        .HasFilter("[ServiceOrderItemId] IS NOT NULL");
 
                     b.ToTable("LabResults");
                 });
@@ -1271,6 +1285,83 @@ namespace backend.Migrations
                     b.ToTable("Services");
                 });
 
+            modelBuilder.Entity("backend.Models.ServiceOrder", b =>
+                {
+                    b.Property<int>("ServiceOrderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ServiceOrderId"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<int>("DoctorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EncounterId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("ServiceOrderId");
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("EncounterId", "CreatedAt");
+
+                    b.ToTable("ServiceOrders");
+                });
+
+            modelBuilder.Entity("backend.Models.ServiceOrderItem", b =>
+                {
+                    b.Property<int>("ServiceOrderItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ServiceOrderItemId"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("OrderedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ServiceOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("ServiceOrderItemId");
+
+                    b.HasIndex("ServiceOrderId");
+
+                    b.HasIndex("Type", "Status", "OrderedAt");
+
+                    b.ToTable("ServiceOrderItems");
+                });
+
             modelBuilder.Entity("backend.Models.StockTransaction", b =>
                 {
                     b.Property<int>("StockTransactionId")
@@ -1709,8 +1800,7 @@ namespace backend.Migrations
                     b.HasOne("backend.Models.MedicalRecord", "MedicalRecord")
                         .WithMany("ImagingResults")
                         .HasForeignKey("MedicalRecordId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("backend.Models.Patient", "Patient")
                         .WithMany("ImagingResults")
@@ -1718,9 +1808,16 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.ServiceOrderItem", "ServiceOrderItem")
+                        .WithOne("ImagingResult")
+                        .HasForeignKey("backend.Models.ImagingResult", "ServiceOrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("MedicalRecord");
 
                     b.Navigation("Patient");
+
+                    b.Navigation("ServiceOrderItem");
                 });
 
             modelBuilder.Entity("backend.Models.InventoryMedicine", b =>
@@ -1739,8 +1836,7 @@ namespace backend.Migrations
                     b.HasOne("backend.Models.MedicalRecord", "MedicalRecord")
                         .WithMany("LabResults")
                         .HasForeignKey("MedicalRecordId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("backend.Models.Patient", "Patient")
                         .WithMany("LabResults")
@@ -1748,9 +1844,16 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.ServiceOrderItem", "ServiceOrderItem")
+                        .WithOne("LabResult")
+                        .HasForeignKey("backend.Models.LabResult", "ServiceOrderItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("MedicalRecord");
 
                     b.Navigation("Patient");
+
+                    b.Navigation("ServiceOrderItem");
                 });
 
             modelBuilder.Entity("backend.Models.MedicalRecord", b =>
@@ -1902,6 +2005,36 @@ namespace backend.Migrations
                     b.Navigation("Department");
                 });
 
+            modelBuilder.Entity("backend.Models.ServiceOrder", b =>
+                {
+                    b.HasOne("backend.Models.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.Encounter", "Encounter")
+                        .WithMany("ServiceOrders")
+                        .HasForeignKey("EncounterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Encounter");
+                });
+
+            modelBuilder.Entity("backend.Models.ServiceOrderItem", b =>
+                {
+                    b.HasOne("backend.Models.ServiceOrder", "ServiceOrder")
+                        .WithMany("Items")
+                        .HasForeignKey("ServiceOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ServiceOrder");
+                });
+
             modelBuilder.Entity("backend.Models.StockTransaction", b =>
                 {
                     b.HasOne("backend.Models.DispensationItem", "DispensationItem")
@@ -2005,6 +2138,8 @@ namespace backend.Migrations
                     b.Navigation("QrTokens");
 
                     b.Navigation("Referrals");
+
+                    b.Navigation("ServiceOrders");
                 });
 
             modelBuilder.Entity("backend.Models.MedicalRecord", b =>
@@ -2062,6 +2197,18 @@ namespace backend.Migrations
             modelBuilder.Entity("backend.Models.Service", b =>
                 {
                     b.Navigation("Appointments");
+                });
+
+            modelBuilder.Entity("backend.Models.ServiceOrder", b =>
+                {
+                    b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("backend.Models.ServiceOrderItem", b =>
+                {
+                    b.Navigation("ImagingResult");
+
+                    b.Navigation("LabResult");
                 });
 
             modelBuilder.Entity("backend.Models.User", b =>
