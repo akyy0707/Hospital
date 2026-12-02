@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import doctorService from "../../services/doctorService";
 import serviceService from "../../services/serviceService";
@@ -29,12 +29,8 @@ export default function DoctorSearchPage() {
     const [specialization, setSpecialization] = useState("");
     const [selectedServiceId, setSelectedServiceId] = useState("");
 
-    useEffect(() => {
-        loadDoctors();
-        loadServices();
-    }, []);
 
-    const loadDoctors = async () => {
+    const loadDoctors = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -52,9 +48,9 @@ export default function DoctorSearchPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
-    const loadServices = async () => {
+    const loadServices = useCallback(async () => {
         try {
             setLoadingServices(true);
             const data = await serviceService.getAll();
@@ -68,7 +64,14 @@ export default function DoctorSearchPage() {
         } finally {
             setLoadingServices(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        const run = async () => {
+            await Promise.all([loadDoctors(), loadServices()]);
+        };
+        run();
+    }, [loadDoctors, loadServices]);
 
     /*
      * Lấy danh sách khoa không trùng

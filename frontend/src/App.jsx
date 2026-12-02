@@ -62,6 +62,12 @@ import InvoiceDashboard from "./pages/billing/InvoiceDashboard";
 import PatientProfilePage from "./pages/patient/PatientProfilePage";
 import MedicalHistoryPage from "./pages/patient/MedicalHistoryPage";
 import PatientAppointmentsPage from "./pages/patient/PatientAppointmentsPage";
+import PatientInvoicesPage from "./pages/patient/PatientInvoicesPage";
+import PatientEncountersPage from "./pages/patient/PatientEncountersPage";
+import PatientEncounterDetailPage from "./pages/patient/PatientEncounterDetailPage";
+import ReceptionPage from "./pages/staff/ReceptionPage";
+import NursePage from "./pages/staff/NursePage";
+import TechnicianPage from "./pages/staff/TechnicianPage";
 
 // =====================================================
 // APPOINTMENTS
@@ -103,7 +109,8 @@ function RequireAuth({ children }) {
   return children;
 }
 
-function RequireRole({ role, children }) {
+function RequireRole({ role, roles, children }) {
+  const allowedRoles = roles || [role];
   const location = useLocation();
   let currentRole;
 
@@ -118,12 +125,15 @@ function RequireRole({ role, children }) {
     return <Navigate to="/login" replace state={{ from: location }} />;
   }
 
-  if (currentRole !== role) {
+  if (!allowedRoles.includes(currentRole)) {
     const home = {
       ADMIN: "/admin",
       DOCTOR: "/doctor",
       PHARMACIST: "/pharmacy",
       CASHIER: "/cashier",
+      RECEPTIONIST: "/reception",
+      NURSE: "/nurse",
+      TECHNICIAN: "/technician",
     }[currentRole] || "/dashboard";
     return <Navigate to={home} replace />;
   }
@@ -207,22 +217,26 @@ function App() {
           <Route
             path="/medical-record"
             element={
-              <div className="medical-module-shell">
-                <MainLayout>
-                  <MedicalRecordsWorkspace />
-                </MainLayout>
-              </div>
+              <RequireRole roles={["DOCTOR", "ADMIN"]}>
+                <div className="medical-module-shell">
+                  <MainLayout>
+                    <MedicalRecordsWorkspace />
+                  </MainLayout>
+                </div>
+              </RequireRole>
             }
           />
 
           <Route
             path="/medicine-management"
             element={
-              <div className="medical-module-shell">
-                <MainLayout>
-                  <MedicineManagement />
-                </MainLayout>
-              </div>
+              <RequireRole roles={["ADMIN", "PHARMACIST"]}>
+                <div className="medical-module-shell">
+                  <MainLayout>
+                    <MedicineManagement />
+                  </MainLayout>
+                </div>
+              </RequireRole>
             }
           />
 
@@ -237,6 +251,36 @@ function App() {
             }
           />
 
+          <Route
+            path="/reception"
+            element={
+              <RequireRole roles={["RECEPTIONIST", "ADMIN"]}>
+                <MainLayout>
+                  <ReceptionPage />
+                </MainLayout>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/nurse"
+            element={
+              <RequireRole roles={["NURSE", "ADMIN"]}>
+                <MainLayout>
+                  <NursePage />
+                </MainLayout>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/technician"
+            element={
+              <RequireRole roles={["TECHNICIAN", "ADMIN"]}>
+                <MainLayout>
+                  <TechnicianPage />
+                </MainLayout>
+              </RequireRole>
+            }
+          />
           <Route
             path="/cashier"
             element={
@@ -269,6 +313,19 @@ function App() {
             <Route
               path="/patient/appointments"
               element={<PatientAppointmentsPage />}
+            />
+
+            <Route
+              path="/patient/encounters"
+              element={<PatientEncountersPage />}
+            />
+            <Route
+              path="/patient/encounters/:encounterId"
+              element={<PatientEncounterDetailPage />}
+            />
+            <Route
+              path="/patient/invoices"
+              element={<PatientInvoicesPage />}
             />
 
             {/* Search Doctor */}

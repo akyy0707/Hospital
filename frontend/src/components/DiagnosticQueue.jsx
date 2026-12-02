@@ -16,11 +16,21 @@ function DiagnosticQueue({ type }) {
         try {
             const user = JSON.parse(localStorage.getItem("user") || "null");
             const role = String(user?.role || user?.Role || "").toUpperCase();
-            return role === "ADMIN" || role === "DOCTOR";
+            return ["ADMIN", "DOCTOR", "NURSE", "TECHNICIAN"].includes(role);
         } catch {
             return false;
         }
     });
+    const [role] = useState(() => {
+        try {
+            const user = JSON.parse(localStorage.getItem("user") || "null");
+            return String(user?.role || user?.Role || "").toUpperCase();
+        } catch {
+            return "";
+        }
+    });
+    const canEnterResult = role !== "NURSE";
+    const canCancel = role === "ADMIN" || role === "DOCTOR";
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(tokenAvailable);
     const [error, setError] = useState("");
@@ -152,23 +162,27 @@ function DiagnosticQueue({ type }) {
                                         Bắt đầu xử lý
                                     </button>
                                 )}
-                                <button
-                                    className="btn btn-primary btn-sm"
-                                    disabled={savingItemId === item.serviceOrderItemId}
-                                    onClick={() => {
-                                        setActiveItemId(item.serviceOrderItemId);
-                                        setResultForm(emptyResult);
-                                    }}
-                                >
-                                    Nhập kết quả
-                                </button>
-                                <button
-                                    className="btn btn-outline-danger btn-sm"
-                                    disabled={savingItemId === item.serviceOrderItemId}
-                                    onClick={() => runItemAction(item, medicalModuleService.cancelServiceOrderItem)}
-                                >
-                                    Hủy order
-                                </button>
+                                {canEnterResult && (
+                                    <button
+                                        className="btn btn-primary btn-sm"
+                                        disabled={savingItemId === item.serviceOrderItemId}
+                                        onClick={() => {
+                                            setActiveItemId(item.serviceOrderItemId);
+                                            setResultForm(emptyResult);
+                                        }}
+                                    >
+                                        Nhập kết quả
+                                    </button>
+                                )}
+                                {canCancel && (
+                                    <button
+                                        className="btn btn-outline-danger btn-sm"
+                                        disabled={savingItemId === item.serviceOrderItemId}
+                                        onClick={() => runItemAction(item, medicalModuleService.cancelServiceOrderItem)}
+                                    >
+                                        Hủy order
+                                    </button>
+                                )}
                             </div>
                             {activeItemId === item.serviceOrderItemId && (
                                 <form className="row g-2 mt-2" onSubmit={(event) => saveResult(event, item)}>

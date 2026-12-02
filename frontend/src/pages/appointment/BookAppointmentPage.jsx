@@ -13,7 +13,16 @@ export default function BookAppointmentPage() {
     const initialService = location.state?.selectedService;
 
     const [services, setServices] = useState([]);
-    const [selectedService, setSelectedService] = useState(null);
+    const [selectedService, setSelectedService] = useState(initialService || null);
+    const [sourceService, setSourceService] = useState(initialService);
+
+    // Đồng bộ dịch vụ được chọn khi trang nhận dịch vụ mới từ điều hướng.
+    if (sourceService !== initialService) {
+        setSourceService(initialService);
+        if (initialService) {
+            setSelectedService(initialService);
+        }
+    }
 
     const [selectedDate, setSelectedDate] = useState("");
     const [slots, setSlots] = useState([]);
@@ -29,57 +38,61 @@ export default function BookAppointmentPage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
-    useEffect(() => {
-        if (initialService) {
-            setSelectedService(initialService);
-        }
-    }, [initialService]);
 
     /*
      * Load dịch vụ thuộc khoa của bác sĩ
      */
     useEffect(() => {
-        if (doctor) {
-            loadServices();
-        }
-    }, [doctor]);
+        if (!doctor) return undefined;
 
-    async function loadServices() {
-        try {
-            setLoadingServices(true);
-            setError("");
+        let active = true;
 
-            const data =
-                await serviceService.getByDepartment(
-                    doctor.departmentId
+        const loadServices = async () => {
+            try {
+                setLoadingServices(true);
+                setError("");
+
+                const data =
+                    await serviceService.getByDepartment(
+                        doctor.departmentId
+                    );
+
+                if (!active) return;
+
+                const availableServices = Array.isArray(data) ? data : [];
+                setServices(availableServices);
+
+                if (initialService) {
+                    const matchingService = availableServices.find(
+                        (service) =>
+                            String(service.serviceId) ===
+                            String(initialService.serviceId)
+                    );
+                    setSelectedService(matchingService || initialService);
+                }
+            } catch (err) {
+                if (!active) return;
+
+                console.error(
+                    "Load services error:",
+                    err
                 );
 
-            const availableServices = Array.isArray(data) ? data : [];
-            setServices(availableServices);
-
-            if (initialService) {
-                const matchingService = availableServices.find(
-                    (service) =>
-                        String(service.serviceId) ===
-                        String(initialService.serviceId)
+                setError(
+                    err?.response?.data?.message ||
+                    err?.message ||
+                    "Không thể tải danh sách dịch vụ."
                 );
-                setSelectedService(matchingService || initialService);
+            } finally {
+                if (active) setLoadingServices(false);
             }
-        } catch (err) {
-            console.error(
-                "Load services error:",
-                err
-            );
+        };
 
-            setError(
-                err?.response?.data?.message ||
-                err?.message ||
-                "Không thể tải danh sách dịch vụ."
-            );
-        } finally {
-            setLoadingServices(false);
-        }
-    }
+        loadServices();
+
+        return () => {
+            active = false;
+        };    }, [doctor, initialService]);
 
     if (!doctor) {
         return <Navigate to="/appointments/book-by-department" replace />;

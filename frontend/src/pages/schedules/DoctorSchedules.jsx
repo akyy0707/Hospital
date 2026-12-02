@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 
 import ScheduleForm from "../../components/schedules/ScheduleForm";
 import ScheduleTable from "../../components/schedules/ScheduleTable";
@@ -22,12 +22,19 @@ function DoctorSchedules() {
     const [rejectionReason, setRejectionReason] = useState("");
     const [error, setError] = useState("");
 
-    const loadDoctors = async () => {
+    const loadDoctors = useCallback(async () => {
         const data = await doctorService.getAll();
         setDoctors(data);
-    };
+    }, []);
 
-    const loadSchedules = async () => {
+    useEffect(() => {
+        const run = async () => {
+            await loadDoctors();
+        };
+        run();
+    }, [loadDoctors]);
+
+    const loadSchedules = useCallback(async () => {
         try {
             setLoading(true);
 
@@ -50,15 +57,16 @@ function DoctorSchedules() {
         } finally {
             setLoading(false);
         }
-    };
-
-    useEffect(() => {
-        loadDoctors();
-    }, []);
-
-    useEffect(() => {
-        loadSchedules();
     }, [selectedDoctorId]);
+
+    useEffect(() => {
+        const run = async () => {
+            await loadSchedules();
+        };
+        run();
+    }, [loadSchedules]);
+
+
 
     const handleSubmit = async (data) => {
         try {

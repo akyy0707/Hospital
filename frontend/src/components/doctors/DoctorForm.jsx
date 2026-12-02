@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const initialForm = {
     username: "",
@@ -16,35 +16,36 @@ const initialForm = {
     isActive: true,
 };
 
+function buildForm(doctor) {
+    if (!doctor) return initialForm;
+
+    return {
+        departmentId: doctor.departmentId ?? "",
+        doctorCode: doctor.doctorCode ?? "",
+        degree: doctor.degree ?? "",
+        position: doctor.position ?? "",
+        specialization: doctor.specialization ?? "",
+        experienceYears: doctor.experienceYears ?? "",
+        introduction: doctor.introduction ?? "",
+        consultationFee: doctor.consultationFee ?? "",
+        isActive: doctor.isActive ?? true,
+    };
+}
+
 function DoctorForm({
     doctor,
     departments,
     onSubmit,
     onCancel,
 }) {
-    const [form, setForm] = useState(initialForm);
+    const [form, setForm] = useState(() => buildForm(doctor));
+    const [sourceDoctor, setSourceDoctor] = useState(doctor);
 
-    useEffect(() => {
-        if (doctor) {
-            setForm({
-                departmentId: doctor.departmentId ?? "",
-                doctorCode: doctor.doctorCode ?? "",
-                degree: doctor.degree ?? "",
-                position: doctor.position ?? "",
-                specialization:
-                    doctor.specialization ?? "",
-                experienceYears:
-                    doctor.experienceYears ?? "",
-                introduction:
-                    doctor.introduction ?? "",
-                consultationFee:
-                    doctor.consultationFee ?? "",
-                isActive: doctor.isActive ?? true,
-            });
-        } else {
-            setForm(initialForm);
-        }
-    }, [doctor]);
+    // Đặt lại form khi bác sĩ đang sửa thay đổi.
+    if (sourceDoctor !== doctor) {
+        setSourceDoctor(doctor);
+        setForm(buildForm(doctor));
+    }
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;

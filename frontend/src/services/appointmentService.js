@@ -71,6 +71,26 @@ const appointmentService = {
         return response.data;
     },
 
+    getAll: async (params) => {
+        const response = await api.get("/Appointments/all", { params });
+        return response.data;
+    },
+    checkInAtDesk: async (appointmentId) => {
+        const response = await api.post(`/encounters/appointments/${appointmentId}/check-in`);
+        return response.data;
+    },
+    getEncounterQueue: async () => {
+        const response = await api.get("/encounters/queue");
+        return response.data;
+    },
+    confirm: async (id) => {
+        const response = await api.put(`/Appointments/${id}/confirm`);
+        return response.data;
+    },
+    closeEncounter: async (encounterId) => {
+        const response = await api.post(`/encounters/${encounterId}/close`);
+        return response.data;
+    },
     issueQr: async (appointmentId) => {
         const response = await api.post(
             `/encounters/appointments/${appointmentId}/qr`

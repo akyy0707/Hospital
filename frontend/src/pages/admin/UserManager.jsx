@@ -308,6 +308,12 @@ function UserManager() {
 
             case "CASHIER":
                 return "role-cashier";
+            case "RECEPTIONIST":
+                return "role-receptionist";
+            case "NURSE":
+                return "role-nurse";
+            case "TECHNICIAN":
+                return "role-technician";
 
             default:
                 return "role-default";
@@ -332,6 +338,12 @@ function UserManager() {
 
             case "CASHIER":
                 return "Thu ngân";
+            case "RECEPTIONIST":
+                return "Lễ tân";
+            case "NURSE":
+                return "Điều dưỡng";
+            case "TECHNICIAN":
+                return "Kỹ thuật viên";
 
             default:
                 return role || "Người dùng";
@@ -854,6 +866,9 @@ function UserManager() {
                                             <option value="PHARMACIST">Dược sĩ</option>
 
                                             <option value="CASHIER">Thu ngân</option>
+                                            <option value="RECEPTIONIST">Lễ tân</option>
+                                            <option value="NURSE">Điều dưỡng</option>
+                                            <option value="TECHNICIAN">Kỹ thuật viên</option>
                                         </select>
 
                                         <div

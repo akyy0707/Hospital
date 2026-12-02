@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DepartmentForm from "../../components/departments/DepartmentForm";
@@ -12,7 +12,7 @@ function AdminDepartments() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    const loadDepartments = async () => {
+    const loadDepartments = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -25,11 +25,15 @@ function AdminDepartments() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        loadDepartments();
-    }, []);
+        const run = async () => {
+            await loadDepartments();
+        };
+        run();
+    }, [loadDepartments]);
+
 
     const handleSubmit = async (data) => {
         try {

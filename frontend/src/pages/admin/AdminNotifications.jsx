@@ -25,6 +25,9 @@ function getRoleName(role) {
     PATIENT: "Bệnh nhân",
     PHARMACIST: "Dược sĩ",
     CASHIER: "Thu ngân",
+    RECEPTIONIST: "Lễ tân",
+    NURSE: "Điều dưỡng",
+    TECHNICIAN: "Kỹ thuật viên",
   };
   const normalizedRole = (role || "").toString().toUpperCase();
   return names[normalizedRole] || role || "Người dùng";

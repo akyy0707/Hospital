@@ -35,7 +35,7 @@ export default function Welcome() {
             return;
         }
 
-        let user = null;
+        let user;
 
         try {
             user = JSON.parse(

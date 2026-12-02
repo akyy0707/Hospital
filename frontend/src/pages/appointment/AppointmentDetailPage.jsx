@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import appointmentService from "../../services/appointmentService";
@@ -16,13 +16,13 @@ export default function AppointmentDetailPage() {
     const [qrLoading, setQrLoading] = useState(false);
     const [qrError, setQrError] = useState("");
 
-    useEffect(() => {
-        loadAppointment();
-    }, [id]);
+
+    const appointmentId = appointment?.appointmentId;
+    const isCancelled = appointment?.status === "Cancelled";
 
     useEffect(() => {
-        if (appointment?.status === "Cancelled") return;
-        if (!appointment?.appointmentId) return;
+        if (isCancelled) return;
+        if (!appointmentId) return;
 
         let cancelled = false;
         const issueQr = async () => {
@@ -30,7 +30,7 @@ export default function AppointmentDetailPage() {
                 setQrLoading(true);
                 setQrError("");
                 const data = await appointmentService.issueQr(
-                    appointment.appointmentId
+                    appointmentId
                 );
                 if (!cancelled) setQrData(data);
             } catch (err) {
@@ -50,9 +50,9 @@ export default function AppointmentDetailPage() {
         return () => {
             cancelled = true;
         };
-    }, [appointment?.appointmentId]);
+    }, [appointmentId, isCancelled]);
 
-    const loadAppointment = async () => {
+    const loadAppointment = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -75,7 +75,14 @@ export default function AppointmentDetailPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id]);
+
+    useEffect(() => {
+        const run = async () => {
+            await loadAppointment();
+        };
+        run();
+    }, [loadAppointment]);
 
     const getStatusText = (status) => {
         switch (status) {

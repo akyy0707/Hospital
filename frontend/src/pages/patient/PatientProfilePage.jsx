@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import patientService from "../../services/patientService";
 import "../../styles/patient-portal.css";
 
@@ -54,7 +54,7 @@ function PatientProfilePage() {
     // LOAD PROFILE
     // =====================================================
 
-    const loadProfile = async () => {
+    const loadProfile = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -102,11 +102,15 @@ function PatientProfilePage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        loadProfile();
-    }, []);
+        const run = async () => {
+            await loadProfile();
+        };
+        run();
+    }, [loadProfile]);
+
 
     // =====================================================
     // HANDLE CHANGE

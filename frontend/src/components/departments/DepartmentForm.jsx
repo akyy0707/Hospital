@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const initialForm = {
     departmentName: "",
@@ -7,25 +7,30 @@ const initialForm = {
     isActive: true,
 };
 
+function buildForm(department) {
+    if (!department) return initialForm;
+
+    return {
+        departmentName: department.departmentName || "",
+        description: department.description || "",
+        imageUrl: department.imageUrl || "",
+        isActive: department.isActive ?? true,
+    };
+}
+
 function DepartmentForm({
     department,
     onSubmit,
     onCancel,
 }) {
-    const [form, setForm] = useState(initialForm);
+    const [form, setForm] = useState(() => buildForm(department));
+    const [sourceDepartment, setSourceDepartment] = useState(department);
 
-    useEffect(() => {
-        if (department) {
-            setForm({
-                departmentName: department.departmentName || "",
-                description: department.description || "",
-                imageUrl: department.imageUrl || "",
-                isActive: department.isActive ?? true,
-            });
-        } else {
-            setForm(initialForm);
-        }
-    }, [department]);
+    // Đặt lại form khi đối tượng đang sửa thay đổi.
+    if (sourceDepartment !== department) {
+        setSourceDepartment(department);
+        setForm(buildForm(department));
+    }
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;

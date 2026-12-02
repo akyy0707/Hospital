@@ -6,6 +6,16 @@ const patientService = {
     // GET MY PROFILE
     // ================================
 
+    getMyEncounters: async () => {
+        const response = await api.get("/Patients/me/encounters");
+        return response.data;
+    },
+
+    getMyEncounter: async (encounterId) => {
+        const response = await api.get(`/Patients/me/encounters/${encounterId}`);
+        return response.data;
+    },
+
     getMyProfile: async () => {
         const response = await api.get(
             "/Patients/me"

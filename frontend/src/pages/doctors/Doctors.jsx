@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 import DoctorForm from "../../components/doctors/DoctorForm";
@@ -19,7 +19,7 @@ function Doctors() {
 
     const [loading, setLoading] = useState(true);
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         try {
             setLoading(true);
 
@@ -39,11 +39,15 @@ function Doctors() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        loadData();
-    }, []);
+        const run = async () => {
+            await loadData();
+        };
+        run();
+    }, [loadData]);
+
 
     const handleSubmit = async (data) => {
         try {

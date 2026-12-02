@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import appointmentService from "../../services/appointmentService";
 import "../../styles/patient-portal.css";
@@ -13,11 +13,8 @@ export default function PatientAppointmentsPage() {
     const [filter, setFilter] = useState("ALL");
     const [cancellingId, setCancellingId] = useState(null);
 
-    useEffect(() => {
-        loadAppointments();
-    }, []);
 
-    const loadAppointments = async () => {
+    const loadAppointments = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -42,7 +39,14 @@ export default function PatientAppointmentsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        const run = async () => {
+            await loadAppointments();
+        };
+        run();
+    }, [loadAppointments]);
 
     const getStatusText = (status) => {
         switch (status) {

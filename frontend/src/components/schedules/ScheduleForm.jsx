@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 const initialForm = {
     doctorId: "",
@@ -21,6 +21,26 @@ const days = [
     { value: 6, label: "Thứ 7" },
 ];
 
+function buildForm(schedule, selectedDoctorId) {
+    if (!schedule) {
+        return {
+            ...initialForm,
+            doctorId: selectedDoctorId || "",
+        };
+    }
+
+    return {
+        doctorId: schedule.doctorId,
+        dayOfWeek: schedule.dayOfWeek,
+        startTime: schedule.startTime,
+        endTime: schedule.endTime,
+        durationMinutes: schedule.durationMinutes ?? 30,
+        session: schedule.session || "",
+        maxPatients: schedule.maxPatients ?? 20,
+        isActive: schedule.isActive ?? true,
+    };
+}
+
 function ScheduleForm({
     schedule,
     doctors,
@@ -28,29 +48,14 @@ function ScheduleForm({
     onSubmit,
     onCancel,
 }) {
-    const [form, setForm] = useState(initialForm);
+    const [form, setForm] = useState(() => buildForm(schedule, selectedDoctorId));
+    const [source, setSource] = useState({ schedule, selectedDoctorId });
 
-    useEffect(() => {
-        if (schedule) {
-            setForm({
-                doctorId: schedule.doctorId,
-                dayOfWeek: schedule.dayOfWeek,
-                startTime: schedule.startTime,
-                endTime: schedule.endTime,
-                durationMinutes: schedule.durationMinutes ?? 30,
-                session: schedule.session || "",
-                maxPatients:
-                    schedule.maxPatients ?? 20,
-                isActive:
-                    schedule.isActive ?? true,
-            });
-        } else {
-            setForm({
-                ...initialForm,
-                doctorId: selectedDoctorId || "",
-            });
-        }
-    }, [schedule, selectedDoctorId]);
+    // Đặt lại form khi lịch đang sửa hoặc bác sĩ được chọn thay đổi.
+    if (source.schedule !== schedule || source.selectedDoctorId !== selectedDoctorId) {
+        setSource({ schedule, selectedDoctorId });
+        setForm(buildForm(schedule, selectedDoctorId));
+    }
 
     const handleChange = (e) => {
         const { name, value, type, checked } = e.target;

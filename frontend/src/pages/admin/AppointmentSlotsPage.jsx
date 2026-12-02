@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import appointmentSlotService from "../../services/appointmentSlotService";
 import doctorScheduleService from "../../services/doctorScheduleService";
 
@@ -60,7 +60,7 @@ function AppointmentSlotsPage() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         try {
             setError("");
             const [slotData, scheduleData] = await Promise.all([
@@ -74,11 +74,15 @@ function AppointmentSlotsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        loadData();
-    }, []);
+        const run = async () => {
+            await loadData();
+        };
+        run();
+    }, [loadData]);
+
 
     const approvedSchedules = schedules.filter(
         (schedule) => schedule.status === "Approved" && schedule.isActive

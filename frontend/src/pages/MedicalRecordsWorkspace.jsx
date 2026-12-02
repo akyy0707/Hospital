@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, ClipboardList, Search, Stethoscope } from "lucide-react";
+import { AlertCircle, Search, Stethoscope } from "lucide-react";
 import { Button, Field, TextInput } from "../components/ui";
 import medicalModuleService from "../services/medicalModuleService";
 import PatientMedicalHistory from "./PatientMedicalHistory";

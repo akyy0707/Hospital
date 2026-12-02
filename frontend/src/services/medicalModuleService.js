@@ -1,32 +1,24 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5139/api";
+import api from "./api";
 
 async function request(path, options = {}) {
-  const token = localStorage.getItem("token");
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-
-  const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json")
-    ? await response.json()
-    : await response.text();
-
-  if (!response.ok) {
+  try {
+    const response = await api.request({
+      url: path,
+      method: options.method || "GET",
+      data: options.body,
+      headers: options.headers,
+    });
+    return response.data || null;
+  } catch (error) {
+    const data = error.response?.data;
     throw new Error(
-      typeof data === "string"
+      typeof data === "string" && data
         ? data
-        : data?.message || data?.title || "Có lỗi xảy ra khi gọi API.",
+        : data?.message || data?.title || error.message || "Có lỗi xảy ra khi gọi API.",
+      { cause: error },
     );
   }
-
-  return data || null;
 }
-
 function jsonRequest(method, body) {
   return {
     method,

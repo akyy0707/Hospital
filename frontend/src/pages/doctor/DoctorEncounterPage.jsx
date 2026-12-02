@@ -16,6 +16,7 @@ export default function DoctorEncounterPage() {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [transferred, setTransferred] = useState(false);
+    const [closing, setClosing] = useState(false);
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
 
@@ -98,6 +99,27 @@ export default function DoctorEncounterPage() {
             );
         } finally {
             setSubmitting(false);
+        }
+    };
+
+    const handleClose = async () => {
+        if (!window.confirm("Kết thúc lượt khám? Sau khi kết thúc, bệnh án sẽ được khoá và không thể chỉ định thêm.")) {
+            return;
+        }
+        setError("");
+        setNotice("");
+        setClosing(true);
+        try {
+            const closed = await appointmentService.closeEncounter(encounterId);
+            setEncounter((current) => ({ ...current, ...closed }));
+            setNotice("Đã kết thúc lượt khám.");
+        } catch (requestError) {
+            setError(
+                requestError?.response?.data?.message ||
+                "Không thể kết thúc lượt khám."
+            );
+        } finally {
+            setClosing(false);
         }
     };
 
@@ -184,6 +206,25 @@ export default function DoctorEncounterPage() {
                     )}
                 </div>
             </section>
+
+            {encounter.status === "Open" && (
+                <section className="card border-0 shadow-sm mb-4" aria-labelledby="close-encounter-heading">
+                    <div className="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <h2 id="close-encounter-heading" className="h5 fw-bold mb-1">Kết thúc lượt khám</h2>
+                            <p className="text-secondary mb-0">
+                                Cần có bệnh án và mọi chỉ định cận lâm sàng đã có kết quả hoặc đã huỷ.
+                            </p>
+                        </div>
+                        <div className="d-flex gap-2">
+                            <Link to="/medical-record" className="btn btn-outline-primary">Lập bệnh án / đơn thuốc</Link>
+                            <button type="button" className="btn btn-success" onClick={handleClose} disabled={closing}>
+                                {closing ? "Đang xử lý..." : "Kết thúc lượt khám"}
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            )}
 
             {encounter.status === "Open" && !transferred && (
                 <section className="card border-0 shadow-sm" aria-labelledby="refer-encounter-heading">

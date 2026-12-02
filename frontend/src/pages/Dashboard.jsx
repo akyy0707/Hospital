@@ -1,34 +1,23 @@
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+
+function readStoredUser() {
+    try {
+        return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+        return null;
+    }
+}
 
 export default function Dashboard() {
 
-    const [user, setUser] = useState(null);
-    const [role, setRole] = useState("");
+    const [user] = useState(readStoredUser);
 
-    useEffect(() => {
-
-        try {
-            const storedUser = JSON.parse(
-                localStorage.getItem("user") || "null"
-            );
-
-            setUser(storedUser);
-
-            const currentRole = String(
-                storedUser?.role ||
-                storedUser?.Role ||
-                ""
-            ).toUpperCase();
-
-            setRole(currentRole);
-
-        } catch {
-            setUser(null);
-            setRole("");
-        }
-
-    }, []);
+    const role = String(
+        user?.role ||
+        user?.Role ||
+        ""
+    ).toUpperCase();
 
     const fullName =
         user?.fullName ||

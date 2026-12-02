@@ -276,6 +276,24 @@
     color: #a64b68;
 }
 
+.role-receptionist {
+    border-color: #cfe3f5;
+    background: #eef6fd;
+    color: #2f6a9f;
+}
+
+.role-nurse {
+    border-color: #cdebe6;
+    background: #ecfaf7;
+    color: #247a6b;
+}
+
+.role-technician {
+    border-color: #ddd5f2;
+    background: #f4f1fc;
+    color: #5b44a3;
+}
+
 .role-default {
     border-color: #dce4ec;
     background: #f3f6f9;

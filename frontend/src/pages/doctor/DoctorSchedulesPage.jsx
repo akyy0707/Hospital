@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import doctorScheduleService from "../../services/doctorScheduleService";
 
 const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
@@ -11,7 +11,7 @@ function DoctorSchedulesPage() {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
-    const loadSchedules = async () => {
+    const loadSchedules = useCallback(async () => {
         try {
             setSchedules(await doctorScheduleService.getMine());
         } catch (err) {
@@ -19,11 +19,15 @@ function DoctorSchedulesPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
 
     useEffect(() => {
-        loadSchedules();
-    }, []);
+        const run = async () => {
+            await loadSchedules();
+        };
+        run();
+    }, [loadSchedules]);
+
 
     const handleSubmit = async (event) => {
         event.preventDefault();

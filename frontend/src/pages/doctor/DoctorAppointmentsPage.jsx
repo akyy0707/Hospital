@@ -6,6 +6,22 @@ function DoctorAppointmentsPage() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+    const [confirmingId, setConfirmingId] = useState(null);
+
+    const handleConfirm = async (appointmentId) => {
+        setConfirmingId(appointmentId);
+        setError("");
+        try {
+            await appointmentService.confirm(appointmentId);
+            setAppointments((current) => current.map((item) =>
+                item.appointmentId === appointmentId ? { ...item, status: "Confirmed" } : item));
+        } catch (err) {
+            setError(err.response?.data?.message || "Không thể xác nhận lịch hẹn.");
+        } finally {
+            setConfirmingId(null);
+        }
+    };
+
     useEffect(() => {
         appointmentService.getDoctorAppointments()
             .then(setAppointments)
@@ -28,7 +44,7 @@ function DoctorAppointmentsPage() {
                 ) : (
                     <div className="table-responsive">
                         <table className="table table-hover align-middle mb-0">
-                            <thead className="table-light"><tr><th className="ps-3">Ngày khám</th><th>Bệnh nhân</th><th>Liên hệ</th><th>Dịch vụ</th><th>Lý do</th><th>Trạng thái</th></tr></thead>
+                            <thead className="table-light"><tr><th className="ps-3">Ngày khám</th><th>Bệnh nhân</th><th>Liên hệ</th><th>Dịch vụ</th><th>Lý do</th><th>Trạng thái</th><th></th></tr></thead>
                             <tbody>
                                 {appointments.map((appointment) => (
                                     <tr key={appointment.appointmentId}>
@@ -38,6 +54,18 @@ function DoctorAppointmentsPage() {
                                         <td>{appointment.serviceName || "Khám theo bác sĩ"}</td>
                                         <td>{appointment.reason || "—"}</td>
                                         <td>{appointment.status}</td>
+                                        <td>
+                                            {appointment.status === "Pending" && (
+                                                <button
+                                                    type="button"
+                                                    className="btn btn-sm btn-primary"
+                                                    disabled={confirmingId === appointment.appointmentId}
+                                                    onClick={() => handleConfirm(appointment.appointmentId)}
+                                                >
+                                                    {confirmingId === appointment.appointmentId ? "Đang xác nhận..." : "Xác nhận"}
+                                                </button>
+                                            )}
+                                        </td>
                                     </tr>
                                 ))}
                             </tbody>

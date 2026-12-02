@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { CalendarDays } from "lucide-react";
 
 import StatsGrid from "../../components/admin/StatsGrid";
@@ -13,11 +13,8 @@ function AdminDashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
-    useEffect(() => {
-        loadDashboard();
-    }, []);
 
-    const loadDashboard = async () => {
+    const loadDashboard = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
@@ -37,7 +34,14 @@ function AdminDashboard() {
         } finally {
             setLoading(false);
         }
-    };
+    }, []);
+
+    useEffect(() => {
+        const run = async () => {
+            await loadDashboard();
+        };
+        run();
+    }, [loadDashboard]);
 
     if (loading) {
         return (

@@ -11,6 +11,9 @@ function getRoleLabel(role) {
         DOCTOR: "Bác sĩ",
         PHARMACIST: "Dược sĩ",
         CASHIER: "Thu ngân",
+        RECEPTIONIST: "Lễ tân",
+        NURSE: "Điều dưỡng",
+        TECHNICIAN: "Kỹ thuật viên",
         PATIENT: "Bệnh nhân",
     }[role] || "Tài khoản HealHub";
 }
@@ -200,6 +203,22 @@ export default function Header() {
                                             className={navClass}
                                         >
                                             Hồ sơ bệnh án
+                                        </NavLink>
+                                    </li>
+                                    <li className="nav-item">
+                                        <NavLink
+                                            to="/patient/encounters"
+                                            className={navClass}
+                                        >
+                                            Lượt khám
+                                        </NavLink>
+                                    </li>
+                                    <li className="nav-item">
+                                        <NavLink
+                                            to="/patient/invoices"
+                                            className={navClass}
+                                        >
+                                            Hóa đơn
                                         </NavLink>
                                     </li>
                                 </>
@@ -400,6 +419,15 @@ export default function Header() {
                                                             Hồ sơ bệnh án
                                                         </Link>
                                                     </li>
+                                                    <li>
+                                                        <Link
+                                                            className="dropdown-item"
+                                                            to="/patient/invoices"
+                                                        >
+                                                            <i className="bi bi-receipt me-2"></i>
+                                                            Hóa đơn
+                                                        </Link>
+                                                    </li>
                                                 </>
                                             )}
 
@@ -464,6 +492,30 @@ export default function Header() {
                                                 </li>
                                             )}
 
+                                            {auth.role === "RECEPTIONIST" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/reception">
+                                                        <i className="bi bi-person-badge me-2"></i>
+                                                        Khu vực lễ tân
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {auth.role === "NURSE" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/nurse">
+                                                        <i className="bi bi-heart-pulse me-2"></i>
+                                                        Khu vực điều dưỡng
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {auth.role === "TECHNICIAN" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/technician">
+                                                        <i className="bi bi-clipboard2-pulse me-2"></i>
+                                                        Khu vực kỹ thuật viên
+                                                    </Link>
+                                                </li>
+                                            )}
                                             {auth.role === "CASHIER" && (
                                                 <li>
                                                     <Link className="dropdown-item account-menu-link" to="/cashier">

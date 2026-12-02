@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -31,7 +31,7 @@ export default function PharmacyWorkspace() {
     openingQuantity: "",
   });
 
-  async function loadAll() {
+  const loadAll = useCallback(async () => {
     setBusy(true);
     try {
       const [queueData, medicineData, batchData] = await Promise.all([
@@ -47,9 +47,15 @@ export default function PharmacyWorkspace() {
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { loadAll(); }, []);
+  useEffect(() => {
+      const run = async () => {
+          await loadAll();
+      };
+      run();
+  }, [loadAll]);
+
 
   const filteredQueue = useMemo(() => {
     const query = queueSearch.trim().toLowerCase();
@@ -135,7 +141,7 @@ export default function PharmacyWorkspace() {
       if (needed > 0) throw new Error("Tổng tồn FEFO không đủ số lượng còn cần cấp.");
 
       await medicalModuleService.confirmDispensation(prescription.prescriptionId, {
-        idempotencyKey: `rx-${prescription.prescriptionId}-item-${item.prescriptionItemId}-${Date.now()}`,
+        idempotencyKey: `rx-${prescription.prescriptionId}-item-${item.prescriptionItemId}-${new Date().getTime()}`,
         items,
       });
       setNotice({ type: "success", message: "Cấp phát thành công; tồn kho đã được trừ trong transaction." });
@@ -320,7 +326,7 @@ export default function PharmacyWorkspace() {
                   {filteredBatches.map((batch) => {
                     const expiry = new Date(batch.expiryDate);
                     const expired = expiry < new Date();
-                    const soon = !expired && expiry <= new Date(Date.now() + 30 * 86400000);
+                    const soon = !expired && expiry <= new Date(new Date().getTime() + 30 * 86400000);
                     return (
                       <tr key={batch.medicineBatchId}>
                         <td><strong>{batch.batchNumber}</strong></td>

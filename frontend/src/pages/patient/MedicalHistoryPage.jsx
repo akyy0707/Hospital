@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import patientService from "../../services/patientService";
 import "../../styles/patient.css";
 
@@ -7,11 +7,8 @@ function MedicalHistoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    loadHistory();
-  }, []);
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
@@ -24,7 +21,14 @@ function MedicalHistoryPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+      const run = async () => {
+          await loadHistory();
+      };
+      run();
+  }, [loadHistory]);
 
   if (loading) {
     return (

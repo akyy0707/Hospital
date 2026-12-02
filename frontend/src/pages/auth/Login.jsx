@@ -74,6 +74,12 @@ function Login() {
                 navigate("/pharmacy");
             } else if (role === "CASHIER") {
                 navigate("/cashier");
+            } else if (role === "RECEPTIONIST") {
+                navigate("/reception");
+            } else if (role === "NURSE") {
+                navigate("/nurse");
+            } else if (role === "TECHNICIAN") {
+                navigate("/technician");
             } else if (destination) {
                 navigate(destination, {
                     replace: true,

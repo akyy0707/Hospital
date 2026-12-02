@@ -1,6 +1,7 @@
 import api from "./api";
 
 const billingService = {
+  getMyInvoices: async () => (await api.get("/invoices/my")).data,
   getInvoices: async () => (await api.get("/invoices")).data,
   getBillableEncounters: async () => (await api.get("/invoices/billable-encounters")).data,
   createInvoice: async (encounterId) =>
