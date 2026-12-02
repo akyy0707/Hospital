@@ -51,7 +51,6 @@ public class HospitalDbContext : DbContext
     public DbSet<StockTransaction> StockTransactions => Set<StockTransaction>();
     public DbSet<Dispensation> Dispensations => Set<Dispensation>();
     public DbSet<DispensationItem> DispensationItems => Set<DispensationItem>();
-    public DbSet<ServiceOrderItem> ServiceOrderItems => Set<ServiceOrderItem>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
@@ -1030,21 +1029,6 @@ public class HospitalDbContext : DbContext
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
-        modelBuilder.Entity<ServiceOrderItem>(entity =>
-        {
-            entity.HasKey(x => x.ServiceOrderItemId);
-            entity.Property(x => x.Description).HasMaxLength(200).IsRequired();
-            entity.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
-            entity.HasOne(x => x.Encounter)
-                .WithMany()
-                .HasForeignKey(x => x.EncounterId)
-                .OnDelete(DeleteBehavior.Restrict);
-            entity.HasOne(x => x.Service)
-                .WithMany()
-                .HasForeignKey(x => x.ServiceId)
-                .OnDelete(DeleteBehavior.Restrict);
-        });
-
         modelBuilder.Entity<Invoice>(entity =>
         {
             entity.HasKey(x => x.InvoiceId);
@@ -1074,7 +1058,7 @@ public class HospitalDbContext : DbContext
             entity.Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
             entity.Property(x => x.LineTotal).HasColumnType("decimal(18,2)");
             entity.HasOne(x => x.ServiceOrderItem)
-                .WithMany(x => x.InvoiceItems)
+                .WithMany()
                 .HasForeignKey(x => x.ServiceOrderItemId)
                 .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(x => x.DispensationItem)

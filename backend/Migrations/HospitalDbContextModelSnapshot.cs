@@ -1477,8 +1477,6 @@ namespace backend.Migrations
                     b.ToTable("Services");
                 });
 
-<<<<<<< HEAD
-=======
             modelBuilder.Entity("backend.Models.ServiceOrder", b =>
                 {
                     b.Property<int>("ServiceOrderId")
@@ -1512,7 +1510,6 @@ namespace backend.Migrations
                     b.ToTable("ServiceOrders");
                 });
 
->>>>>>> 008710658634eba5726c4c26ac3dfa2c71c12dbc
             modelBuilder.Entity("backend.Models.ServiceOrderItem", b =>
                 {
                     b.Property<int>("ServiceOrderItemId")
@@ -1521,40 +1518,14 @@ namespace backend.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ServiceOrderItemId"));
 
-<<<<<<< HEAD
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-=======
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Name")
->>>>>>> 008710658634eba5726c4c26ac3dfa2c71c12dbc
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
-<<<<<<< HEAD
-                    b.Property<int>("EncounterId")
-                        .HasColumnType("int");
-
-                    b.Property<int>("Quantity")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("ServiceId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("UnitPrice")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("ServiceOrderItemId");
-
-                    b.HasIndex("EncounterId");
-
-                    b.HasIndex("ServiceId");
-=======
                     b.Property<DateTime>("OrderedAt")
                         .HasColumnType("datetime2");
 
@@ -1579,7 +1550,6 @@ namespace backend.Migrations
                     b.HasIndex("ServiceOrderId");
 
                     b.HasIndex("Type", "Status", "OrderedAt");
->>>>>>> 008710658634eba5726c4c26ac3dfa2c71c12dbc
 
                     b.ToTable("ServiceOrderItems");
                 });
@@ -2316,12 +2286,6 @@ namespace backend.Migrations
                     b.Navigation("Department");
                 });
 
-<<<<<<< HEAD
-            modelBuilder.Entity("backend.Models.ServiceOrderItem", b =>
-                {
-                    b.HasOne("backend.Models.Encounter", "Encounter")
-                        .WithMany()
-=======
             modelBuilder.Entity("backend.Models.ServiceOrder", b =>
                 {
                     b.HasOne("backend.Models.Doctor", "Doctor")
@@ -2332,21 +2296,10 @@ namespace backend.Migrations
 
                     b.HasOne("backend.Models.Encounter", "Encounter")
                         .WithMany("ServiceOrders")
->>>>>>> 008710658634eba5726c4c26ac3dfa2c71c12dbc
                         .HasForeignKey("EncounterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-<<<<<<< HEAD
-                    b.HasOne("backend.Models.Service", "Service")
-                        .WithMany()
-                        .HasForeignKey("ServiceId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Encounter");
-
-                    b.Navigation("Service");
-=======
                     b.Navigation("Doctor");
 
                     b.Navigation("Encounter");
@@ -2361,7 +2314,6 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.Navigation("ServiceOrder");
->>>>>>> 008710658634eba5726c4c26ac3dfa2c71c12dbc
                 });
 
             modelBuilder.Entity("backend.Models.StockTransaction", b =>
@@ -2540,11 +2492,6 @@ namespace backend.Migrations
                     b.Navigation("Appointments");
                 });
 
-<<<<<<< HEAD
-            modelBuilder.Entity("backend.Models.ServiceOrderItem", b =>
-                {
-                    b.Navigation("InvoiceItems");
-=======
             modelBuilder.Entity("backend.Models.ServiceOrder", b =>
                 {
                     b.Navigation("Items");
@@ -2555,7 +2502,6 @@ namespace backend.Migrations
                     b.Navigation("ImagingResult");
 
                     b.Navigation("LabResult");
->>>>>>> 008710658634eba5726c4c26ac3dfa2c71c12dbc
                 });
 
             modelBuilder.Entity("backend.Models.User", b =>

@@ -497,15 +497,6 @@ public static class DbSeeder
         if (await context.Invoices.AnyAsync(x => x.EncounterId == encounter.EncounterId))
             return;
 
-        var orderItem = new ServiceOrderItem
-        {
-            EncounterId = encounter.EncounterId,
-            ServiceId = service.ServiceId,
-            Description = service.ServiceName,
-            Quantity = 1,
-            UnitPrice = service.Price,
-            CreatedAt = DateTime.UtcNow
-        };
         var invoice = new Invoice
         {
             EncounterId = encounter.EncounterId,
@@ -520,7 +511,6 @@ public static class DbSeeder
                 new()
                 {
                     Description = service.ServiceName,
-                    ServiceOrderItem = orderItem,
                     Quantity = 1,
                     UnitPrice = service.Price,
                     LineTotal = service.Price

@@ -90,22 +90,12 @@ public class BillingService
         var service = encounter.Appointment.Service;
         if (service is { Price: > 0 })
         {
-            var serviceOrderItem = new ServiceOrderItem
+            items.Add(new InvoiceItem
             {
-                EncounterId = encounter.EncounterId,
-                ServiceId = service.ServiceId,
                 Description = service.ServiceName,
                 Quantity = 1,
                 UnitPrice = service.Price,
-                CreatedAt = DateTime.UtcNow
-            };
-            items.Add(new InvoiceItem
-            {
-                Description = serviceOrderItem.Description,
-                Quantity = serviceOrderItem.Quantity,
-                UnitPrice = serviceOrderItem.UnitPrice,
-                LineTotal = serviceOrderItem.UnitPrice,
-                ServiceOrderItem = serviceOrderItem
+                LineTotal = service.Price
             });
         }
 
