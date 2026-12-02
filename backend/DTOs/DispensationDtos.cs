@@ -13,6 +13,19 @@ public class ConfirmDispensationDto
     public List<DispensationItemInputDto> Items { get; set; } = new();
 }
 
+public class DispensationResponseDto
+{
+    public int DispensationId { get; set; }
+    public int PrescriptionId { get; set; }
+    public int EncounterId { get; set; }
+    public int PharmacistUserId { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public string? IdempotencyKey { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
+}
+
 public class PharmacyPrescriptionDto
 {
     public int PrescriptionId { get; set; }

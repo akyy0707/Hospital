@@ -199,7 +199,7 @@ public class PharmacyService
         }
     }
 
-    public async Task<(bool Success, string? Error, Dispensation? Data)> ConfirmAsync(
+    public async Task<(bool Success, string? Error, DispensationResponseDto? Data)> ConfirmAsync(
         int prescriptionId,
         int pharmacistUserId,
         ConfirmDispensationDto dto)
@@ -215,7 +215,7 @@ public class PharmacyService
                 var existing = await _context.Dispensations
                     .FirstOrDefaultAsync(d => d.IdempotencyKey == dto.IdempotencyKey);
                 if (existing != null)
-                    return (true, null, existing);
+                    return (true, null, MapDispensation(existing));
             }
 
             var prescription = await _context.Prescriptions
@@ -267,6 +267,17 @@ public class PharmacyService
                     throw new InvalidOperationException("Lô thuốc không khớp loại thuốc được kê.");
                 if (batch.ExpiryDate.Date < DateTime.UtcNow.Date)
                     throw new InvalidOperationException("Không cấp phát lô thuốc đã hết hạn.");
+                var eligibleBatches = await _context.MedicineBatches
+                    .Where(b => b.MedicineId == prescriptionItem.MedicineId &&
+                                b.IsActive &&
+                                b.ExpiryDate.Date >= DateTime.UtcNow.Date)
+                    .OrderBy(b => b.ExpiryDate)
+                    .ThenBy(b => b.MedicineBatchId)
+                    .ToListAsync();
+                var earliestAvailableBatch = eligibleBatches
+                    .FirstOrDefault(b => b.QuantityOnHand > 0);
+                if (earliestAvailableBatch?.MedicineBatchId != batch.MedicineBatchId)
+                    throw new InvalidOperationException("Phải cấp phát theo thứ tự FEFO: dùng lô còn hạn sớm nhất trước.");
                 if (batch.QuantityOnHand < input.QuantityDispensed)
                     throw new InvalidOperationException($"Lô {batch.BatchNumber} không đủ tồn.");
 
@@ -311,7 +322,7 @@ public class PharmacyService
                 $"Đơn thuốc {prescription.PrescriptionCode} đã được nhà thuốc cấp phát.",
                 "PRESCRIPTION",
                 prescription.PrescriptionId);
-            return (true, null, dispensation);
+            return (true, null, MapDispensation(dispensation));
         }
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IdempotencyKey") == true)
         {
@@ -324,4 +335,18 @@ public class PharmacyService
             return (false, ex.Message, null);
         }
     }
+
+    private static DispensationResponseDto MapDispensation(Dispensation dispensation) =>
+        new()
+        {
+            DispensationId = dispensation.DispensationId,
+            PrescriptionId = dispensation.PrescriptionId,
+            EncounterId = dispensation.EncounterId,
+            PharmacistUserId = dispensation.PharmacistUserId,
+            Status = dispensation.Status,
+            IdempotencyKey = dispensation.IdempotencyKey,
+            CreatedAt = dispensation.CreatedAt,
+            CompletedAt = dispensation.CompletedAt,
+            CancelledAt = dispensation.CancelledAt
+        };
 }

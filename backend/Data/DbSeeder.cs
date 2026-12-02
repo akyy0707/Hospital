@@ -453,8 +453,10 @@ public static class DbSeeder
                 .FirstOrDefaultAsync(x =>
                     x.DoctorId == doctor.DoctorId &&
                     x.DayOfWeek == weekday &&
-                    x.StartTime == new TimeSpan(9, 0, 0) &&
-                    x.EndTime == new TimeSpan(12, 0, 0));
+                    x.IsActive &&
+                    x.Status == "Approved" &&
+                    x.StartTime <= new TimeSpan(9, 0, 0) &&
+                    x.EndTime >= new TimeSpan(9, 30, 0));
 
             if (schedule == null)
             {

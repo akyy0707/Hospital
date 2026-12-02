@@ -205,6 +205,10 @@ public class AppointmentsController : ControllerBase
                     data = appointment
                 });
         }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
         catch (Exception ex)
         {
             return BadRequest(new

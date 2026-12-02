@@ -410,6 +410,10 @@ public class AppointmentService : IAppointmentService
         int userId,
         CreateAppointmentDto dto)
     {
+        await using var transaction = _context.Database.CurrentTransaction == null
+            ? await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable)
+            : null;
+
         // -----------------------------------------------------
         // 1. Tìm Patient từ JWT UserId
         // -----------------------------------------------------
@@ -545,6 +549,22 @@ public class AppointmentService : IAppointmentService
                 "Bạn đã đặt khung giờ này.");
         }
 
+        var dayStart = slot.SlotDate.Date;
+        var dayEnd = dayStart.AddDays(1);
+        var doctorHasOverlappingAppointment = await _context.Appointments
+            .AnyAsync(x =>
+                x.DoctorId == dto.DoctorId &&
+                x.AppointmentDate >= dayStart &&
+                x.AppointmentDate < dayEnd &&
+                x.Status != "Cancelled" &&
+                x.Slot.StartTime < slot.EndTime &&
+                x.Slot.EndTime > slot.StartTime);
+        if (doctorHasOverlappingAppointment)
+        {
+            throw new InvalidOperationException(
+                "Bác sĩ đã có lịch hẹn trong khung giờ này.");
+        }
+
         // -----------------------------------------------------
         // 10. Tạo mã Appointment
         // -----------------------------------------------------
@@ -604,6 +624,10 @@ public class AppointmentService : IAppointmentService
         }
 
         await _context.SaveChangesAsync();
+        if (transaction != null)
+        {
+            await transaction.CommitAsync();
+        }
 
         await _notifications.TryNotifyPatientAsync(
             _context,
@@ -705,6 +729,35 @@ public class AppointmentService : IAppointmentService
         }
 
         var doctorIds = candidates.Select(x => x.Schedule.DoctorId).Distinct().ToList();
+        var dayStart = dto.SlotDate.Date;
+        var dayEnd = dayStart.AddDays(1);
+        var existingDoctorAppointments = await _context.Appointments
+            .Where(x =>
+                doctorIds.Contains(x.DoctorId) &&
+                x.AppointmentDate >= dayStart &&
+                x.AppointmentDate < dayEnd &&
+                x.Status != "Cancelled")
+            .Select(x => new
+            {
+                x.DoctorId,
+                x.Slot.StartTime,
+                x.Slot.EndTime
+            })
+            .ToListAsync();
+
+        candidates = candidates
+            .Where(candidate => !existingDoctorAppointments.Any(appointment =>
+                appointment.DoctorId == candidate.Schedule.DoctorId &&
+                appointment.StartTime < candidate.EndTime &&
+                appointment.EndTime > candidate.StartTime))
+            .ToList();
+
+        if (candidates.Count == 0)
+        {
+            throw new InvalidOperationException("Bác sĩ đã có lịch hẹn trong khung giờ này.");
+        }
+
+        doctorIds = candidates.Select(x => x.Schedule.DoctorId).Distinct().ToList();
         var dailyAppointmentCounts = await _context.Appointments
             .Where(x =>
                 doctorIds.Contains(x.DoctorId) &&

@@ -1,8 +1,8 @@
 import {
     Activity,
     Stethoscope,
-    Bed,
-    HeartPulse,
+    Users,
+    UserCheck,
 } from "lucide-react";
 
 import StatCard from "./StatCard";
@@ -22,9 +22,9 @@ function StatsGrid({ stats }) {
             lightBackground: "bg-primary bg-opacity-10",
         },
         {
-            title: "Bác sĩ đang trực",
-            value: stats?.activeDoctors ?? "0",
-            description: "Bác sĩ đang hoạt động",
+            title: "Tổng bác sĩ",
+            value: stats?.totalDoctors ?? "0",
+            description: "Tổng số bác sĩ",
             icon: (
                 <Stethoscope
                     size={24}
@@ -34,11 +34,11 @@ function StatsGrid({ stats }) {
             lightBackground: "bg-success bg-opacity-10",
         },
         {
-            title: "Số giường trống",
-            value: stats?.availableBeds ?? "0",
-            description: "Giường hiện còn trống",
+            title: "Tổng người dùng",
+            value: stats?.totalUsers ?? "0",
+            description: "Tổng số tài khoản",
             icon: (
-                <Bed
+                <Users
                     size={24}
                     className="text-info"
                 />
@@ -46,11 +46,11 @@ function StatsGrid({ stats }) {
             lightBackground: "bg-info bg-opacity-10",
         },
         {
-            title: "Ca phẫu thuật",
-            value: stats?.todaySurgeries ?? "0",
-            description: "Trong ngày hôm nay",
+            title: "Người dùng hoạt động",
+            value: stats?.activeUsers ?? "0",
+            description: "Tài khoản đang hoạt động",
             icon: (
-                <HeartPulse
+                <UserCheck
                     size={24}
                     className="text-danger"
                 />
