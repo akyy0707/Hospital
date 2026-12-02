@@ -1,8 +1,10 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { ChevronDown, LogIn, Search, UserPlus, UserRound } from "lucide-react";
+import { CalendarCheck, ChevronDown, FileHeart, LogIn, Search, UserPlus, UserRound } from "lucide-react";
 import logo from "../../assets/logo.png";
 import NotificationBell from "../Notification/NotificationBell";
+import api from "../../services/api";
+import { resolveAvatarUrl, updateStoredUser } from "../../utils/avatar";
 import "../../styles/header-account.css";
 
 function getRoleLabel(role) {
@@ -26,6 +28,26 @@ function getInitials(name) {
         .map((part) => part[0])
         .join("")
         .toUpperCase() || "U";
+}
+
+function UserAvatar({ user, className }) {
+    const name = user?.fullName || user?.FullName || user?.username || "User";
+    const src = resolveAvatarUrl(user?.avatarUrl || user?.AvatarUrl);
+    const [failedSrc, setFailedSrc] = useState("");
+
+    if (src && failedSrc !== src) {
+        return (
+            <span className={`${className} has-image`} aria-hidden="true">
+                <img src={src} alt="" onError={() => setFailedSrc(src)} />
+            </span>
+        );
+    }
+
+    return (
+        <span className={className} aria-hidden="true">
+            {getInitials(name)}
+        </span>
+    );
 }
 
 function getStoredUser() {
@@ -57,6 +79,30 @@ export default function Header() {
     const [auth, setAuth] = useState(getAuth());
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+
+    // Lấy avatar mới nhất (cả với phiên đăng nhập cũ chưa lưu avatarUrl).
+    useEffect(() => {
+        if (!auth.token) return undefined;
+
+        let active = true;
+        api.get("/User/me", { skipAuthRedirect: true })
+            .then((response) => {
+                if (!active) return;
+                const data = response.data?.data || response.data;
+                if (!data) return;
+                updateStoredUser({
+                    avatarUrl: data.avatarUrl || data.AvatarUrl || null,
+                    fullName: data.fullName || data.FullName || undefined,
+                });
+            })
+            .catch(() => {
+                // Bỏ qua: Header vẫn hiển thị chữ viết tắt.
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [auth.token]);
 
     useEffect(() => {
         const refreshAuth = () => {
@@ -322,11 +368,13 @@ export default function Header() {
                                 aria-label={auth.isLoggedIn ? "Mở menu tài khoản" : "Đăng nhập hoặc đăng ký"}
                                 title={auth.isLoggedIn ? "Tài khoản" : "Đăng nhập / Đăng ký"}
                             >
-                                <span className="account-trigger-avatar" aria-hidden="true">
-                                    {auth.isLoggedIn
-                                        ? getInitials(auth.user?.fullName || auth.user?.FullName || auth.user?.username || "User")
-                                        : <UserRound size={19} />}
-                                </span>
+                                {auth.isLoggedIn ? (
+                                    <UserAvatar user={auth.user} className="account-trigger-avatar" />
+                                ) : (
+                                    <span className="account-trigger-avatar" aria-hidden="true">
+                                        <UserRound size={19} />
+                                    </span>
+                                )}
                                 <span className="account-trigger-label">
                                     {auth.isLoggedIn
                                         ? auth.user?.fullName || auth.user?.FullName || "Tài khoản"
@@ -338,29 +386,26 @@ export default function Header() {
                             <ul className={`dropdown-menu dropdown-menu-end account-menu ${!auth.isLoggedIn ? "account-menu-guest" : ""}`}>
                                 {!auth.isLoggedIn && (
                                     <>
-                                        <li className="account-menu-heading">
-                                            <span className="account-menu-avatar">
-                                                <UserRound size={22} aria-hidden="true" />
+                                        <li className="account-guest-hero">
+                                            <span className="account-guest-icon">
+                                                <UserRound size={24} aria-hidden="true" />
                                             </span>
-                                            <span>
-                                                <strong>Chào mừng bạn</strong>
-                                                <small>Truy cập tài khoản HealHub</small>
-                                            </span>
+                                            <strong>Chào mừng bạn đến HealHub</strong>
+                                            <small>Đăng nhập để quản lý lịch khám và hồ sơ sức khỏe của bạn.</small>
                                         </li>
-
-                                        <li className="account-menu-actions">
-                                            <Link className="btn account-menu-login" to="/login">
-                                                <LogIn size={17} aria-hidden="true" />
+                                        <li className="account-guest-actions">
+                                            <Link className="account-guest-btn account-guest-btn--primary" to="/login">
+                                                <LogIn size={18} aria-hidden="true" />
                                                 Đăng nhập
                                             </Link>
-                                            <Link className="btn account-menu-register" to="/register">
-                                                <UserPlus size={17} aria-hidden="true" />
-                                                Đăng ký
+                                            <Link className="account-guest-btn account-guest-btn--outline" to="/register">
+                                                <UserPlus size={18} aria-hidden="true" />
+                                                Tạo tài khoản
                                             </Link>
                                         </li>
-
-                                        <li className="account-menu-caption">
-                                            Tạo tài khoản bệnh nhân để đặt lịch khám trực tuyến.
+                                        <li className="account-guest-benefits">
+                                            <span><CalendarCheck size={16} aria-hidden="true" /> Đặt lịch khám trực tuyến</span>
+                                            <span><FileHeart size={16} aria-hidden="true" /> Xem bệnh án và kết quả</span>
                                         </li>
                                     </>
                                 )}
@@ -368,9 +413,7 @@ export default function Header() {
                                 {auth.isLoggedIn && (
                                     <>
                                             <li className="account-menu-heading account-menu-profile">
-                                                <span className="account-menu-avatar account-menu-avatar--initials" aria-hidden="true">
-                                                    {getInitials(auth.user?.fullName || auth.user?.FullName || auth.user?.username || "User")}
-                                                </span>
+                                                <UserAvatar user={auth.user} className="account-menu-avatar account-menu-avatar--initials" />
                                                 <span className="account-menu-user-meta">
                                                     <strong>
                                                         {auth.user?.fullName ||

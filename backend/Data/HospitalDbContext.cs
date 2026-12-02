@@ -1145,6 +1145,24 @@ public class HospitalDbContext : DbContext
                 RoleId = 5,
                 RoleName = "CASHIER",
                 Description = "Thu ngân"
+            },
+            new Role
+            {
+                RoleId = 6,
+                RoleName = "RECEPTIONIST",
+                Description = "Lễ tân"
+            },
+            new Role
+            {
+                RoleId = 7,
+                RoleName = "NURSE",
+                Description = "Điều dưỡng"
+            },
+            new Role
+            {
+                RoleId = 8,
+                RoleName = "TECHNICIAN",
+                Description = "Kỹ thuật viên cận lâm sàng"
             }
         );
     }

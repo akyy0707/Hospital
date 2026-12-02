@@ -1,6 +1,7 @@
-using backend.Data;
+﻿using backend.Data;
 using backend.DTOs.ServiceOrders;
 using backend.Models;
+using backend.Services.Notification;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services;
@@ -12,9 +13,12 @@ public sealed class ServiceOrderService
 
     private readonly HospitalDbContext _context;
 
-    public ServiceOrderService(HospitalDbContext context)
+    private readonly INotificationService _notifications;
+
+    public ServiceOrderService(HospitalDbContext context, INotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     public async Task<IReadOnlyList<ServiceOrderItemResponse>> CreateAsync(
@@ -271,6 +275,7 @@ public sealed class ServiceOrderService
         _context.LabResults.Add(result);
         CompleteItem(item);
         await _context.SaveChangesAsync();
+        await NotifyResultAsync(item, "xét nghiệm");
 
         return ToResponse(item);
     }
@@ -314,6 +319,7 @@ public sealed class ServiceOrderService
         _context.ImagingResults.Add(result);
         CompleteItem(item);
         await _context.SaveChangesAsync();
+        await NotifyResultAsync(item, "chẩn đoán hình ảnh");
 
         return ToResponse(item);
     }
@@ -366,6 +372,17 @@ public sealed class ServiceOrderService
         }
     }
 
+    private async Task NotifyResultAsync(ServiceOrderItem item, string kind)
+    {
+        var patientId = item.ServiceOrder.Encounter.PatientId;
+        await _notifications.TryNotifyPatientAsync(
+            _context,
+            patientId,
+            "Có kết quả mới",
+            $"Kết quả {kind} \"{item.Name}\" đã có.",
+            "GENERAL",
+            item.ServiceOrderItemId);
+    }
     private static void CompleteItem(ServiceOrderItem item)
     {
         var now = DateTime.UtcNow;

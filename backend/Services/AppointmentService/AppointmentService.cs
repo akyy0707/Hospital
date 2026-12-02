@@ -1,6 +1,7 @@
 using backend.Data;
 using backend.DTOs.Appointment;
 using System.Data;
+using backend.Services.Notification;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.AppointmentService;
@@ -10,12 +11,16 @@ public class AppointmentService : IAppointmentService
     private readonly HospitalDbContext _context;
     private readonly IAppointmentSlotGenerationService _slotGenerationService;
 
+    private readonly INotificationService _notifications;
+
     public AppointmentService(
         HospitalDbContext context,
-        IAppointmentSlotGenerationService slotGenerationService)
+        IAppointmentSlotGenerationService slotGenerationService,
+        INotificationService notifications)
     {
         _context = context;
         _slotGenerationService = slotGenerationService;
+        _notifications = notifications;
     }
 
     // =========================================================
@@ -89,6 +94,55 @@ public class AppointmentService : IAppointmentService
         }).ToList();
     }
 
+    public async Task<List<ReceptionAppointmentDto>> GetAllAppointmentsAsync(
+        DateTime? date,
+        string? status)
+    {
+        var query = _context.Appointments.AsNoTracking().AsQueryable();
+
+        if (date.HasValue)
+        {
+            var day = date.Value.Date;
+            query = query.Where(a => a.AppointmentDate == day);
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var normalized = status.Trim();
+            query = query.Where(a => a.Status == normalized);
+        }
+
+        var appointments = await query
+            .Include(a => a.Patient).ThenInclude(p => p.User)
+            .Include(a => a.Doctor).ThenInclude(d => d.User)
+            .Include(a => a.Department)
+            .Include(a => a.Service)
+            .Include(a => a.Slot)
+            .Include(a => a.Encounter)
+            .OrderBy(a => a.AppointmentDate)
+            .ThenBy(a => a.Slot.StartTime)
+            .Take(500)
+            .ToListAsync();
+
+        return appointments.Select(a => new ReceptionAppointmentDto
+        {
+            AppointmentId = a.AppointmentId,
+            AppointmentCode = a.AppointmentCode,
+            PatientId = a.PatientId,
+            PatientName = a.Patient.User.FullName,
+            PatientPhone = a.Patient.User.Phone,
+            DoctorId = a.DoctorId,
+            DoctorName = a.Doctor.User.FullName,
+            DepartmentName = a.Department.DepartmentName,
+            ServiceName = a.Service?.ServiceName,
+            AppointmentDate = a.AppointmentDate,
+            StartTime = a.Slot.StartTime,
+            EndTime = a.Slot.EndTime,
+            Reason = a.Reason,
+            Status = a.Status,
+            EncounterId = a.Encounter?.EncounterId
+        }).ToList();
+    }
     public async Task<List<DoctorPatientDto>> GetDoctorPatientsAsync(
         int userId)
     {
@@ -551,6 +605,21 @@ public class AppointmentService : IAppointmentService
 
         await _context.SaveChangesAsync();
 
+        await _notifications.TryNotifyPatientAsync(
+            _context,
+            appointment.PatientId,
+            "Đặt lịch khám thành công",
+            $"Lịch khám {appointment.AppointmentCode} ngày {appointment.AppointmentDate:dd/MM/yyyy} đang chờ bác sĩ xác nhận.",
+            "APPOINTMENT",
+            appointment.AppointmentId);
+        await _notifications.TryNotifyDoctorAsync(
+            _context,
+            appointment.DoctorId,
+            "Có lịch hẹn mới",
+            $"Lịch hẹn {appointment.AppointmentCode} ngày {appointment.AppointmentDate:dd/MM/yyyy} cần xác nhận.",
+            "APPOINTMENT",
+            appointment.AppointmentId);
+
         return MapToAppointmentDto(
             appointment,
             slot);
@@ -738,9 +807,64 @@ public class AppointmentService : IAppointmentService
 
         await _context.SaveChangesAsync();
 
+        await _notifications.TryNotifyDoctorAsync(
+            _context,
+            appointment.DoctorId,
+            "Lịch hẹn đã bị huỷ",
+            $"Bệnh nhân đã huỷ lịch hẹn {appointment.AppointmentCode}.",
+            "APPOINTMENT",
+            appointment.AppointmentId);
+
         return true;
     }
 
+    // =========================================================
+    // CONFIRM APPOINTMENT (bác sĩ phụ trách hoặc admin)
+    // =========================================================
+    public async Task<bool> ConfirmAppointmentAsync(
+        int userId,
+        bool isStaff,
+        int appointmentId)
+    {
+        var doctorId = await _context.Doctors
+            .Where(x => x.UserId == userId && x.IsActive)
+            .Select(x => (int?)x.DoctorId)
+            .FirstOrDefaultAsync();
+
+        if (doctorId == null && !isStaff)
+        {
+            return false;
+        }
+
+        var appointment = await _context.Appointments
+            .FirstOrDefaultAsync(x =>
+                x.AppointmentId == appointmentId &&
+                (isStaff || x.DoctorId == doctorId));
+
+        if (appointment == null)
+        {
+            return false;
+        }
+
+        if (appointment.Status != "Pending")
+        {
+            throw new InvalidOperationException(
+                "Chỉ lịch đang chờ xác nhận mới được xác nhận.");
+        }
+
+        appointment.Status = "Confirmed";
+        await _context.SaveChangesAsync();
+
+        await _notifications.TryNotifyPatientAsync(
+            _context,
+            appointment.PatientId,
+            "Lịch khám đã được xác nhận",
+            $"Lịch khám {appointment.AppointmentCode} ngày {appointment.AppointmentDate:dd/MM/yyyy} đã được bác sĩ xác nhận. Hãy tạo mã QR khi đến khám.",
+            "APPOINTMENT",
+            appointment.AppointmentId);
+
+        return true;
+    }
 
     // =========================================================
     // MAP

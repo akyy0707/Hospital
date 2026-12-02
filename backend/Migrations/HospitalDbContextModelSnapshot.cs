@@ -1437,6 +1437,24 @@ namespace backend.Migrations
                             RoleId = 5,
                             Description = "Thu ngân",
                             RoleName = "CASHIER"
+                        },
+                        new
+                        {
+                            RoleId = 6,
+                            Description = "Lễ tân",
+                            RoleName = "RECEPTIONIST"
+                        },
+                        new
+                        {
+                            RoleId = 7,
+                            Description = "Điều dưỡng",
+                            RoleName = "NURSE"
+                        },
+                        new
+                        {
+                            RoleId = 8,
+                            Description = "Kỹ thuật viên cận lâm sàng",
+                            RoleName = "TECHNICIAN"
                         });
                 });
 
@@ -2064,7 +2082,7 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.HasOne("backend.Models.ServiceOrderItem", "ServiceOrderItem")
-                        .WithMany("InvoiceItems")
+                        .WithMany()
                         .HasForeignKey("ServiceOrderItemId")
                         .OnDelete(DeleteBehavior.Restrict);
 
@@ -2295,7 +2313,7 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.HasOne("backend.Models.Encounter", "Encounter")
-                        .WithMany("ServiceOrders")
+                        .WithMany()
                         .HasForeignKey("EncounterId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -2419,8 +2437,6 @@ namespace backend.Migrations
                     b.Navigation("QrTokens");
 
                     b.Navigation("Referrals");
-
-                    b.Navigation("ServiceOrders");
                 });
 
             modelBuilder.Entity("backend.Models.Invoice", b =>

@@ -37,12 +37,17 @@ builder.Services.AddDbContext<HospitalDbContext>(options =>
     )
 );
 
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>()
+    ?? ["http://localhost:5173"];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -65,6 +70,7 @@ builder.Services.AddScoped<IDepartmentService, DepartmentService>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 
 builder.Services.AddScoped<IPatientService, PatientService>();
+builder.Services.AddScoped<PatientEncounterService>();
 
 builder.Services.AddScoped<IAppointmentService, AppointmentService>();
 builder.Services.AddScoped<IAppointmentSlotService, AppointmentSlotService>();
@@ -77,6 +83,7 @@ builder.Services.AddScoped<IEncounterService, EncounterService>();
 builder.Services.AddScoped<ServiceOrderService>();
 
 // Services - Module Bệnh án / Chẩn đoán / Đơn thuốc (Người 4)
+builder.Services.AddScoped<ClinicalAccessService>();
 builder.Services.AddScoped<MedicalRecordService>();
 builder.Services.AddScoped<DiagnosisService>();
 builder.Services.AddScoped<MedicineService>();
@@ -219,17 +226,7 @@ builder.Services.AddScoped<
 
 
 // CORS cho frontend chạy bằng Live Server
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("Frontend", policy =>
-    {
-        policy
-            .WithOrigins("http://localhost:5173")
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials();
-    });
-});
+
 
 // Swagger
 // =====================================================
@@ -308,7 +305,7 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        await DbSeeder.SeedAsync(dbContext);
+        await DbSeeder.SeedAsync(dbContext, app.Environment.IsDevelopment());
         logger.LogInformation("Database migration and seed completed successfully.");
     }
     catch (Exception ex)

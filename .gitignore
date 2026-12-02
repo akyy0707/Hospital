@@ -113,3 +113,7 @@ appsettings.Local.json
 
 appsettings.json
 appsettings.example.json
+
+# User uploads
+backend/wwwroot/uploads/
+

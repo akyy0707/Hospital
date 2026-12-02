@@ -1,4 +1,4 @@
-using backend.Data;
+﻿using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
@@ -61,6 +61,9 @@ public class MedicalRecordService
         var record = await _context.MedicalRecords.FirstOrDefaultAsync(m => m.MedicalRecordId == id);
         if (record == null)
             return (false, "Không tìm thấy bệnh án.", null);
+
+        if (record.Status == "Signed")
+            return (false, "Bệnh án đã được ký sau khi kết thúc lượt khám, không thể chỉnh sửa.", null);
 
         record.Symptoms = dto.Symptoms;
         record.Examination = dto.Examination;

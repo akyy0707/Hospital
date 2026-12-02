@@ -73,6 +73,19 @@ public class AppointmentsController : ControllerBase
     // =========================================================
     // GET: api/appointments/{id}
     // =========================================================
+    // =========================================================
+    // GET: api/appointments/all?date=&status=
+    // Lễ tân / admin xem toàn bộ lịch hẹn theo ngày và trạng thái
+    // =========================================================
+    [HttpGet("all")]
+    [Authorize(Roles = "RECEPTIONIST,ADMIN")]
+    public async Task<IActionResult> GetAllAppointments(
+        [FromQuery] DateTime? date,
+        [FromQuery] string? status)
+    {
+        return Ok(await _appointmentService.GetAllAppointmentsAsync(date, status));
+    }
+
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetAppointment(
         int id)
@@ -291,6 +304,37 @@ public class AppointmentsController : ControllerBase
         }
     }
 
+
+    // =========================================================
+    // PUT: api/appointments/{id}/confirm
+    // Bác sĩ phụ trách (hoặc admin) xác nhận lịch Pending -> Confirmed
+    // =========================================================
+    [HttpPut("{id:int}/confirm")]
+    [Authorize(Roles = "DOCTOR,ADMIN,RECEPTIONIST")]
+    public async Task<IActionResult> ConfirmAppointment(int id)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        try
+        {
+            var result = await _appointmentService.ConfirmAppointmentAsync(
+                userId.Value,
+                User.IsInRole("ADMIN") || User.IsInRole("RECEPTIONIST"),
+                id);
+
+            return result
+                ? Ok(new { message = "Đã xác nhận lịch khám." })
+                : NotFound(new { message = "Không tìm thấy lịch khám." });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
 
     // =========================================================
     // GET USER ID FROM JWT

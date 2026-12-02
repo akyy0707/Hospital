@@ -7,64 +7,84 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
 public class MedicalRecordsController : ControllerBase
 {
     private readonly MedicalRecordService _service;
+    private readonly ClinicalAccessService _access;
 
-    public MedicalRecordsController(MedicalRecordService service)
+    public MedicalRecordsController(MedicalRecordService service, ClinicalAccessService access)
     {
         _service = service;
+        _access = access;
     }
 
     // POST api/medicalrecords
-    // Tạo bệnh án mới (bác sĩ tạo khi bệnh nhân đến khám theo lịch hẹn)
+    // Chỉ bác sĩ của lịch hẹn mới được tạo bệnh án.
     [HttpPost]
+    [Authorize(Roles = "DOCTOR")]
     public async Task<IActionResult> Create([FromBody] CreateMedicalRecordDto dto)
     {
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null) return Unauthorized();
+        if (!await _access.CanWriteAppointmentRecordAsync(actor, dto.AppointmentId)) return Forbid();
+
         var (success, error, data) = await _service.CreateAsync(dto);
         if (!success) return BadRequest(new { message = error });
-
         return CreatedAtAction(nameof(GetById), new { id = data!.MedicalRecordId }, data);
     }
 
     // GET api/medicalrecords/5
-    // Xem chi tiết 1 bệnh án
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id)
     {
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null) return Unauthorized();
+
         var record = await _service.GetByIdAsync(id);
         if (record == null) return NotFound(new { message = "Không tìm thấy bệnh án." });
-
+        if (!await _access.CanReadRecordAsync(actor, id)) return Forbid();
         return Ok(record);
     }
 
     // PUT api/medicalrecords/5
-    // Cập nhật bệnh án
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "DOCTOR")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateMedicalRecordDto dto)
     {
-        var (success, error, data) = await _service.UpdateAsync(id, dto);
-        if (!success) return NotFound(new { message = error });
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null) return Unauthorized();
+        if (!await _access.CanWriteRecordAsync(actor, id)) return Forbid();
 
+        var (success, error, data) = await _service.UpdateAsync(id, dto);
+        if (!success) return BadRequest(new { message = error });
         return Ok(data);
     }
 
     // GET api/medicalrecords/patient/3
-    // Xem lịch sử bệnh án của 1 bệnh nhân
     [HttpGet("patient/{patientId:int}")]
     public async Task<IActionResult> GetByPatient(int patientId)
     {
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null) return Unauthorized();
+        if (!await _access.CanReadPatientAsync(actor, patientId)) return Forbid();
+
         var records = await _service.GetHistoryByPatientAsync(patientId);
+        // Bác sĩ chỉ thấy bệnh án của chính mình; bệnh nhân/admin thấy toàn bộ.
+        if (actor.DoctorId != null && !actor.IsAdmin)
+            records = records.Where(r => r.DoctorId == actor.DoctorId).ToList();
         return Ok(records);
     }
 
     // GET api/medicalrecords/doctor/2
-    // Xem danh sách bệnh án mà 1 bác sĩ đã tạo
     [HttpGet("doctor/{doctorId:int}")]
+    [Authorize(Roles = "ADMIN,DOCTOR")]
     public async Task<IActionResult> GetByDoctor(int doctorId)
     {
-        var records = await _service.GetByDoctorAsync(doctorId);
-        return Ok(records);
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null) return Unauthorized();
+        if (!actor.IsAdmin && actor.DoctorId != doctorId) return Forbid();
+
+        return Ok(await _service.GetByDoctorAsync(doctorId));
     }
 }

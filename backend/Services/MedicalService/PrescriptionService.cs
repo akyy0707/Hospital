@@ -1,4 +1,4 @@
-using backend.Data;
+﻿using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
@@ -161,6 +161,14 @@ public class PrescriptionService
             .ToListAsync();
     }
 
+    private async Task<string?> GetLockErrorAsync(int prescriptionId)
+    {
+        var dispensed = await _context.Dispensations.AnyAsync(d =>
+            d.PrescriptionId == prescriptionId && d.Status != "Cancelled");
+        return dispensed
+            ? "Đơn thuốc đã được nhà thuốc xử lý, không thể chỉnh sửa."
+            : null;
+    }
     // Thêm 1 thuốc vào đơn đã có
     public async Task<(bool Success, string? Error, PrescriptionDetailDto? Data)> AddItemAsync(int prescriptionId, AddPrescriptionItemDto dto)
     {
@@ -170,6 +178,10 @@ public class PrescriptionService
 
         if (prescription == null)
             return (false, "Không tìm thấy đơn thuốc.", null);
+
+        var lockError = await GetLockErrorAsync(prescriptionId);
+        if (lockError != null)
+            return (false, lockError, null);
 
         if (dto.Quantity <= 0)
             return (false, "Số lượng thuốc phải lớn hơn 0.", null);
@@ -209,6 +221,10 @@ public class PrescriptionService
         if (item == null)
             return (false, "Không tìm thấy thuốc trong đơn.", null);
 
+        var lockError = await GetLockErrorAsync(prescriptionId);
+        if (lockError != null)
+            return (false, lockError, null);
+
         if (dto.Quantity <= 0)
             return (false, "Số lượng thuốc phải lớn hơn 0.", null);
 
@@ -236,6 +252,10 @@ public class PrescriptionService
         var item = prescription.PrescriptionItems.FirstOrDefault(pi => pi.PrescriptionItemId == itemId);
         if (item == null)
             return (false, "Không tìm thấy thuốc trong đơn.", null);
+
+        var lockError = await GetLockErrorAsync(prescriptionId);
+        if (lockError != null)
+            return (false, lockError, null);
 
         _context.PrescriptionItems.Remove(item);
         await _context.SaveChangesAsync();

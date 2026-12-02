@@ -1,6 +1,7 @@
-using backend.Data;
+﻿using backend.Data;
 using backend.Dtos;
 using backend.Models;
+using backend.Services.Notification;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
@@ -10,9 +11,12 @@ public class PharmacyService
 {
     private readonly HospitalDbContext _context;
 
-    public PharmacyService(HospitalDbContext context)
+    private readonly INotificationService _notifications;
+
+    public PharmacyService(HospitalDbContext context, INotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     public async Task<List<PharmacyPrescriptionDto>> GetQueueAsync()
@@ -300,6 +304,13 @@ public class PharmacyService
             dispensation.CompletedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
+            await _notifications.TryNotifyPatientAsync(
+                _context,
+                prescription.PatientId,
+                "Thuốc đã được cấp phát",
+                $"Đơn thuốc {prescription.PrescriptionCode} đã được nhà thuốc cấp phát.",
+                "PRESCRIPTION",
+                prescription.PrescriptionId);
             return (true, null, dispensation);
         }
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IdempotencyKey") == true)

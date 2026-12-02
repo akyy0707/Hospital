@@ -1,11 +1,13 @@
 using backend.Dtos;
 using backend.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class MedicinesController : ControllerBase
 {
     private readonly MedicineService _service;
@@ -39,6 +41,7 @@ public class MedicinesController : ControllerBase
     // POST api/medicines
     // Thêm thuốc mới vào danh mục
     [HttpPost]
+    [Authorize(Roles = "ADMIN,PHARMACIST")]
     public async Task<IActionResult> Create([FromBody] CreateMedicineDto dto)
     {
         var (success, error, data) = await _service.CreateAsync(dto);
@@ -50,6 +53,7 @@ public class MedicinesController : ControllerBase
     // PUT api/medicines/5
     // Sửa thông tin thuốc
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "ADMIN,PHARMACIST")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateMedicineDto dto)
     {
         var (success, error, data) = await _service.UpdateAsync(id, dto);
@@ -61,6 +65,7 @@ public class MedicinesController : ControllerBase
     // DELETE api/medicines/5
     // Xóa thuốc (tự động chuyển thành ẩn nếu đã từng được kê đơn)
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "ADMIN,PHARMACIST")]
     public async Task<IActionResult> Delete(int id)
     {
         var (success, error) = await _service.DeleteAsync(id);
@@ -69,3 +74,4 @@ public class MedicinesController : ControllerBase
         return NoContent();
     }
 }
+

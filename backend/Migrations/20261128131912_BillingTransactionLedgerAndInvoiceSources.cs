@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -108,35 +108,27 @@ namespace backend.Migrations
                         onDelete: ReferentialAction.Restrict);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "ServiceOrderItems",
-                columns: table => new
-                {
-                    ServiceOrderItemId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    EncounterId = table.Column<int>(type: "int", nullable: false),
-                    ServiceId = table.Column<int>(type: "int", nullable: true),
-                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    Quantity = table.Column<int>(type: "int", nullable: false),
-                    UnitPrice = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_ServiceOrderItems", x => x.ServiceOrderItemId);
-                    table.ForeignKey(
-                        name: "FK_ServiceOrderItems_Encounters_EncounterId",
-                        column: x => x.EncounterId,
-                        principalTable: "Encounters",
-                        principalColumn: "EncounterId",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_ServiceOrderItems_Services_ServiceId",
-                        column: x => x.ServiceId,
-                        principalTable: "Services",
-                        principalColumn: "ServiceId",
-                        onDelete: ReferentialAction.Restrict);
-                });
+            // ServiceOrderItems có thể đã được migration 20261125020251 tạo theo dạng mới
+            // (ServiceOrderId/Type/Name...). Chỉ tạo bảng dạng cũ khi bảng chưa tồn tại.
+            migrationBuilder.Sql(@"
+IF OBJECT_ID(N'dbo.ServiceOrderItems', N'U') IS NULL
+BEGIN
+    CREATE TABLE [ServiceOrderItems] (
+        [ServiceOrderItemId] int NOT NULL IDENTITY,
+        [EncounterId] int NOT NULL,
+        [ServiceId] int NULL,
+        [Description] nvarchar(200) NOT NULL,
+        [Quantity] int NOT NULL,
+        [UnitPrice] decimal(18,2) NOT NULL,
+        [CreatedAt] datetime2 NOT NULL,
+        CONSTRAINT [PK_ServiceOrderItems] PRIMARY KEY ([ServiceOrderItemId]),
+        CONSTRAINT [FK_ServiceOrderItems_Encounters_EncounterId] FOREIGN KEY ([EncounterId]) REFERENCES [Encounters] ([EncounterId]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_ServiceOrderItems_Services_ServiceId] FOREIGN KEY ([ServiceId]) REFERENCES [Services] ([ServiceId]) ON DELETE NO ACTION
+    );
+    CREATE INDEX [IX_ServiceOrderItems_EncounterId] ON [ServiceOrderItems] ([EncounterId]);
+    CREATE INDEX [IX_ServiceOrderItems_ServiceId] ON [ServiceOrderItems] ([ServiceId]);
+END;
+");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Payments_ReceiverUserId",
@@ -168,16 +160,6 @@ namespace backend.Migrations
                 name: "IX_PaymentTransactions_ProcessorUserId",
                 table: "PaymentTransactions",
                 column: "ProcessorUserId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ServiceOrderItems_EncounterId",
-                table: "ServiceOrderItems",
-                column: "EncounterId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_ServiceOrderItems_ServiceId",
-                table: "ServiceOrderItems",
-                column: "ServiceId");
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Invoices_Users_CashierUserId",
@@ -213,28 +195,44 @@ namespace backend.Migrations
                        [Reason], [Amount], [RefundedAt]
                 FROM [Refunds];
 
-                SET IDENTITY_INSERT [ServiceOrderItems] ON;
-                INSERT INTO [ServiceOrderItems]
-                    ([ServiceOrderItemId], [EncounterId], [ServiceId], [Description],
-                     [Quantity], [UnitPrice], [CreatedAt])
-                SELECT item.[InvoiceItemId], invoice.[EncounterId],
-                       CASE WHEN item.[SourceType] = N'SERVICE' AND service.[ServiceId] IS NOT NULL
-                            THEN service.[ServiceId] ELSE NULL END,
-                       item.[Description], item.[Quantity], item.[UnitPrice], invoice.[CreatedAt]
-                FROM [InvoiceItems] item
-                INNER JOIN [Invoices] invoice ON invoice.[InvoiceId] = item.[InvoiceId]
-                LEFT JOIN [Services] service ON service.[ServiceId] = item.[ServiceOrderItemId]
-                LEFT JOIN [DispensationItems] dispensation
-                    ON dispensation.[DispensationItemId] = item.[ServiceOrderItemId]
-                WHERE item.[SourceType] <> N'MEDICINE' OR dispensation.[DispensationItemId] IS NULL;
-                SET IDENTITY_INSERT [ServiceOrderItems] OFF;
-
-                UPDATE item
-                SET item.[ServiceOrderItemId] = item.[InvoiceItemId]
-                FROM [InvoiceItems] item
-                LEFT JOIN [DispensationItems] dispensation
-                    ON dispensation.[DispensationItemId] = item.[ServiceOrderItemId]
-                WHERE item.[SourceType] <> N'MEDICINE' OR dispensation.[DispensationItemId] IS NULL;
+                IF COL_LENGTH('dbo.ServiceOrderItems', 'EncounterId') IS NOT NULL
+                BEGIN
+                    -- Bảng dạng cũ: chép dòng dịch vụ của hóa đơn sang ServiceOrderItems.
+                    EXEC(N'
+                    SET IDENTITY_INSERT [ServiceOrderItems] ON;
+                    INSERT INTO [ServiceOrderItems]
+                        ([ServiceOrderItemId], [EncounterId], [ServiceId], [Description],
+                         [Quantity], [UnitPrice], [CreatedAt])
+                    SELECT item.[InvoiceItemId], invoice.[EncounterId],
+                           CASE WHEN item.[SourceType] = N''SERVICE'' AND service.[ServiceId] IS NOT NULL
+                                THEN service.[ServiceId] ELSE NULL END,
+                           item.[Description], item.[Quantity], item.[UnitPrice], invoice.[CreatedAt]
+                    FROM [InvoiceItems] item
+                    INNER JOIN [Invoices] invoice ON invoice.[InvoiceId] = item.[InvoiceId]
+                    LEFT JOIN [Services] service ON service.[ServiceId] = item.[ServiceOrderItemId]
+                    LEFT JOIN [DispensationItems] dispensation
+                        ON dispensation.[DispensationItemId] = item.[ServiceOrderItemId]
+                    WHERE item.[SourceType] <> N''MEDICINE'' OR dispensation.[DispensationItemId] IS NULL;
+                    SET IDENTITY_INSERT [ServiceOrderItems] OFF;
+                    
+                    UPDATE item
+                    SET item.[ServiceOrderItemId] = item.[InvoiceItemId]
+                    FROM [InvoiceItems] item
+                    LEFT JOIN [DispensationItems] dispensation
+                        ON dispensation.[DispensationItemId] = item.[ServiceOrderItemId]
+                    WHERE item.[SourceType] <> N''MEDICINE'' OR dispensation.[DispensationItemId] IS NULL;
+                    ');
+                END
+                ELSE
+                BEGIN
+                    -- Bảng dạng mới: không có cột để chép, chỉ bỏ liên kết nguồn của dòng dịch vụ cũ.
+                    UPDATE item
+                    SET item.[ServiceOrderItemId] = NULL
+                    FROM [InvoiceItems] item
+                    LEFT JOIN [DispensationItems] dispensation
+                        ON dispensation.[DispensationItemId] = item.[ServiceOrderItemId]
+                    WHERE item.[SourceType] <> N'MEDICINE' OR dispensation.[DispensationItemId] IS NULL;
+                END;
 
                 UPDATE item
                 SET item.[DispensationItemId] = item.[ServiceOrderItemId],

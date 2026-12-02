@@ -37,4 +37,13 @@ public interface IAppointmentService
     Task<bool> CancelAppointmentAsync(
         int userId,
         int appointmentId);
+
+    Task<bool> ConfirmAppointmentAsync(
+        int userId,
+        bool isStaff,
+        int appointmentId);
+
+    Task<List<ReceptionAppointmentDto>> GetAllAppointmentsAsync(
+        DateTime? date,
+        string? status);
 }

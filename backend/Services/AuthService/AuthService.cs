@@ -138,6 +138,7 @@ public class AuthService : IAuthService
             Username = user.Username,
             Email = user.Email,
             FullName = user.FullName,
+            AvatarUrl = user.AvatarUrl,
             Role = "PATIENT",
             Token = token
         };
@@ -211,6 +212,7 @@ public class AuthService : IAuthService
             Username = user.Username,
             Email = user.Email,
             FullName = user.FullName,
+            AvatarUrl = user.AvatarUrl,
             Role = "ADMIN",
             Token = token
         };
@@ -269,6 +271,7 @@ public class AuthService : IAuthService
             Username = user.Username,
             Email = user.Email,
             FullName = user.FullName,
+            AvatarUrl = user.AvatarUrl,
             Role = role,
             Token = token
         };

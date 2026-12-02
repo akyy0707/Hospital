@@ -1,4 +1,4 @@
-# 🏥 Hospital Management System
+﻿# 🏥 Hospital Management System
 
 Hệ thống quản lý bệnh viện được xây dựng theo mô hình **ASP.NET Core Web API + Entity Framework Core + SQL Server**, phục vụ quản lý bệnh nhân, bác sĩ, khoa, lịch khám, đặt lịch hẹn, hồ sơ bệnh án, đơn thuốc, kết quả xét nghiệm và các nội dung thông tin bệnh viện.
 
@@ -449,4 +449,44 @@ builder.Services.AddDbContext<HospitalDbContext>(options =>
 builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApi
+```
+
+
+---
+
+# 🔧 Cấu hình bắt buộc
+
+`Jwt:Key` không còn nằm trong `appsettings.json`. Đặt bằng user-secrets (môi trường dev):
+
+```powershell
+cd backend
+dotnet user-secrets set "Jwt:Key" "<chuỗi bí mật tối thiểu 16 ký tự>"
+```
+
+Khi deploy, dùng biến môi trường `Jwt__Key`. Danh sách origin của frontend cấu hình tại `Cors:AllowedOrigins` (mặc định `http://localhost:5173`).
+
+# 🧩 Các module bổ sung
+
+| Module | Mô tả |
+|---|---|
+| Encounter + QR | Bệnh nhân tạo QR cho lịch hẹn, bác sĩ quét để check-in, chuyển khoa, **kết thúc lượt khám** (`POST /api/encounters/{id}/close`). |
+| Xác nhận lịch | Bác sĩ/Admin xác nhận lịch `Pending → Confirmed` (`PUT /api/appointments/{id}/confirm`). |
+| Service Orders | Chỉ định xét nghiệm / chẩn đoán hình ảnh và nhập kết quả. |
+| Pharmacy | Hàng đợi đơn thuốc, kho theo lô (FEFO), cấp phát. Đơn thuốc bị khoá sau khi đã cấp phát. |
+| Billing | Hóa đơn chỉ được lập khi lượt khám đã kết thúc và mọi đơn thuốc đã cấp phát. Bệnh nhân xem hóa đơn tại `GET /api/invoices/my`. |
+| Nhân viên hỗ trợ | Role `RECEPTIONIST` (xác nhận lịch, check-in tại quầy), `NURSE` (hàng đợi, bắt đầu chỉ định), `TECHNICIAN` (nhập kết quả cận lâm sàng). Ở môi trường Development có sẵn tài khoản `receptionist.demo`, `nurse.demo`, `technician.demo` (mật khẩu `123456`). |
+| Lượt khám của bệnh nhân | Trang `/patient/encounters` tổng hợp bệnh án, kết quả, đơn thuốc, hóa đơn từng lượt khám. |
+| Notification | Thông báo tự động (đặt/huỷ/xác nhận lịch, duyệt lịch bác sĩ, có kết quả, cấp thuốc, hóa đơn, thanh toán) qua SignalR `/hubs/notification`. |
+
+# 🔐 Phân quyền dữ liệu lâm sàng
+
+- Bệnh án, chẩn đoán, đơn thuốc: ghi chỉ dành cho **bác sĩ phụ trách**; đọc dành cho bác sĩ phụ trách, chính bệnh nhân, Admin (nhà thuốc đọc được đơn thuốc).
+- `GET /api/patients/{id}`: Admin, chính bệnh nhân, hoặc bác sĩ từng có lịch với bệnh nhân.
+- `Medicines`: đọc cho mọi user đăng nhập, ghi cho `ADMIN`/`PHARMACIST`.
+
+# ✅ Kiểm thử
+
+```powershell
+dotnet test backend.Tests
+cd frontend; npm run build
 ```

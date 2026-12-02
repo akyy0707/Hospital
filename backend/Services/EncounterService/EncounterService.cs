@@ -4,6 +4,7 @@ using System.Data;
 using backend.Data;
 using backend.DTOs;
 using backend.Models;
+using backend.Services.Notification;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.EncounterService;
@@ -12,9 +13,12 @@ public class EncounterService : IEncounterService
 {
     private readonly HospitalDbContext _context;
 
-    public EncounterService(HospitalDbContext context)
+    private readonly INotificationService _notifications;
+
+    public EncounterService(HospitalDbContext context, INotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     public async Task<EncounterQrDto?> IssueQrAsync(int userId, int appointmentId)
@@ -285,6 +289,184 @@ public class EncounterService : IEncounterService
         return encounters.Select(ToDetailsResponse).ToList();
     }
 
+    /// <summary>Lễ tân/admin check-in bệnh nhân tại quầy (không cần QR).</summary>
+    public async Task<EncounterDetailsResponse?> CheckInByStaffAsync(int userId, int appointmentId)
+    {
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var appointment = await _context.Appointments
+            .Include(x => x.Encounter)
+            .Include(x => x.Patient)
+            .FirstOrDefaultAsync(x => x.AppointmentId == appointmentId);
+        if (appointment == null)
+        {
+            return null;
+        }
+
+        if (appointment.Status is not ("Pending" or "Confirmed"))
+        {
+            throw new InvalidOperationException(
+                "Chỉ check-in được lịch đang chờ hoặc đã xác nhận.");
+        }
+
+        if (appointment.AppointmentDate.Date != DateTime.Now.Date)
+        {
+            throw new InvalidOperationException(
+                "Chỉ check-in được trong đúng ngày hẹn.");
+        }
+
+        var now = DateTime.UtcNow;
+        var encounter = appointment.Encounter;
+        if (encounter == null)
+        {
+            encounter = new Encounter
+            {
+                PatientId = appointment.PatientId,
+                AppointmentId = appointment.AppointmentId,
+                DoctorId = appointment.DoctorId,
+                DepartmentId = appointment.DepartmentId,
+                Status = "Open"
+            };
+            _context.Encounters.Add(encounter);
+            await _context.SaveChangesAsync();
+        }
+
+        var activeTokens = await _context.EncounterQrTokens
+            .Where(x => x.EncounterId == encounter.EncounterId &&
+                        x.RevokedAt == null &&
+                        x.ConsumedAt == null)
+            .ToListAsync();
+        foreach (var token in activeTokens)
+        {
+            token.RevokedAt = now;
+        }
+
+        encounter.CheckedInAt = now;
+        appointment.Status = "CheckedIn";
+
+        _context.EncounterAccessLogs.Add(new EncounterAccessLog
+        {
+            EncounterId = encounter.EncounterId,
+            UserId = userId,
+            Action = "StaffCheckIn"
+        });
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        await _notifications.TryNotifyDoctorAsync(
+            _context,
+            appointment.DoctorId,
+            "Bệnh nhân đã check-in",
+            $"Bệnh nhân của lịch hẹn {appointment.AppointmentCode} đã check-in tại quầy.",
+            "APPOINTMENT",
+            appointment.AppointmentId);
+
+        return await LoadDetailsAsync(encounter.EncounterId);
+    }
+
+    /// <summary>Hàng đợi toàn viện: mọi lượt khám đã check-in và đang mở.</summary>
+    public async Task<IReadOnlyList<EncounterDetailsResponse>> GetQueueAsync()
+    {
+        var encounters = await EncounterDetailsQuery()
+            .Where(x => x.Status == "Open" && x.Appointment.Status == "CheckedIn")
+            .OrderBy(x => x.CheckedInAt)
+            .ToListAsync();
+        return encounters.Select(ToDetailsResponse).ToList();
+    }
+
+    private async Task<EncounterDetailsResponse?> LoadDetailsAsync(int encounterId)
+    {
+        var encounter = await EncounterDetailsQuery()
+            .FirstOrDefaultAsync(x => x.EncounterId == encounterId);
+        return encounter == null ? null : ToDetailsResponse(encounter);
+    }
+
+    private IQueryable<Encounter> EncounterDetailsQuery() =>
+        _context.Encounters
+            .Include(x => x.Appointment)
+            .Include(x => x.Patient).ThenInclude(x => x.User)
+            .Include(x => x.Doctor).ThenInclude(x => x.User)
+            .Include(x => x.Department)
+            .Include(x => x.Referrals).ThenInclude(x => x.FromDepartment)
+            .Include(x => x.Referrals).ThenInclude(x => x.ToDepartment)
+            .Include(x => x.Referrals).ThenInclude(x => x.FromDoctor).ThenInclude(x => x.User)
+            .Include(x => x.Referrals).ThenInclude(x => x.ToDoctor).ThenInclude(x => x.User);
+    public async Task<EncounterDetailsResponse?> CloseAsync(int userId, int encounterId)
+    {
+        var doctor = await _context.Doctors
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.IsActive);
+        if (doctor == null)
+        {
+            throw new UnauthorizedAccessException("Chỉ bác sĩ mới có thể kết thúc lượt khám.");
+        }
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+        var encounter = await _context.Encounters
+            .Include(x => x.Appointment)
+            .FirstOrDefaultAsync(x => x.EncounterId == encounterId);
+        if (encounter == null)
+        {
+            throw new KeyNotFoundException("Không tìm thấy lượt khám.");
+        }
+
+        if (encounter.DoctorId != doctor.DoctorId)
+        {
+            throw new UnauthorizedAccessException("Lượt khám không thuộc phạm vi của bác sĩ.");
+        }
+
+        if (encounter.Status != "Open" || encounter.Appointment.Status != "CheckedIn")
+        {
+            throw new InvalidOperationException("Chỉ có thể kết thúc lượt khám đang mở và đã check-in.");
+        }
+
+        var hasOpenOrders = await _context.ServiceOrderItems.AnyAsync(x =>
+            x.ServiceOrder.EncounterId == encounterId &&
+            (x.Status == "Pending" || x.Status == "InProgress"));
+        if (hasOpenOrders)
+        {
+            throw new InvalidOperationException(
+                "Còn chỉ định cận lâm sàng chưa có kết quả. Hãy hoàn tất hoặc huỷ trước khi kết thúc lượt khám.");
+        }
+
+        var record = await _context.MedicalRecords.FirstOrDefaultAsync(x =>
+            x.AppointmentId == encounter.AppointmentId);
+        if (record == null)
+        {
+            throw new InvalidOperationException("Cần lập bệnh án trước khi kết thúc lượt khám.");
+        }
+
+        var now = DateTime.UtcNow;
+        encounter.Status = "Closed";
+        encounter.ClosedAt = now;
+        encounter.Appointment.Status = "Completed";
+        record.Status = "Signed";
+        record.SignedAt = now;
+
+        _context.EncounterAccessLogs.Add(new EncounterAccessLog
+        {
+            EncounterId = encounter.EncounterId,
+            UserId = userId,
+            Action = "Closed"
+        });
+
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+
+        await _notifications.TryNotifyPatientAsync(
+            _context,
+            encounter.PatientId,
+            "Buổi khám đã hoàn tất",
+            $"Lượt khám {encounter.Appointment.AppointmentCode} đã kết thúc. Bạn có thể xem bệnh án, đơn thuốc và hoá đơn.",
+            "APPOINTMENT",
+            encounter.AppointmentId);
+
+        return await GetByIdAsync(userId, encounterId);
+    }
     public async Task<EncounterReferralResponse?> CreateReferralAsync(
         int userId,
         int encounterId,

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import patientService from "../../services/patientService";
+import { updateStoredUser } from "../../utils/avatar";
 import "../../styles/patient-portal.css";
 
 function PatientProfilePage() {
@@ -241,6 +242,13 @@ function PatientProfilePage() {
             setProfile(
                 updatedProfile
             );
+
+            if (updatedProfile) {
+                updateStoredUser({
+                    avatarUrl: updatedProfile.avatarUrl || null,
+                    fullName: updatedProfile.fullName || undefined,
+                });
+            }
 
             setAvatarFile(null);
 

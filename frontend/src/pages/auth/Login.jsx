@@ -52,6 +52,7 @@ function Login() {
                     username: data.username,
                     email: data.email,
                     fullName: data.fullName,
+                    avatarUrl: data.avatarUrl || null,
                     role: data.role,
                 })
             );

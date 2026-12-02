@@ -59,11 +59,11 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpGet("queue")]
-    [Authorize(Roles = "ADMIN,DOCTOR")]
+    [Authorize(Roles = "ADMIN,DOCTOR,NURSE,TECHNICIAN")]
     public async Task<IActionResult> GetQueue([FromQuery] string? type)
     {
-        var doctorId = User.IsInRole("ADMIN") ? null : await GetCurrentDoctorIdAsync();
-        if (!User.IsInRole("ADMIN") && doctorId == null)
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
         {
             return Forbid();
         }
@@ -79,7 +79,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpGet("encounters/{encounterId:int}")]
-    [Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
+    [Authorize(Roles = "ADMIN,DOCTOR,PATIENT,NURSE,TECHNICIAN")]
     public async Task<IActionResult> GetByEncounter(int encounterId)
     {
         var userId = GetCurrentUserId();
@@ -91,7 +91,7 @@ public sealed class ServiceOrdersController : ControllerBase
         var items = await _service.GetByEncounterAsync(
             encounterId,
             userId.Value,
-            User.IsInRole("ADMIN"));
+            User.IsInRole("ADMIN") || User.IsInRole("NURSE") || User.IsInRole("TECHNICIAN"));
 
         return items == null
             ? NotFound(new { message = "Không tìm thấy lượt khám hoặc bạn không có quyền truy cập." })
@@ -99,12 +99,18 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/start")]
-    [Authorize(Roles = "ADMIN,DOCTOR")]
+    [Authorize(Roles = "ADMIN,DOCTOR,NURSE,TECHNICIAN")]
     public async Task<IActionResult> Start(int itemId)
     {
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
+        {
+            return Forbid();
+        }
+
         try
         {
-            var result = await _service.StartAsync(itemId, await GetCurrentDoctorIdAsync());
+            var result = await _service.StartAsync(itemId, doctorId);
             return result == null ? NotFound() : Ok(result);
         }
         catch (UnauthorizedAccessException)
@@ -121,9 +127,15 @@ public sealed class ServiceOrdersController : ControllerBase
     [Authorize(Roles = "ADMIN,DOCTOR")]
     public async Task<IActionResult> Cancel(int itemId)
     {
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
+        {
+            return Forbid();
+        }
+
         try
         {
-            var result = await _service.CancelAsync(itemId, await GetCurrentDoctorIdAsync());
+            var result = await _service.CancelAsync(itemId, doctorId);
             return result == null ? NotFound() : Ok(result);
         }
         catch (UnauthorizedAccessException)
@@ -137,16 +149,22 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/lab-result")]
-    [Authorize(Roles = "ADMIN,DOCTOR")]
+    [Authorize(Roles = "ADMIN,DOCTOR,TECHNICIAN")]
     public async Task<IActionResult> EnterLabResult(
         int itemId,
         [FromBody] CreateLabOrderResultRequest request)
     {
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
+        {
+            return Forbid();
+        }
+
         try
         {
             var result = await _service.CreateLabResultAsync(
                 itemId,
-                await GetCurrentDoctorIdAsync(),
+                doctorId,
                 request);
             return result == null ? NotFound() : Ok(result);
         }
@@ -169,16 +187,22 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/imaging-result")]
-    [Authorize(Roles = "ADMIN,DOCTOR")]
+    [Authorize(Roles = "ADMIN,DOCTOR,TECHNICIAN")]
     public async Task<IActionResult> EnterImagingResult(
         int itemId,
         [FromBody] CreateImagingOrderResultRequest request)
     {
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
+        {
+            return Forbid();
+        }
+
         try
         {
             var result = await _service.CreateImagingResultAsync(
                 itemId,
-                await GetCurrentDoctorIdAsync(),
+                doctorId,
                 request);
             return result == null ? NotFound() : Ok(result);
         }
@@ -198,6 +222,18 @@ public sealed class ServiceOrdersController : ControllerBase
         {
             return Conflict(new { message = "Kết quả của order đã được nhập." });
         }
+    }
+
+    // Bác sĩ chỉ thao tác trên chỉ định của mình; admin, điều dưỡng, kỹ thuật viên không bị giới hạn theo bác sĩ.
+    private async Task<(bool Allowed, int? DoctorId)> ResolveDoctorScopeAsync()
+    {
+        if (!User.IsInRole("DOCTOR"))
+        {
+            return (true, null);
+        }
+
+        var doctorId = await GetCurrentDoctorIdAsync();
+        return (doctorId != null, doctorId);
     }
 
     private async Task<int?> GetCurrentDoctorIdAsync()

@@ -1,7 +1,8 @@
-using backend.Data;
+﻿using backend.Data;
 using backend.DTOs.DoctorSchedules;
 using backend.Models;
 using backend.Services.AppointmentService;
+using backend.Services.Notification;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services;
@@ -11,12 +12,16 @@ public class DoctorScheduleService : IDoctorScheduleService
     private readonly HospitalDbContext _context;
     private readonly IAppointmentSlotGenerationService _slotGenerationService;
 
+    private readonly INotificationService _notifications;
+
     public DoctorScheduleService(
         HospitalDbContext context,
-        IAppointmentSlotGenerationService slotGenerationService)
+        IAppointmentSlotGenerationService slotGenerationService,
+        INotificationService notifications)
     {
         _context = context;
         _slotGenerationService = slotGenerationService;
+        _notifications = notifications;
     }
 
     public async Task<List<DoctorScheduleDto>> GetAllAsync()
@@ -214,6 +219,8 @@ public class DoctorScheduleService : IDoctorScheduleService
         {
             await _slotGenerationService.EnsureRollingWindowAsync(
                 schedule.DoctorId);
+
+        await _notifications.TryNotifyDoctorAsync(_context, schedule.DoctorId, "Lịch làm việc đã được duyệt", "Lịch làm việc của bạn đã được phê duyệt.", "APPOINTMENT", schedule.ScheduleId);
         }
 
         return (await GetByIdAsync(schedule.ScheduleId))!;
@@ -336,6 +343,8 @@ public class DoctorScheduleService : IDoctorScheduleService
         schedule.RejectionReason = reason.Trim();
         schedule.IsActive = false;
         await _context.SaveChangesAsync();
+
+        await _notifications.TryNotifyDoctorAsync(_context, schedule.DoctorId, "Lịch làm việc bị từ chối", $"Lịch làm việc của bạn bị từ chối: {schedule.RejectionReason}", "APPOINTMENT", schedule.ScheduleId);
         return await GetByIdAsync(scheduleId);
     }
 

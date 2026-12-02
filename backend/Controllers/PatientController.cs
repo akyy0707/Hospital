@@ -13,9 +13,17 @@ public class PatientsController : ControllerBase
 {
     private readonly IPatientService _patientService;
 
-    public PatientsController(IPatientService patientService)
+    private readonly backend.Services.ClinicalAccessService _access;
+    private readonly PatientEncounterService _encounters;
+
+    public PatientsController(
+        IPatientService patientService,
+        backend.Services.ClinicalAccessService access,
+        PatientEncounterService encounters)
     {
         _patientService = patientService;
+        _access = access;
+        _encounters = encounters;
     }
 
     // =========================================================
@@ -109,13 +117,57 @@ public class PatientsController : ControllerBase
     }
 
     // =========================================================
+    // GET: api/patients/me/encounters
+    // Danh sách các lượt khám của bệnh nhân đang đăng nhập
+    // =========================================================
+    [HttpGet("me/encounters")]
+    [Authorize(Roles = "PATIENT")]
+    public async Task<IActionResult> GetMyEncounters()
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        return Ok(await _encounters.GetMyEncountersAsync(userId.Value));
+    }
+
+    // =========================================================
+    // GET: api/patients/me/encounters/{encounterId}
+    // Chi tiết một lượt khám: bệnh án, cận lâm sàng, đơn thuốc, hóa đơn
+    // =========================================================
+    [HttpGet("me/encounters/{encounterId:int}")]
+    [Authorize(Roles = "PATIENT")]
+    public async Task<IActionResult> GetMyEncounter(int encounterId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized(new { message = "Không xác định được người dùng." });
+        }
+
+        var detail = await _encounters.GetMyEncounterAsync(userId.Value, encounterId);
+        return detail == null
+            ? NotFound(new { message = "Không tìm thấy lượt khám." })
+            : Ok(detail);
+    }
+
+    // =========================================================
     // GET: api/patients/{patientId}
     // Lấy thông tin bệnh nhân theo PatientId
     // =========================================================
     [HttpGet("{patientId:int}")]
+    [Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
     public async Task<IActionResult> GetPatientById(
         int patientId)
     {
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null || !await _access.CanReadPatientAsync(actor, patientId))
+        {
+            return Forbid();
+        }
+
         var patient = await _patientService
             .GetPatientByIdAsync(patientId);
 

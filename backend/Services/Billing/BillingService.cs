@@ -2,6 +2,7 @@ using System.Data;
 using backend.Data;
 using backend.DTOs.Billing;
 using backend.Models;
+using backend.Services.Notification;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Billing;
@@ -14,9 +15,12 @@ public class BillingService
     private const string RefundType = "REFUND";
     private readonly HospitalDbContext _context;
 
-    public BillingService(HospitalDbContext context)
+    private readonly INotificationService _notifications;
+
+    public BillingService(HospitalDbContext context, INotificationService notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     public async Task<List<InvoiceResponse>> GetInvoicesAsync(string? status)
@@ -30,10 +34,36 @@ public class BillingService
             .ToList();
     }
 
+    public async Task<InvoiceResponse?> GetInvoiceByEncounterAsync(int encounterId)
+    {
+        var invoice = await InvoiceQuery().FirstOrDefaultAsync(x => x.EncounterId == encounterId);
+        return invoice == null ? null : MapInvoice(invoice);
+    }
+
+    public async Task<List<InvoiceResponse>> GetPatientInvoicesAsync(int userId)
+    {
+        var patientId = await _context.Patients
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .Select(x => (int?)x.PatientId)
+            .FirstOrDefaultAsync();
+        if (patientId == null)
+            return [];
+
+        return (await InvoiceQuery()
+                .Where(x => x.PatientId == patientId)
+                .OrderByDescending(x => x.CreatedAt)
+                .ToListAsync())
+            .Select(MapInvoice)
+            .ToList();
+    }
     public async Task<List<BillableEncounterResponse>> GetBillableEncountersAsync()
     {
         var encounters = await _context.Encounters
-            .Where(x => !_context.Invoices.Any(i => i.EncounterId == x.EncounterId))
+            .Where(x => x.Status == "Closed" &&
+                        !_context.Invoices.Any(i => i.EncounterId == x.EncounterId) &&
+                        !_context.Prescriptions.Any(p => p.EncounterId == x.EncounterId &&
+                            !p.Dispensations.Any(d => d.Status == "Completed")))
             .Include(x => x.Patient).ThenInclude(x => x.User)
             .Include(x => x.Appointment).ThenInclude(x => x.Service)
             .OrderByDescending(x => x.CheckedInAt)
@@ -86,6 +116,15 @@ public class BillingService
         if (encounter == null)
             throw new KeyNotFoundException("Không tìm thấy Encounter.");
 
+        if (encounter.Status != "Closed")
+            throw new InvalidOperationException("Chỉ lập hóa đơn khi lượt khám đã kết thúc.");
+
+        var hasUndispensedPrescription = await _context.Prescriptions.AnyAsync(p =>
+            p.EncounterId == encounter.EncounterId &&
+            !p.Dispensations.Any(d => d.Status == "Completed"));
+        if (hasUndispensedPrescription)
+            throw new InvalidOperationException("Còn đơn thuốc chưa được cấp phát.");
+
         var items = new List<InvoiceItem>();
         var service = encounter.Appointment.Service;
         if (service is { Price: > 0 })
@@ -132,6 +171,14 @@ public class BillingService
         _context.Invoices.Add(invoice);
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+        await _notifications.TryNotifyPatientAsync(
+            _context,
+            invoice.PatientId,
+            "Hóa đơn mới",
+            $"Hóa đơn {invoice.InvoiceNumber} với tổng tiền {invoice.TotalAmount:N0} đã được lập.",
+            "BILLING",
+            invoice.InvoiceId);
+
         return (await GetInvoiceAsync(invoice.InvoiceId))!;
     }
 
@@ -209,6 +256,17 @@ public class BillingService
         UpdateInvoiceStatus(invoice);
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+
+        if (status == Succeeded)
+        {
+            await _notifications.TryNotifyPatientAsync(
+                _context,
+                invoice.PatientId,
+                "Thanh toán thành công",
+                $"Đã ghi nhận thanh toán {request.Amount:N0} cho hóa đơn {invoice.InvoiceNumber}.",
+                "BILLING",
+                invoice.InvoiceId);
+        }
 
         return (await GetInvoiceAsync(invoiceId))!;
     }

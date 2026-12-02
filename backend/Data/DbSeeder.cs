@@ -5,7 +5,7 @@ namespace backend.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(HospitalDbContext context)
+    public static async Task SeedAsync(HospitalDbContext context, bool seedDemoStaff = false)
     {
         await context.Database.MigrateAsync();
 
@@ -18,6 +18,43 @@ public static class DbSeeder
         await SeedCashierAsync(context);
         await SeedDemoPatientAsync(context);
         await SeedDemoInvoiceAsync(context);
+
+        if (seedDemoStaff)
+        {
+            await SeedStaffAsync(context, "receptionist.demo", "Lễ tân kiểm thử", "0901000011", "RECEPTIONIST");
+            await SeedStaffAsync(context, "nurse.demo", "Điều dưỡng kiểm thử", "0901000012", "NURSE");
+            await SeedStaffAsync(context, "technician.demo", "Kỹ thuật viên kiểm thử", "0901000013", "TECHNICIAN");
+        }
+    }
+
+    private static async Task SeedStaffAsync(
+        HospitalDbContext context,
+        string username,
+        string fullName,
+        string phone,
+        string roleName)
+    {
+        var email = $"{username}@hospital.vn";
+        var user = await context.Users
+            .FirstOrDefaultAsync(x => x.Username == username || x.Email == email);
+        if (user == null)
+        {
+            user = new User
+            {
+                Username = username,
+                Email = email,
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
+                FullName = fullName,
+                Phone = phone,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            context.Users.Add(user);
+            await context.SaveChangesAsync();
+        }
+
+        await EnsureUserRoleAsync(context, user.UserId, roleName);
     }
 
     private static async Task SeedPharmacistAsync(HospitalDbContext context)

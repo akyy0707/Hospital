@@ -96,6 +96,65 @@ public class EncountersController : ControllerBase
             : Ok(result);
     }
 
+    [HttpGet("queue")]
+    [Authorize(Roles = "NURSE,RECEPTIONIST,ADMIN")]
+    public async Task<IActionResult> GetQueue()
+        => Ok(await _encounterService.GetQueueAsync());
+
+    [HttpPost("appointments/{appointmentId:int}/check-in")]
+    [Authorize(Roles = "RECEPTIONIST,ADMIN")]
+    public async Task<IActionResult> CheckInAtDesk(int appointmentId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await _encounterService.CheckInByStaffAsync(userId.Value, appointmentId);
+            return result == null
+                ? NotFound(new { message = "Không tìm thấy lịch hẹn." })
+                : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    [HttpPost("{encounterId:int}/close")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType<EncounterDetailsResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Close(int encounterId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await _encounterService.CloseAsync(userId.Value, encounterId);
+            return Ok(result);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
     [HttpPost("{encounterId:int}/referrals")]
     [Authorize(Roles = "DOCTOR")]
     [ProducesResponseType<EncounterReferralResponse>(StatusCodes.Status200OK)]

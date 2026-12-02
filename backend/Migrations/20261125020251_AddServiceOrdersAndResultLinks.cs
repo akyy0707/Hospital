@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -70,9 +70,7 @@ BEGIN
 END;
 ");
 
-            migrationBuilder.Sql(@"
-IF COL_LENGTH('dbo.ServiceOrderItems', 'EncounterId') IS NOT NULL
-BEGIN
+            AddLegacyDataStep(migrationBuilder, @"
     INSERT [ServiceOrders] ([EncounterId], [DoctorId], [Status], [CreatedAt])
     SELECT DISTINCT e.[EncounterId], e.[DoctorId], 'Completed',
            COALESCE(MIN(soi.[CreatedAt]) OVER (PARTITION BY soi.[EncounterId]), GETUTCDATE())
@@ -93,12 +91,9 @@ BEGIN
     FROM [ServiceOrderItems] soi
     JOIN [Encounters] e ON e.[EncounterId] = soi.[EncounterId]
     JOIN [ServiceOrders] so ON so.[EncounterId] = e.[EncounterId] AND so.[DoctorId] = e.[DoctorId];
-END;
 ");
 
-            migrationBuilder.Sql(@"
-IF COL_LENGTH('dbo.ServiceOrderItems', 'EncounterId') IS NOT NULL
-BEGIN
+            AddLegacyDataStep(migrationBuilder, @"
     DECLARE @FkName nvarchar(128);
     DECLARE fk_cursor CURSOR FOR
         SELECT f.[name]
@@ -142,7 +137,6 @@ BEGIN
     ALTER TABLE [ServiceOrderItems]
         ADD CONSTRAINT [FK_ServiceOrderItems_ServiceOrders_ServiceOrderId]
         FOREIGN KEY ([ServiceOrderId]) REFERENCES [ServiceOrders] ([ServiceOrderId]) ON DELETE NO ACTION;
-END;
 ");
 
             migrationBuilder.Sql(@"
@@ -164,6 +158,17 @@ IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = 'FK_LabResults_Servic
 ");
         }
 
+        /// <summary>
+        /// Chạy bước chuyển dữ liệu từ bảng ServiceOrderItems kiểu cũ (có cột EncounterId).
+        /// SQL Server kiểm tra tên cột khi biên dịch batch nếu bảng đã tồn tại, nên mã được chạy
+        /// bằng EXEC để chỉ biên dịch khi bảng thật sự còn cột cũ. Trên database mới bước này bị bỏ qua.
+        /// </summary>
+        private static void AddLegacyDataStep(MigrationBuilder migrationBuilder, string sql)
+        {
+            migrationBuilder.Sql(
+                "IF COL_LENGTH('dbo.ServiceOrderItems', 'EncounterId') IS NOT NULL\n" +
+                "    EXEC(N'" + sql.Replace("'", "''") + "');");
+        }
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
