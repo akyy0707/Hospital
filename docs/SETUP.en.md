@@ -19,7 +19,7 @@ Optional: `sqlcmd` and PowerShell 7 (`pwsh`) for `scripts/smoke-test.ps1`. Windo
 ## 2. Get the source
 
 ```powershell
-git clone https://github.com/tuanPeo27/.NET26-27.git Hospital
+git clone https://github.com/tuanPeo27/Hospital.git
 cd Hospital
 ```
 

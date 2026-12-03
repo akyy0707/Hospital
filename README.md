@@ -136,7 +136,7 @@ Mở **PowerShell** hoặc Terminal.
 Clone repository:
 
 ```powershell
-git clone https://github.com/tuanPeo27/.NET26-27.git Hospital
+git clone https://github.com/tuanPeo27/Hospital.git
 ```
 
 Di chuyển vào project:

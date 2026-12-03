@@ -19,7 +19,7 @@ Tùy chọn: `sqlcmd` và PowerShell 7 (`pwsh`) để chạy `scripts/smoke-test
 ## 2. Lấy mã nguồn
 
 ```powershell
-git clone https://github.com/tuanPeo27/.NET26-27.git Hospital
+git clone https://github.com/tuanPeo27/Hospital.git
 cd Hospital
 ```
 
