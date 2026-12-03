@@ -1,7 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import patientService from "../../services/patientService";
-import { updateStoredUser } from "../../utils/avatar";
+import { resolveAvatarUrl, updateStoredUser } from "../../utils/avatar";
 import "../../styles/patient-portal.css";
+import AppSelect from "../../components/AppSelect";
 
 function PatientProfilePage() {
     const [profile, setProfile] = useState(null);
@@ -48,7 +49,7 @@ function PatientProfilePage() {
             return avatarUrl;
         }
 
-        return `http://localhost:5139${avatarUrl}`;
+        return resolveAvatarUrl(avatarUrl);
     };
 
     // =====================================================
@@ -911,7 +912,7 @@ function PatientProfilePage() {
                                                     Giới tính
                                                 </label>
 
-                                                <select
+                                                <AppSelect
                                                     name="gender"
                                                     value={
                                                         form.gender
@@ -922,7 +923,6 @@ function PatientProfilePage() {
                                                     disabled={
                                                         !isEditing
                                                     }
-                                                    className="form-select"
                                                 >
                                                     <option value="">
                                                         Chưa cập nhật
@@ -939,7 +939,7 @@ function PatientProfilePage() {
                                                     <option value="Khác">
                                                         Khác
                                                     </option>
-                                                </select>
+                                                </AppSelect>
                                             </div>
 
                                             {/* ADDRESS */}
@@ -1047,7 +1047,7 @@ function PatientProfilePage() {
                                                     Nhóm máu
                                                 </label>
 
-                                                <select
+                                                <AppSelect
                                                     name="bloodType"
                                                     value={
                                                         form.bloodType
@@ -1058,7 +1058,6 @@ function PatientProfilePage() {
                                                     disabled={
                                                         !isEditing
                                                     }
-                                                    className="form-select"
                                                 >
                                                     <option value="">
                                                         Chưa cập nhật
@@ -1095,7 +1094,7 @@ function PatientProfilePage() {
                                                     <option value="O-">
                                                         O-
                                                     </option>
-                                                </select>
+                                                </AppSelect>
                                             </div>
                                         </div>
 

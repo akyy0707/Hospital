@@ -461,7 +461,7 @@ public class EncounterService : IEncounterService
             _context,
             encounter.PatientId,
             "Buổi khám đã hoàn tất",
-            $"Lượt khám {encounter.Appointment.AppointmentCode} đã kết thúc. Bạn có thể xem bệnh án, đơn thuốc và hoá đơn.",
+            $"Lượt khám {encounter.Appointment.AppointmentCode} đã kết thúc. Mời bạn đến quầy thu ngân thanh toán (mở mục Hóa đơn để lấy mã thanh toán), sau đó nhận thuốc tại nhà thuốc nếu có đơn.",
             "APPOINTMENT",
             encounter.AppointmentId);
 

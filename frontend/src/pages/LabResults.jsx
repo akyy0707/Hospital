@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./LabResults.css";
-const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5139/api"}/LabResults`;
+import api from "../services/api";
+import AppSelect from "../components/AppSelect";
 
-const authHeaders = () => {
-    const token = localStorage.getItem("token");
-    return token ? { Authorization: `Bearer ${token}` } : {};
-};
+const API_BASE = "/LabResults";
 
 function LabResults() {
     const [allData, setAllData] = useState([]);
@@ -43,15 +41,9 @@ function LabResults() {
             setLoading(true);
             setError(false);
 
-            const response = await fetch(API_BASE, { headers: authHeaders() });
+            const { data } = await api.get(API_BASE);
 
-            if (!response.ok) {
-                throw new Error("API Error");
-            }
-
-            const data = await response.json();
-
-            setAllData(data);
+            setAllData(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error(err);
             setError(true);
@@ -62,12 +54,8 @@ function LabResults() {
 
     useEffect(() => {
         let isCurrent = true;
-        fetch(API_BASE, { headers: authHeaders() })
-            .then((response) => {
-                if (!response.ok) throw new Error("Không thể tải kết quả xét nghiệm.");
-                return response.json();
-            })
-            .then((data) => {
+        api.get(API_BASE)
+            .then(({ data }) => {
                 if (isCurrent) setAllData(Array.isArray(data) ? data : []);
             })
             .catch((err) => {
@@ -169,14 +157,7 @@ function LabResults() {
 
     const viewLab = async (id) => {
         try {
-            const response =
-                await fetch(`${API_BASE}/${id}`, { headers: authHeaders() });
-
-            if (!response.ok) {
-                throw new Error();
-            }
-
-            const data = await response.json();
+            const { data } = await api.get(`${API_BASE}/${id}`);
 
             setSelectedLab(data);
         } catch (err) {
@@ -256,30 +237,7 @@ function LabResults() {
         try {
             setSaving(true);
 
-            const response = await fetch(
-                API_BASE,
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                    },
-
-                    body: JSON.stringify(data),
-                }
-            );
-
-            if (!response.ok) {
-                const errorText =
-                    await response.text();
-
-                console.error(errorText);
-
-                throw new Error(
-                    "Không thể thêm kết quả"
-                );
-            }
+            await api.post(API_BASE, data);
 
             alert(
                 "Thêm kết quả xét nghiệm thành công!"
@@ -544,14 +502,13 @@ function LabResults() {
                                 Loại xét nghiệm
                             </label>
 
-                            <select
+                            <AppSelect
                                 value={typeFilter}
                                 onChange={(e) =>
                                     setTypeFilter(
                                         e.target.value
                                     )
                                 }
-                                className="form-select"
                             >
 
                                 <option value="">
@@ -574,7 +531,7 @@ function LabResults() {
                                     Vi sinh
                                 </option>
 
-                            </select>
+                            </AppSelect>
 
                         </div>
 

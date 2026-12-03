@@ -58,7 +58,8 @@ public class PharmacyServiceTests
             DoctorId = 20,
             Doctor = doctor,
             DepartmentId = 1,
-            Department = department
+            Department = department,
+            Status = "Closed"
         };
         var record = new MedicalRecord
         {
@@ -94,6 +95,17 @@ public class PharmacyServiceTests
             PrescriptionCode = "RX90"
         };
 
+        // Thanh toán trước khi cấp thuốc: hóa đơn của lượt khám đã trả đủ.
+        context.Add(new Invoice
+        {
+            InvoiceId = 120,
+            EncounterId = 60,
+            PatientId = 10,
+            CashierUserId = 3,
+            InvoiceNumber = "INV-TEST-120",
+            Status = "Paid",
+            TotalAmount = 50
+        });
         context.AddRange(
             department, patientUser, doctorUser, pharmacistUser, patient, doctor,
             schedule, slot, appointment, encounter, record, medicine, prescription,

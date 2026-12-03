@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace backend.Services.Billing;
 
-public class BillingService
+public partial class BillingService
 {
     private const string Succeeded = "SUCCEEDED";
     private const string Failed = "FAILED";
@@ -61,24 +61,22 @@ public class BillingService
     {
         var encounters = await _context.Encounters
             .Where(x => x.Status == "Closed" &&
-                        !_context.Invoices.Any(i => i.EncounterId == x.EncounterId) &&
-                        !_context.Prescriptions.Any(p => p.EncounterId == x.EncounterId &&
-                            !p.Dispensations.Any(d => d.Status == "Completed")))
+                        !_context.Invoices.Any(i => i.EncounterId == x.EncounterId))
             .Include(x => x.Patient).ThenInclude(x => x.User)
             .Include(x => x.Appointment).ThenInclude(x => x.Service)
             .OrderByDescending(x => x.CheckedInAt)
             .ToListAsync();
-
-        var encounterIdsWithDispensations = await _context.Dispensations
-            .Where(x => x.Status == "Completed" &&
-                        encounters.Select(e => e.EncounterId).Contains(x.EncounterId))
-            .Select(x => x.EncounterId)
+        var encounterIds = encounters.Select(e => e.EncounterId).ToList();
+        var appointmentIds = encounters.Select(e => e.AppointmentId).ToList();
+        var withMedicine = await _context.PrescriptionItems
+            .Where(i => (i.Prescription.EncounterId != null && encounterIds.Contains(i.Prescription.EncounterId.Value)) ||
+                        appointmentIds.Contains(i.Prescription.MedicalRecord.AppointmentId))
+            .Select(i => new { i.Prescription.EncounterId, i.Prescription.MedicalRecord.AppointmentId })
             .Distinct()
             .ToListAsync();
-
         return encounters
             .Where(x => x.Appointment.Service is { Price: > 0 } ||
-                        encounterIdsWithDispensations.Contains(x.EncounterId))
+                        withMedicine.Any(m => m.EncounterId == x.EncounterId || m.AppointmentId == x.AppointmentId))
             .Select(x => new BillableEncounterResponse
             {
                 EncounterId = x.EncounterId,
@@ -116,14 +114,9 @@ public class BillingService
         if (encounter == null)
             throw new KeyNotFoundException("Không tìm thấy Encounter.");
 
-        if (encounter.Status != "Closed")
-            throw new InvalidOperationException("Chỉ lập hóa đơn khi lượt khám đã kết thúc.");
-
-        var hasUndispensedPrescription = await _context.Prescriptions.AnyAsync(p =>
-            p.EncounterId == encounter.EncounterId &&
-            !p.Dispensations.Any(d => d.Status == "Completed"));
-        if (hasUndispensedPrescription)
-            throw new InvalidOperationException("Còn đơn thuốc chưa được cấp phát.");
+        var blockingReason = await GetInvoiceBlockingReasonAsync(encounter);
+        if (blockingReason != null)
+            throw new InvalidOperationException(blockingReason);
 
         var items = new List<InvoiceItem>();
         var service = encounter.Appointment.Service;
@@ -138,19 +131,22 @@ public class BillingService
             });
         }
 
-        var dispensations = await _context.Dispensations
-            .Where(x => x.EncounterId == encounter.EncounterId && x.Status == "Completed")
-            .SelectMany(x => x.Items)
-            .Include(x => x.PrescriptionItem).ThenInclude(x => x.Medicine)
+        // Thanh toán trước khi lấy thuốc: thuốc tính theo số lượng kê, giá chốt tại lúc lập hóa đơn.
+        var prescriptionItems = await PrescriptionItemsOf(encounter.EncounterId, encounter.AppointmentId)
+            .Include(x => x.Medicine)
+            .OrderBy(x => x.PrescriptionItemId)
             .ToListAsync();
-
-        items.AddRange(dispensations.Select(x => new InvoiceItem
+        items.AddRange(prescriptionItems.Select(x =>
         {
-            Description = x.PrescriptionItem.Medicine.MedicineName,
-            DispensationItemId = x.DispensationItemId,
-            Quantity = x.QuantityDispensed,
-            UnitPrice = x.UnitPrice,
-            LineTotal = x.UnitPrice * x.QuantityDispensed
+            var unitPrice = x.Medicine.Price ?? 0;
+            return new InvoiceItem
+            {
+                Description = $"{x.Medicine.MedicineName} ({x.Medicine.Unit})",
+                PrescriptionItemId = x.PrescriptionItemId,
+                Quantity = x.Quantity,
+                UnitPrice = unitPrice,
+                LineTotal = unitPrice * x.Quantity
+            };
         }));
 
         if (items.Count == 0)
@@ -263,7 +259,8 @@ public class BillingService
                 _context,
                 invoice.PatientId,
                 "Thanh toán thành công",
-                $"Đã ghi nhận thanh toán {request.Amount:N0} cho hóa đơn {invoice.InvoiceNumber}.",
+                $"Đã ghi nhận thanh toán {request.Amount:N0} cho hóa đơn {invoice.InvoiceNumber}." +
+                    await PharmacyHintAsync(invoice),
                 "BILLING",
                 invoice.InvoiceId);
         }

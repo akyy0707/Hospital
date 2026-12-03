@@ -8,5 +8,9 @@ export const BRAND = {
   blueDeep: "#1d4ed8", // Màu chữ xanh dương đậm
   red: "#ef4444",      // Màu đỏ (nút xóa, cảnh báo)
   redSoft: "#fef2f2",  // Màu nền đỏ nhạt
-  teal: "#14b8a6"      // Màu xanh ngọc (trạng thái active)
+  teal: "#14b8a6",     // Màu xanh ngọc (trạng thái active)
+  tealSoft: "#f0fdfa", // Màu nền xanh ngọc nhạt
+  amber: "#b45309",    // Màu cam (cảnh báo nhẹ)
+  amberSoft: "#fffbeb",// Màu nền cam nhạt
+  navy: "#0f2b46",     // Màu nút "dark", toast
 };

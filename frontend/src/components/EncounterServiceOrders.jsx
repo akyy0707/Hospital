@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import medicalModuleService from "../services/medicalModuleService";
+import AppSelect from "./AppSelect";
 
 const initialForm = { type: "Lab", name: "" };
 
@@ -103,15 +104,14 @@ export default function EncounterServiceOrders({ encounter }) {
                     <form className="row g-2" onSubmit={createOrder}>
                         <div className="col-md-3">
                             <label className="form-label" htmlFor="service-order-type">Loại chỉ định</label>
-                            <select
+                            <AppSelect
                                 id="service-order-type"
-                                className="form-select"
                                 value={form.type}
                                 onChange={(event) => setForm({ ...form, type: event.target.value })}
                             >
                                 <option value="Lab">Xét nghiệm</option>
                                 <option value="Imaging">Chẩn đoán hình ảnh</option>
-                            </select>
+                            </AppSelect>
                         </div>
                         <div className="col-md-7">
                             <label className="form-label" htmlFor="service-order-name">Tên dịch vụ</label>

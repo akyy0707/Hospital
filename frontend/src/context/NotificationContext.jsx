@@ -10,7 +10,10 @@ import {
     stopSignalRConnection,
 } from "../services/signalRService";
 
-const API_URL = "http://localhost:5139/api";
+import api from "../services/api";
+
+// Lỗi tải thông báo chỉ ghi log, không đẩy người dùng về /login.
+const silent = { skipAuthRedirect: true };
 
 export const NotificationProvider = ({ children }) => {
     const [notifications, setNotifications] = useState([]);
@@ -33,24 +36,7 @@ export const NotificationProvider = ({ children }) => {
         }
 
         try {
-            const response = await fetch(
-                `${API_URL}/Notification/me`,
-                {
-                    method: "GET",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    `HTTP ${response.status}`
-                );
-            }
-
-            const data = await response.json();
+            const { data } = await api.get("/Notification/me", silent);
 
             setNotifications(data);
 
@@ -145,22 +131,7 @@ export const NotificationProvider = ({ children }) => {
         }
 
         try {
-            const response = await fetch(
-                `${API_URL}/Notification/${notificationId}/read`,
-                {
-                    method: "PUT",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    `HTTP ${response.status}`
-                );
-            }
+            await api.put(`/Notification/${notificationId}/read`, null, silent);
 
             setNotifications((previous) =>
                 previous.map((notification) =>
@@ -197,22 +168,7 @@ export const NotificationProvider = ({ children }) => {
         }
 
         try {
-            const response = await fetch(
-                `${API_URL}/Notification/read-all`,
-                {
-                    method: "PUT",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    `HTTP ${response.status}`
-                );
-            }
+            await api.put("/Notification/read-all", null, silent);
 
             setNotifications((previous) =>
                 previous.map((notification) => ({
@@ -251,21 +207,7 @@ export const NotificationProvider = ({ children }) => {
                         notificationId
                 );
 
-            const response = await fetch(
-                `${API_URL}/Notification/${notificationId}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${token}`,
-                    },
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error(
-                    `HTTP ${response.status}`
-                );
-            }
+            await api.delete(`/Notification/${notificationId}`, silent);
 
             setNotifications((previous) =>
                 previous.filter(

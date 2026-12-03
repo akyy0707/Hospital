@@ -11,6 +11,9 @@ public class Encounter
     public DateTime? CheckedInAt { get; set; }
     public DateTime? ClosedAt { get; set; }
 
+    /// <summary>Mã ngẫu nhiên bệnh nhân xuất trình tại quầy thu ngân (không chứa thông tin cá nhân).</summary>
+    public string? PaymentCode { get; set; }
+
     public Patient Patient { get; set; } = null!;
     public Appointment Appointment { get; set; } = null!;
     public Doctor Doctor { get; set; } = null!;

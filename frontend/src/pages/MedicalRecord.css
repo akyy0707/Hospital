@@ -25,8 +25,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   padding: 1.25rem 1.5rem;
 }
 
@@ -75,8 +75,8 @@
 }
 
 .mr-history-section {
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   padding: 0.75rem 1.5rem;
 }
 
@@ -111,8 +111,8 @@
 .mr-tabs-wrapper {
   display: flex;
   gap: 0.25rem;
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   padding: 0 1.5rem;
 }
 
@@ -173,16 +173,16 @@
   padding-bottom: 0.5rem;
   font-weight: 500;
   text-align: left;
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.025em;
 }
 
 .mr-table-row {
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
 }
 
 .mr-table-row td { padding: 0.75rem 0; }

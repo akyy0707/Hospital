@@ -13,8 +13,8 @@
 }
 
 .pmh-header {
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   padding: 1rem;
 }
 
@@ -64,8 +64,8 @@
 .pmh-item-btn {
   display: block;
   width: 100%;
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   border-top: none;
   border-left: none;
   border-right: none;

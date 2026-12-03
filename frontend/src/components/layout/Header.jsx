@@ -16,6 +16,8 @@ function getRoleLabel(role) {
         RECEPTIONIST: "Lễ tân",
         NURSE: "Điều dưỡng",
         TECHNICIAN: "Kỹ thuật viên",
+        ACCOUNTANT: "Kế toán trưởng",
+        HR_MANAGER: "Trưởng phòng nhân sự",
         PATIENT: "Bệnh nhân",
     }[role] || "Tài khoản HealHub";
 }
@@ -556,6 +558,22 @@ export default function Header() {
                                                     <Link className="dropdown-item account-menu-link" to="/technician">
                                                         <i className="bi bi-clipboard2-pulse me-2"></i>
                                                         Khu vực kỹ thuật viên
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {auth.role === "ACCOUNTANT" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/accounting">
+                                                        <i className="bi bi-graph-up me-2"></i>
+                                                        Báo cáo kế toán
+                                                    </Link>
+                                                </li>
+                                            )}
+                                            {auth.role === "HR_MANAGER" && (
+                                                <li>
+                                                    <Link className="dropdown-item account-menu-link" to="/hr">
+                                                        <i className="bi bi-people me-2"></i>
+                                                        Quản lý nhân sự
                                                     </Link>
                                                 </li>
                                             )}

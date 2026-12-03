@@ -4,6 +4,7 @@ import appointmentService from "../../services/appointmentService";
 import departmentService from "../../services/departmentService";
 import doctorService from "../../services/doctorService";
 import EncounterServiceOrders from "../../components/EncounterServiceOrders";
+import AppSelect from "../../components/AppSelect";
 
 export default function DoctorEncounterPage() {
     const { encounterId } = useParams();
@@ -217,7 +218,12 @@ export default function DoctorEncounterPage() {
                             </p>
                         </div>
                         <div className="d-flex gap-2">
-                            <Link to="/medical-record" className="btn btn-outline-primary">Lập bệnh án / đơn thuốc</Link>
+                            <Link
+                                to={`/medical-record?patientId=${encounter.patientId}&appointmentId=${encounter.appointmentId}`}
+                                className="btn btn-outline-primary"
+                            >
+                                Lập bệnh án / đơn thuốc
+                            </Link>
                             <button type="button" className="btn btn-success" onClick={handleClose} disabled={closing}>
                                 {closing ? "Đang xử lý..." : "Kết thúc lượt khám"}
                             </button>
@@ -238,9 +244,8 @@ export default function DoctorEncounterPage() {
                                     <label className="form-label" htmlFor="referral-department">
                                         Khoa tiếp nhận
                                     </label>
-                                    <select
+                                    <AppSelect
                                         id="referral-department"
-                                        className="form-select"
                                         value={departmentId}
                                         onChange={handleDepartmentChange}
                                         required
@@ -254,15 +259,14 @@ export default function DoctorEncounterPage() {
                                                 {department.departmentName}
                                             </option>
                                         ))}
-                                    </select>
+                                    </AppSelect>
                                 </div>
                                 <div className="col-md-6">
                                     <label className="form-label" htmlFor="referral-doctor">
                                         Bác sĩ tiếp nhận
                                     </label>
-                                    <select
+                                    <AppSelect
                                         id="referral-doctor"
-                                        className="form-select"
                                         value={doctorId}
                                         onChange={(event) => setDoctorId(event.target.value)}
                                         disabled={!departmentId}
@@ -274,7 +278,7 @@ export default function DoctorEncounterPage() {
                                                 {doctor.fullName}
                                             </option>
                                         ))}
-                                    </select>
+                                    </AppSelect>
                                 </div>
                                 <div className="col-12">
                                     <label className="form-label" htmlFor="referral-reason">

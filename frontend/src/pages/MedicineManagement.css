@@ -94,8 +94,8 @@
 .med-mgmt-table-head-row {
   position: sticky;
   top: 0;
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
   background-color: white;
   text-align: left;
   font-size: 0.75rem;
@@ -107,8 +107,8 @@
 .med-mgmt-table-head-row th { padding: 0.75rem 1.25rem; font-weight: 500; }
 
 .med-mgmt-table-row {
-  border-bottom-width: 1px;
-  border-style: solid;
+  border-width: 0;
+  border-bottom: 1px solid #e5e7eb;
 }
 .med-mgmt-table-row:last-child { border-bottom-width: 0; }
 

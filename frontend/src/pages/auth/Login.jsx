@@ -81,6 +81,10 @@ function Login() {
                 navigate("/nurse");
             } else if (role === "TECHNICIAN") {
                 navigate("/technician");
+            } else if (role === "ACCOUNTANT") {
+                navigate("/accounting");
+            } else if (role === "HR_MANAGER") {
+                navigate("/hr");
             } else if (destination) {
                 navigate(destination, {
                     replace: true,

@@ -1,0 +1,59 @@
+# HealHub: SQL Server + backend + frontend (nginx).
+#
+# Chạy thử trên máy:   cp .env.example .env  (điền giá trị)  ->  docker compose up -d --build
+# Server production:   đặt BACKEND_IMAGE / FRONTEND_IMAGE trỏ tới GHCR  ->  docker compose pull && docker compose up -d
+# Chi tiết: docs/DEPLOYMENT.vi.md / docs/DEPLOYMENT.en.md
+
+name: healhub
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: ${MSSQL_PID:-Developer}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Đặt MSSQL_SA_PASSWORD trong .env}
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  backend:
+    image: ${BACKEND_IMAGE:-healhub-backend:local}
+    build:
+      context: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Toàn bộ Jwt__*, Sepay__*, Seed__*, Cors__* lấy từ .env ở thư mục gốc.
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=${DB_NAME:-HospitalDb};User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True;"
+    volumes:
+      - uploads:/app/wwwroot/uploads
+    expose:
+      - "8080"
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-healhub-frontend:local}
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: /api
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+
+volumes:
+  mssql-data:
+  uploads:

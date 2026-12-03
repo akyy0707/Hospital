@@ -1,5 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5139/api";
-const API_ORIGIN = API_URL.replace(/\/api\/?$/, "");
+import { API_ORIGIN } from "../config";
 
 /** Chuyển đường dẫn avatar (vd: /uploads/avatars/x.jpg) thành URL đầy đủ tới backend. */
 export function resolveAvatarUrl(avatarUrl) {

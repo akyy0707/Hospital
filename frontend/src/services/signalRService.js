@@ -1,6 +1,6 @@
 import * as signalR from "@microsoft/signalr";
 
-const HUB_URL = "http://localhost:5139/hubs/notification";
+import { NOTIFICATION_HUB_URL as HUB_URL } from "../config";
 
 let connection = null;
 

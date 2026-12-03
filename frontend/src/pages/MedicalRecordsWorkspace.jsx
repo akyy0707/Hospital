@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { AlertCircle, Search, Stethoscope } from "lucide-react";
-import { Button, Field, TextInput } from "../components/ui";
+import { Button, Field, Select, TextInput } from "../components/ui";
 import medicalModuleService from "../services/medicalModuleService";
 import PatientMedicalHistory from "./PatientMedicalHistory";
 import MedicalRecord, { NewRecordModal } from "./MedicalRecord";
@@ -9,8 +10,17 @@ import PrescriptionDetail from "./PrescriptionDetail";
 import "./MedicalRecordsWorkspace.css";
 
 export default function MedicalRecordsWorkspace() {
-  const [lookupType, setLookupType] = useState("patient");
-  const [lookupId, setLookupId] = useState("");
+  // URL giữ trạng thái tra cứu để F5 vẫn mở lại đúng chỗ:
+  // /medical-record?patientId=..|doctorId=..&recordId=..  (trang lượt khám mở kèm appointmentId)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [preset] = useState(() => ({
+    type: searchParams.get("doctorId") ? "doctor" : "patient",
+    id: Number(searchParams.get("doctorId") || searchParams.get("patientId")) || null,
+    appointmentId: Number(searchParams.get("appointmentId")) || null,
+    recordId: Number(searchParams.get("recordId")) || null,
+  }));
+  const [lookupType, setLookupType] = useState(preset.type);
+  const [lookupId, setLookupId] = useState(preset.id ? String(preset.id) : "");
   const [records, setRecords] = useState([]);
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [medicines, setMedicines] = useState([]);
@@ -40,11 +50,59 @@ export default function MedicalRecordsWorkspace() {
     };
   }, []);
 
-  async function loadRecord(id) {
+  const loadRecord = useCallback(async (id) => {
     const data = await medicalModuleService.getMedicalRecord(id);
     setSelectedRecord(data);
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      next.set("recordId", String(id));
+      next.delete("appointmentId");
+      return next;
+    }, { replace: true });
     return data;
-  }
+  }, [setSearchParams]);
+
+  // Tải danh sách bệnh án; ưu tiên mở bệnh án theo recordId, rồi theo lịch hẹn, cuối cùng là bản mới nhất.
+  const fetchHistory = useCallback(async (type, id, preferredAppointmentId = null, preferredRecordId = null) => {
+    const params = { [type === "patient" ? "patientId" : "doctorId"]: String(id) };
+    if (preferredAppointmentId) params.appointmentId = String(preferredAppointmentId);
+    setSearchParams(params, { replace: true });
+    setBusy(true);
+    setNotice(null);
+    setSelectedRecord(null);
+    try {
+      const data = type === "patient"
+        ? await medicalModuleService.getMedicalRecordsByPatient(id)
+        : await medicalModuleService.getMedicalRecordsByDoctor(id);
+      const list = data || [];
+      setRecords(list);
+      const preferred = preferredAppointmentId
+        ? list.find((record) => record.appointmentId === preferredAppointmentId)
+        : null;
+      const remembered = preferredRecordId
+        ? list.find((record) => record.medicalRecordId === preferredRecordId)
+        : null;
+      const target = remembered || preferred || list[0];
+      if (target) await loadRecord(target.medicalRecordId);
+      return { list, hasPreferred: Boolean(preferred) };
+    } catch (error) {
+      setRecords([]);
+      notify("error", error.message);
+      return { list: [], hasPreferred: false };
+    } finally {
+      setBusy(false);
+    }
+  }, [loadRecord, setSearchParams]);
+
+  useEffect(() => {
+    if (!preset.id) return;
+    const run = async () => {
+      const { hasPreferred } = await fetchHistory(preset.type, preset.id, preset.appointmentId, preset.recordId);
+      // Lịch hẹn chưa có bệnh án: mở form tạo mới với mã lịch hẹn điền sẵn.
+      if (preset.appointmentId && !hasPreferred) setShowRecordForm(true);
+    };
+    run();
+  }, [fetchHistory, preset]);
 
   async function loadHistory(event) {
     event.preventDefault();
@@ -53,22 +111,7 @@ export default function MedicalRecordsWorkspace() {
       notify("error", "Nhập mã bệnh nhân hoặc bác sĩ hợp lệ.");
       return;
     }
-
-    setBusy(true);
-    setNotice(null);
-    setSelectedRecord(null);
-    try {
-      const data = lookupType === "patient"
-        ? await medicalModuleService.getMedicalRecordsByPatient(id)
-        : await medicalModuleService.getMedicalRecordsByDoctor(id);
-      setRecords(data || []);
-      if (data?.length) await loadRecord(data[0].medicalRecordId);
-    } catch (error) {
-      setRecords([]);
-      notify("error", error.message);
-    } finally {
-      setBusy(false);
-    }
+    await fetchHistory(lookupType, id);
   }
 
   async function selectRecord(id) {
@@ -213,10 +256,10 @@ export default function MedicalRecordsWorkspace() {
       <section className="medical-workspace__lookup">
         <form onSubmit={loadHistory} className="medical-workspace__lookup-form">
           <Field label="Tra cứu theo">
-            <select className="medical-workspace__select" value={lookupType} onChange={(event) => setLookupType(event.target.value)}>
+            <Select className="medical-workspace__select" value={lookupType} onChange={(event) => setLookupType(event.target.value)}>
               <option value="patient">Mã bệnh nhân</option>
               <option value="doctor">Mã bác sĩ</option>
-            </select>
+            </Select>
           </Field>
           <Field label={lookupType === "patient" ? "Mã bệnh nhân" : "Mã bác sĩ"} required>
             <TextInput type="number" min="1" value={lookupId} onChange={(event) => setLookupId(event.target.value)} />
@@ -258,6 +301,7 @@ export default function MedicalRecordsWorkspace() {
         open={showRecordForm}
         onClose={() => setShowRecordForm(false)}
         onCreate={createMedicalRecord}
+        defaultAppointmentId={preset.appointmentId}
       />
       <PrescriptionForm
         key={`${showPrescriptionForm}-${prescriptionRecord?.medicalRecordId || "new"}`}

@@ -94,3 +94,11 @@
   .billing-encounter { align-items: flex-start; }
   .billing-summary { align-items: flex-start; flex-direction: column; }
 }
+
+.billing-scan { margin-bottom: 20px; }
+.billing-scan h2 { display: flex; align-items: center; gap: 8px; }
+.billing-pay { padding: 16px; margin: 8px 0 18px; border-radius: 12px; background: #f8fafc; }
+.billing-pay h3 { margin: 0 0 10px; font-size: 16px; }
+
+/* AppSelect trong form hoàn tiền: khớp input 40px */
+.billing-form .app-select { --app-select-height: 40px; --app-select-radius: 8px; --app-select-border: #d8e0e8; }

@@ -1,0 +1,166 @@
+/* ===== Quét mã thanh toán (thu ngân) ===== */
+.pay-scanner { display: grid; gap: 12px; }
+.pay-scanner__form { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-scanner__form input {
+    flex: 1 1 220px;
+    min-height: 44px;
+    padding: 8px 14px;
+    border: 1px solid #d8e0e8;
+    border-radius: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 16px;
+    letter-spacing: .08em;
+}
+.pay-scanner__form input:focus { outline: 3px solid #99f6e4; border-color: #0f766e; }
+.pay-scanner__form button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 10px;
+    background: #0f766e;
+    color: #fff;
+    font-weight: 650;
+}
+.pay-scanner__form button:disabled { opacity: .55; }
+.pay-scanner__form .pay-scanner__camera { border: 1px solid #cfdde4; background: #fff; color: #17354a; }
+.pay-scanner__reader { max-width: 420px; overflow: hidden; border-radius: 12px; }
+
+/* ===== Kết quả tra cứu ===== */
+.pay-lookup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-top: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #f8fafc;
+}
+.pay-lookup > div { display: grid; gap: 3px; }
+.pay-lookup small { color: #64748b; }
+.pay-lookup--blocked { border-color: #fde68a; background: #fffbeb; }
+.pay-lookup--blocked p { margin: 0; color: #92400e; font-size: 13px; }
+.pay-lookup button {
+    min-height: 40px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: #0f766e;
+    color: #fff;
+    font-weight: 650;
+}
+
+/* ===== Chọn phương thức ===== */
+.pay-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 6px 0 14px; }
+.pay-method {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    background: #fff;
+    color: #17354a;
+    text-align: left;
+}
+.pay-method > span:first-child {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    border-radius: 10px;
+    background: #f1f5f9;
+    color: #0f766e;
+}
+.pay-method strong, .pay-method small { display: block; }
+.pay-method small { color: #64748b; font-size: 12px; }
+.pay-method.is-active { border-color: #0f766e; background: #f0fdfa; }
+.pay-method.is-active > span:first-child { background: #0f766e; color: #fff; }
+
+.pay-cash { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+.pay-cash label { display: grid; gap: 5px; color: #475569; font-size: 12px; font-weight: 650; }
+.pay-cash input { min-height: 42px; padding: 8px 10px; border: 1px solid #d8e0e8; border-radius: 8px; }
+.pay-cash__change { padding: 10px 12px; border-radius: 8px; background: #ecfdf5; color: #166534; font-weight: 700; }
+.pay-cash__change.is-short { background: #fef2f2; color: #991b1b; }
+.pay-cash button {
+    min-height: 42px;
+    border: 0;
+    border-radius: 10px;
+    background: #0f766e;
+    color: #fff;
+    font-weight: 700;
+}
+.pay-cash button:disabled { opacity: .55; }
+
+/* ===== QR chuyển khoản ===== */
+.pay-transfer {
+    display: grid;
+    grid-template-columns: minmax(180px, 260px) 1fr;
+    gap: 18px;
+    align-items: center;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+}
+.pay-transfer__qr { width: 100%; border-radius: 10px; background: #f8fafc; }
+.pay-transfer__info { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; }
+.pay-transfer__info dt { color: #64748b; font-size: 12px; font-weight: 650; }
+.pay-transfer__info dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.pay-transfer__info dd small { width: 100%; color: #64748b; }
+.pay-transfer__info code { padding: 3px 8px; border-radius: 6px; background: #f1f5f9; color: #0f172a; font-size: 14px; }
+.pay-transfer__info button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border: 1px solid #d8e0e8;
+    border-radius: 6px;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+}
+.pay-transfer__amount { color: #0f766e; font-size: 22px; font-weight: 800; }
+.pay-transfer__side { display: grid; gap: 12px; align-content: start; }
+.pay-transfer__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-transfer__actions button, .pay-transfer__retry {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid #cfdde4;
+    border-radius: 8px;
+    background: #fff;
+    color: #17354a;
+    font-size: 13px;
+    font-weight: 600;
+}
+.pay-transfer__actions .is-primary { border-color: #0f766e; background: #0f766e; color: #fff; }
+.pay-transfer__actions button:disabled { opacity: .55; }
+.pay-transfer__error { margin: 0; color: #991b1b; font-size: 13px; }
+.pay-transfer--error { justify-content: space-between; flex-wrap: wrap; }
+.pay-method:disabled { cursor: not-allowed; opacity: .55; }
+.pay-transfer__wait { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; color: #475569; font-size: 13px; }
+.pay-transfer--loading, .pay-transfer--error, .pay-transfer--paid { display: flex; align-items: center; gap: 10px; }
+.pay-transfer--error { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+.pay-transfer--paid { flex-direction: column; padding: 28px; border-color: #bbf7d0; background: #f0fdf4; color: #166534; text-align: center; }
+.pay-spin { animation: pay-spin 1s linear infinite; }
+@keyframes pay-spin { to { transform: rotate(360deg); } }
+
+/* ===== Mã thanh toán phía bệnh nhân ===== */
+.pay-code-card { display: grid; justify-items: center; gap: 10px; padding: 18px; border: 1px dashed #99d5cf; border-radius: 14px; background: #f0fdfa; text-align: center; }
+.pay-code-card__value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 22px; font-weight: 800; letter-spacing: .18em; color: #0f172a; }
+.pay-code-card p { max-width: 22rem; margin: 0; color: #475569; font-size: 13px; }
+
+@media (max-width: 620px) {
+    .pay-methods { grid-template-columns: 1fr; }
+    .pay-transfer { grid-template-columns: 1fr; justify-items: center; }
+    .pay-transfer__qr { max-width: 260px; }
+}

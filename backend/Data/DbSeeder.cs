@@ -1,115 +1,437 @@
-using backend.Models;
+﻿using backend.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace backend.Data;
 
-public static class DbSeeder
+/// <summary>
+/// Seed dữ liệu khởi tạo.
+/// - Luôn chạy: migration, danh mục khoa, danh mục dịch vụ (dữ liệu tham chiếu, không chứa tài khoản).
+/// - Khi Seed:Enabled: mỗi vai trò một tài khoản lấy từ cấu hình (backend/.env), kèm hồ sơ bác sĩ / bệnh nhân.
+/// - Khi thêm Seed:SampleData: bác sĩ mẫu, lịch làm việc, thuốc + lô, hóa đơn mẫu, tin tức và bài viết sức khỏe.
+/// Tài khoản đã tồn tại không bị đổi mật khẩu; seeder chỉ bổ sung vai trò còn thiếu.
+/// </summary>
+public static partial class DbSeeder
 {
-    public static async Task SeedAsync(HospitalDbContext context, bool seedDemoStaff = false)
+    /// <summary>Hồ sơ bác sĩ chính (tài khoản Seed:Doctor).</summary>
+    private static readonly SampleDoctor MainDoctorProfile =
+        new("", "", "", "", "Male", "BS001", 27, "BS.CKII", "Tim mạch", 15, 300000m);
+
+    /// <summary>Bác sĩ mẫu để có nhiều chuyên khoa khi đặt lịch (chỉ khi SampleData).</summary>
+    private static readonly SampleDoctor[] SampleDoctors =
+    [
+        new("doctor.tran", "doctor.tran@hospital.vn", "Trần Thị Lan", "0901000002", "Female", "BS002", 30, "BS.CKII", "Sản phụ khoa", 12, 300000m),
+        new("doctor.le", "doctor.le@hospital.vn", "Lê Hoàng Nam", "0901000003", "Male", "BS003", 21, "BS.CKII", "Ngoại tiêu hoá", 10, 350000m),
+        new("doctor.pham", "doctor.pham@hospital.vn", "Phạm Thu Hà", "0901000004", "Female", "BS004", 43, "BS.CKII", "Nhi khoa", 11, 300000m),
+        new("doctor.vo", "doctor.vo@hospital.vn", "Võ Quốc Huy", "0901000005", "Male", "BS005", 33, "BS.CKI", "Tai Mũi Họng", 8, 250000m)
+    ];
+
+    private sealed record SampleDoctor(
+        string Username, string Email, string FullName, string Phone, string Gender,
+        string DoctorCode, int DepartmentId, string Degree, string Specialization,
+        int ExperienceYears, decimal ConsultationFee);
+
+    public static async Task SeedAsync(HospitalDbContext context, SeedOptions options)
     {
         await context.Database.MigrateAsync();
 
         await SeedDepartmentsAsync(context);
-        await SeedPharmacistAsync(context);
-        await SeedDoctorUsersAsync(context);
-        await SeedDoctorsAsync(context);
-        await SeedDoctorSchedulesAsync(context);
         await SeedServicesAsync(context);
-        await SeedCashierAsync(context);
-        await SeedDemoPatientAsync(context);
-        await SeedDemoInvoiceAsync(context);
 
-        if (seedDemoStaff)
+        if (!options.Enabled)
+            return;
+
+        foreach (var (role, defaultFullName, account) in options.Accounts())
         {
-            await SeedStaffAsync(context, "receptionist.demo", "Lễ tân kiểm thử", "0901000011", "RECEPTIONIST");
-            await SeedStaffAsync(context, "nurse.demo", "Điều dưỡng kiểm thử", "0901000012", "NURSE");
-            await SeedStaffAsync(context, "technician.demo", "Kỹ thuật viên kiểm thử", "0901000013", "TECHNICIAN");
+            if (!account.IsConfigured)
+                continue;
+
+            var user = await EnsureUserAsync(
+                context,
+                account.Username.Trim(),
+                account.ResolvedEmail,
+                string.IsNullOrWhiteSpace(account.FullName) ? defaultFullName : account.FullName.Trim(),
+                string.IsNullOrWhiteSpace(account.Phone) ? null : account.Phone.Trim(),
+                options.PasswordFor(account, role),
+                role == "PATIENT" ? "Male" : null);
+            await EnsureUserRoleAsync(context, user.UserId, role);
+
+            if (role == "DOCTOR")
+                await EnsureDoctorProfileAsync(context, user, MainDoctorProfile);
+            else if (role == "PATIENT")
+                await EnsurePatientProfileAsync(context, user);
         }
+
+        if (!options.SampleData)
+            return;
+
+        foreach (var sample in SampleDoctors)
+        {
+            var user = await EnsureUserAsync(
+                context, sample.Username, sample.Email, sample.FullName, sample.Phone,
+                options.PasswordFor(new SeedAccount(), "bác sĩ mẫu"), sample.Gender);
+            await EnsureUserRoleAsync(context, user.UserId, "DOCTOR");
+            await EnsureDoctorProfileAsync(context, user, sample);
+        }
+
+        await SeedDoctorSchedulesAsync(context);
+        await SeedSampleMedicinesAsync(context, options);
+        await SeedDemoInvoiceAsync(context, options);
+        await SeedContentAsync(context);
     }
 
-    private static async Task SeedStaffAsync(
+    // =========================================================
+    // TÀI KHOẢN VÀ HỒ SƠ
+    // =========================================================
+
+    private static async Task<User> EnsureUserAsync(
         HospitalDbContext context,
         string username,
+        string email,
         string fullName,
-        string phone,
-        string roleName)
+        string? phone,
+        string password,
+        string? gender)
     {
-        var email = $"{username}@hospital.vn";
         var user = await context.Users
             .FirstOrDefaultAsync(x => x.Username == username || x.Email == email);
-        if (user == null)
-        {
-            user = new User
-            {
-                Username = username,
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                FullName = fullName,
-                Phone = phone,
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            context.Users.Add(user);
-            await context.SaveChangesAsync();
-        }
+        if (user != null)
+            return user;
 
-        await EnsureUserRoleAsync(context, user.UserId, roleName);
+        user = new User
+        {
+            Username = username,
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            FullName = fullName,
+            Phone = phone,
+            Gender = gender,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        context.Users.Add(user);
+        await context.SaveChangesAsync();
+        return user;
     }
 
-    private static async Task SeedPharmacistAsync(HospitalDbContext context)
+    private static async Task EnsureUserRoleAsync(
+        HospitalDbContext context,
+        int userId,
+        string roleName)
     {
-        const string username = "pharmacist";
-        const string email = "pharmacist@hospital.vn";
-
-        var user = await context.Users
-            .Include(u => u.UserRoles)
-            .FirstOrDefaultAsync(u => u.Username == username || u.Email == email);
-
-        if (user == null)
-        {
-            user = new User
-            {
-                Username = username,
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                FullName = "Dược sĩ Hệ thống",
-                Phone = "0901000009",
-                IsActive = true,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
-            };
-            context.Users.Add(user);
-            await context.SaveChangesAsync();
-        }
-        else
-        {
-            user.IsActive = true;
-        }
-
-        var pharmacistRole = await context.Roles
-            .FirstOrDefaultAsync(r => r.RoleName == "PHARMACIST");
-
-        if (pharmacistRole == null)
-            throw new InvalidOperationException("Không tìm thấy role PHARMACIST.");
+        var role = await context.Roles
+            .FirstOrDefaultAsync(x => x.RoleName == roleName);
+        if (role == null)
+            throw new InvalidOperationException($"Không tìm thấy role {roleName}.");
 
         var hasRole = await context.UserRoles
-            .AnyAsync(ur => ur.UserId == user.UserId && ur.RoleId == pharmacistRole.RoleId);
+            .AnyAsync(x => x.UserId == userId && x.RoleId == role.RoleId);
+        if (hasRole)
+            return;
 
-        if (!hasRole)
+        context.UserRoles.Add(new UserRole
         {
-            context.UserRoles.Add(new UserRole
+            UserId = userId,
+            RoleId = role.RoleId
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureDoctorProfileAsync(HospitalDbContext context, User user, SampleDoctor profile)
+    {
+        if (await context.Doctors.AnyAsync(d => d.UserId == user.UserId))
+            return;
+
+        if (!await context.Departments.AnyAsync(d => d.DepartmentId == profile.DepartmentId))
+            return;
+
+        // Mã bác sĩ là duy nhất: nếu đã bị dùng (dữ liệu cũ) thì sinh mã theo UserId.
+        var code = await context.Doctors.AnyAsync(d => d.DoctorCode == profile.DoctorCode)
+            ? $"BS{user.UserId:D4}"
+            : profile.DoctorCode;
+
+        context.Doctors.Add(new Doctor
+        {
+            UserId = user.UserId,
+            DepartmentId = profile.DepartmentId,
+            DoctorCode = code,
+            Degree = profile.Degree,
+            Position = "Bác sĩ",
+            Specialization = profile.Specialization,
+            ExperienceYears = profile.ExperienceYears,
+            Introduction =
+                $"Bác sĩ chuyên khoa {profile.Specialization}, có nhiều năm kinh nghiệm trong khám và điều trị.",
+            ConsultationFee = profile.ConsultationFee,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsurePatientProfileAsync(HospitalDbContext context, User user)
+    {
+        if (await context.Patients.AnyAsync(x => x.UserId == user.UserId))
+            return;
+
+        context.Patients.Add(new Patient
+        {
+            UserId = user.UserId,
+            PatientCode = $"BN{user.UserId:D6}",
+            BloodType = "O+",
+            InsuranceNumber = "DEMO-INS-0001",
+            CreatedAt = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+    }
+
+    // =========================================================
+    // DỮ LIỆU MẪU
+    // =========================================================
+
+    /// <summary>Lịch sáng thứ 2 - thứ 6 (8:00 - 12:00) cho mọi bác sĩ đang hoạt động chưa có lịch.</summary>
+    private static async Task SeedDoctorSchedulesAsync(HospitalDbContext context)
+    {
+        var doctors = await context.Doctors.Where(x => x.IsActive).ToListAsync();
+
+        foreach (var doctor in doctors)
+        {
+            for (byte dayOfWeek = 1; dayOfWeek <= 5; dayOfWeek++)
             {
-                UserId = user.UserId,
-                RoleId = pharmacistRole.RoleId
-            });
+                var existing = await context.DoctorSchedules.AnyAsync(x =>
+                    x.DoctorId == doctor.DoctorId &&
+                    x.DayOfWeek == dayOfWeek &&
+                    x.StartTime == new TimeSpan(8, 0, 0) &&
+                    x.EndTime == new TimeSpan(12, 0, 0));
+                if (existing)
+                    continue;
+
+                context.DoctorSchedules.Add(new DoctorSchedule
+                {
+                    DoctorId = doctor.DoctorId,
+                    DayOfWeek = dayOfWeek,
+                    StartTime = new TimeSpan(8, 0, 0),
+                    EndTime = new TimeSpan(12, 0, 0),
+                    DurationMinutes = 30,
+                    Session = "Morning",
+                    MaxPatients = 8,
+                    IsActive = true,
+                    Status = "Approved"
+                });
+            }
         }
 
         await context.SaveChangesAsync();
     }
 
+    /// <summary>Vài loại thuốc thông dụng kèm một lô còn hạn để thử luồng kê đơn - cấp phát.</summary>
+    private static async Task SeedSampleMedicinesAsync(HospitalDbContext context, SeedOptions options)
+    {
+        var pharmacistUsername = options.Pharmacist.Username.Trim();
+        var pharmacist = string.IsNullOrEmpty(pharmacistUsername)
+            ? null
+            : await context.Users.FirstOrDefaultAsync(x => x.Username == pharmacistUsername);
+
+        var medicines = new[]
+        {
+            new { Code = "MED-PARA500", Name = "Paracetamol 500mg", Unit = "viên", Price = 2000m },
+            new { Code = "MED-AMOX500", Name = "Amoxicillin 500mg", Unit = "viên", Price = 3500m },
+            new { Code = "MED-VITC500", Name = "Vitamin C 500mg", Unit = "viên", Price = 1500m },
+            new { Code = "MED-ORESOL", Name = "Oresol", Unit = "gói", Price = 4000m }
+        };
+
+        foreach (var item in medicines)
+        {
+            var medicine = await context.Medicines.FirstOrDefaultAsync(x => x.MedicineCode == item.Code);
+            if (medicine == null)
+            {
+                medicine = new Medicine
+                {
+                    MedicineCode = item.Code,
+                    MedicineName = item.Name,
+                    Unit = item.Unit,
+                    Price = item.Price,
+                    Description = "Thuốc mẫu (dữ liệu kiểm thử).",
+                    IsActive = true
+                };
+                context.Medicines.Add(medicine);
+                await context.SaveChangesAsync();
+            }
+
+            if (await context.MedicineBatches.AnyAsync(x => x.MedicineId == medicine.MedicineId))
+                continue;
+
+            var batch = new MedicineBatch
+            {
+                MedicineId = medicine.MedicineId,
+                BatchNumber = $"{item.Code}-L1",
+                ExpiryDate = DateTime.UtcNow.Date.AddYears(2),
+                CostPrice = item.Price * 0.6m,
+                QuantityOnHand = 500
+            };
+            context.MedicineBatches.Add(batch);
+            await context.SaveChangesAsync();
+
+            // Sổ kho: ghi nhận nhập đầu kỳ nếu có tài khoản dược sĩ để gắn người thực hiện.
+            if (pharmacist != null)
+            {
+                context.StockTransactions.Add(new StockTransaction
+                {
+                    MedicineBatchId = batch.MedicineBatchId,
+                    PerformedByUserId = pharmacist.UserId,
+                    TransactionType = "IN",
+                    Quantity = batch.QuantityOnHand,
+                    Reason = "Nhập đầu kỳ (dữ liệu mẫu)"
+                });
+                await context.SaveChangesAsync();
+            }
+        }
+    }
+
+    /// <summary>Một lượt khám đã kết thúc + hóa đơn chưa thanh toán để thử luồng thu ngân.</summary>
+    private static async Task SeedDemoInvoiceAsync(HospitalDbContext context, SeedOptions options)
+    {
+        var patientUsername = options.Patient.Username.Trim();
+        var cashierUsername = options.Cashier.Username.Trim();
+        var doctorUsername = options.Doctor.Username.Trim();
+        if (patientUsername.Length == 0 || cashierUsername.Length == 0 || doctorUsername.Length == 0)
+            return;
+
+        var patient = await context.Patients
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.User.Username == patientUsername);
+        var cashier = await context.Users
+            .FirstOrDefaultAsync(x => x.Username == cashierUsername);
+        var doctor = await context.Doctors
+            .Include(x => x.User)
+            .FirstOrDefaultAsync(x => x.User.Username == doctorUsername);
+        var service = await context.Services
+            .FirstOrDefaultAsync(x => x.ServiceName == "Phòng khám Tim mạch");
+
+        if (patient == null || cashier == null || doctor == null || service == null)
+            return;
+
+        var appointment = await context.Appointments
+            .FirstOrDefaultAsync(x => x.AppointmentCode == "DEMO-BILL-001");
+
+        if (appointment == null)
+        {
+            var appointmentDate = DateTime.Today.AddDays(1);
+            var weekday = appointmentDate.DayOfWeek == DayOfWeek.Sunday
+                ? (byte)7
+                : (byte)appointmentDate.DayOfWeek;
+            var schedule = await context.DoctorSchedules
+                .FirstOrDefaultAsync(x =>
+                    x.DoctorId == doctor.DoctorId &&
+                    x.DayOfWeek == weekday &&
+                    x.IsActive &&
+                    x.Status == "Approved" &&
+                    x.StartTime <= new TimeSpan(9, 0, 0) &&
+                    x.EndTime >= new TimeSpan(9, 30, 0));
+
+            if (schedule == null)
+            {
+                schedule = new DoctorSchedule
+                {
+                    DoctorId = doctor.DoctorId,
+                    DayOfWeek = weekday,
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(12, 0, 0),
+                    DurationMinutes = 30,
+                    Session = "Morning",
+                    MaxPatients = 8,
+                    IsActive = true,
+                    Status = "Approved"
+                };
+                context.DoctorSchedules.Add(schedule);
+                await context.SaveChangesAsync();
+            }
+
+            var slot = await context.AppointmentSlots
+                .FirstOrDefaultAsync(x =>
+                    x.ScheduleId == schedule.ScheduleId &&
+                    x.SlotDate == appointmentDate &&
+                    x.StartTime == new TimeSpan(9, 0, 0));
+
+            if (slot == null)
+            {
+                slot = new AppointmentSlot
+                {
+                    ScheduleId = schedule.ScheduleId,
+                    SlotDate = appointmentDate,
+                    StartTime = new TimeSpan(9, 0, 0),
+                    EndTime = new TimeSpan(9, 30, 0),
+                    Status = "Booked",
+                    MaxPatients = 1,
+                    BookedCount = 1
+                };
+                context.AppointmentSlots.Add(slot);
+                await context.SaveChangesAsync();
+            }
+
+            appointment = new Appointment
+            {
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                DepartmentId = service.DepartmentId,
+                ServiceId = service.ServiceId,
+                SlotId = slot.SlotId,
+                AppointmentCode = "DEMO-BILL-001",
+                AppointmentDate = appointmentDate,
+                Reason = "Khám tim mạch (dữ liệu kiểm thử)",
+                Status = "Completed",
+                CreatedAt = DateTime.UtcNow
+            };
+            context.Appointments.Add(appointment);
+            await context.SaveChangesAsync();
+        }
+
+        var encounter = await context.Encounters
+            .FirstOrDefaultAsync(x => x.AppointmentId == appointment.AppointmentId);
+        if (encounter == null)
+        {
+            encounter = new Encounter
+            {
+                PatientId = patient.PatientId,
+                AppointmentId = appointment.AppointmentId,
+                DoctorId = doctor.DoctorId,
+                DepartmentId = service.DepartmentId,
+                Status = "Closed",
+                CheckedInAt = DateTime.UtcNow.AddHours(-1),
+                ClosedAt = DateTime.UtcNow
+            };
+            context.Encounters.Add(encounter);
+            await context.SaveChangesAsync();
+        }
+
+        if (await context.Invoices.AnyAsync(x => x.EncounterId == encounter.EncounterId))
+            return;
+
+        context.Invoices.Add(new Invoice
+        {
+            EncounterId = encounter.EncounterId,
+            PatientId = patient.PatientId,
+            CashierUserId = cashier.UserId,
+            InvoiceNumber = "INV-DEMO-UNPAID-001",
+            Status = "Unpaid",
+            TotalAmount = service.Price,
+            CreatedAt = DateTime.UtcNow,
+            Items = new List<InvoiceItem>
+            {
+                new()
+                {
+                    Description = service.ServiceName,
+                    Quantity = 1,
+                    UnitPrice = service.Price,
+                    LineTotal = service.Price
+                }
+            }
+        });
+        await context.SaveChangesAsync();
+    }
+
     // =========================================================
-    // 1. SEED DEPARTMENTS
+    // DỮ LIỆU THAM CHIẾU: KHOA
     // DepartmentId: 1 -> 43
     // =========================================================
 
@@ -213,514 +535,7 @@ public static class DbSeeder
     }
 
     // =========================================================
-    // 2. SEED DOCTOR USERS
-    // =========================================================
-
-    private static async Task SeedDoctorUsersAsync(HospitalDbContext context)
-    {
-        var doctorRole = await context.Roles
-            .FirstOrDefaultAsync(role => role.RoleName == "DOCTOR");
-        if (doctorRole == null)
-        {
-            throw new InvalidOperationException("Không tìm thấy role DOCTOR.");
-        }
-
-        var doctors = new[]
-        {
-            new
-            {
-                Username = "doctor.nguyen",
-                Email = "doctor.nguyen@gmail.com",
-                FullName = "Nguyễn Văn Minh",
-                Phone = "0901000001",
-                Gender = "Male"
-            },
-            new
-            {
-                Username = "doctor.tran",
-                Email = "doctor.tran@gmail.com",
-                FullName = "Trần Thị Lan",
-                Phone = "0901000002",
-                Gender = "Female"
-            },
-            new
-            {
-                Username = "doctor.le",
-                Email = "doctor.le@gmail.com",
-                FullName = "Lê Hoàng Nam",
-                Phone = "0901000003",
-                Gender = "Male"
-            },
-            new
-            {
-                Username = "doctor.pham",
-                Email = "doctor.pham@gmail.com",
-                FullName = "Phạm Thu Hà",
-                Phone = "0901000004",
-                Gender = "Female"
-            },
-            new
-            {
-                Username = "doctor.vo",
-                Email = "doctor.vo@gmail.com",
-                FullName = "Võ Quốc Huy",
-                Phone = "0901000005",
-                Gender = "Male"
-            }
-        };
-
-        foreach (var doctor in doctors)
-        {
-            var user = await context.Users.FirstOrDefaultAsync(u =>
-                u.Username == doctor.Username ||
-                u.Email == doctor.Email);
-
-            if (user == null)
-            {
-                user = new User
-                {
-                    Username = doctor.Username,
-                    Email = doctor.Email,
-                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                    FullName = doctor.FullName,
-                    Phone = doctor.Phone,
-                    Gender = doctor.Gender,
-                    IsActive = true,
-                    CreatedAt = DateTime.Now,
-                    UpdatedAt = DateTime.Now
-                };
-                context.Users.Add(user);
-                await context.SaveChangesAsync();
-            }
-
-            var hasRole = await context.UserRoles
-                .AnyAsync(userRole =>
-                    userRole.UserId == user.UserId &&
-                    userRole.RoleId == doctorRole.RoleId);
-            if (!hasRole)
-            {
-                context.UserRoles.Add(new UserRole
-                {
-                    UserId = user.UserId,
-                    RoleId = doctorRole.RoleId
-                });
-            }
-        }
-
-        await context.SaveChangesAsync();
-
-        foreach (var doctor in doctors)
-        {
-            var user = await context.Users
-                .FirstAsync(u => u.Username == doctor.Username);
-            await EnsureUserRoleAsync(context, user.UserId, "DOCTOR");
-        }
-    }
-
-    private static async Task EnsureUserRoleAsync(
-        HospitalDbContext context,
-        int userId,
-        string roleName)
-    {
-        var role = await context.Roles
-            .FirstOrDefaultAsync(x => x.RoleName == roleName);
-        if (role == null)
-            throw new InvalidOperationException($"Không tìm thấy role {roleName}.");
-
-        var hasRole = await context.UserRoles
-            .AnyAsync(x => x.UserId == userId && x.RoleId == role.RoleId);
-        if (hasRole)
-            return;
-
-        context.UserRoles.Add(new UserRole
-        {
-            UserId = userId,
-            RoleId = role.RoleId
-        });
-        await context.SaveChangesAsync();
-    }
-
-    private static async Task SeedCashierAsync(HospitalDbContext context)
-    {
-        const string username = "cashier.demo";
-        const string email = "cashier.demo@hospital.vn";
-
-        var user = await context.Users
-            .FirstOrDefaultAsync(x => x.Username == username || x.Email == email);
-
-        if (user == null)
-        {
-            user = new User
-            {
-                Username = username,
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                FullName = "Thu ngân kiểm thử",
-                Phone = "0901000010",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            context.Users.Add(user);
-            await context.SaveChangesAsync();
-        }
-        else
-        {
-            user.IsActive = true;
-            await context.SaveChangesAsync();
-        }
-
-        await EnsureUserRoleAsync(context, user.UserId, "CASHIER");
-    }
-
-    private static async Task SeedDemoPatientAsync(HospitalDbContext context)
-    {
-        const string username = "patient.demo";
-        const string email = "patient.demo@hospital.vn";
-
-        var user = await context.Users
-            .FirstOrDefaultAsync(x => x.Username == username || x.Email == email);
-
-        if (user == null)
-        {
-            user = new User
-            {
-                Username = username,
-                Email = email,
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                FullName = "Nguyễn Minh An",
-                Phone = "0901000011",
-                Gender = "Male",
-                DateOfBirth = new DateTime(1995, 5, 12),
-                Address = "Quận 1, TP. Hồ Chí Minh",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            };
-            context.Users.Add(user);
-            await context.SaveChangesAsync();
-        }
-        else
-        {
-            user.IsActive = true;
-            await context.SaveChangesAsync();
-        }
-
-        await EnsureUserRoleAsync(context, user.UserId, "PATIENT");
-
-        var patient = await context.Patients
-            .FirstOrDefaultAsync(x => x.UserId == user.UserId);
-        if (patient == null)
-        {
-            context.Patients.Add(new Patient
-            {
-                UserId = user.UserId,
-                PatientCode = $"BN{user.UserId:D6}",
-                BloodType = "O+",
-                InsuranceNumber = "DEMO-INS-0001",
-                CreatedAt = DateTime.UtcNow
-            });
-            await context.SaveChangesAsync();
-        }
-    }
-
-    private static async Task SeedDemoInvoiceAsync(HospitalDbContext context)
-    {
-        var patient = await context.Patients
-            .Include(x => x.User)
-            .FirstOrDefaultAsync(x => x.User.Username == "patient.demo");
-        var cashier = await context.Users
-            .FirstOrDefaultAsync(x => x.Username == "cashier.demo");
-        var doctor = await context.Doctors
-            .Include(x => x.User)
-            .FirstOrDefaultAsync(x => x.User.Username == "doctor.nguyen");
-        var service = await context.Services
-            .FirstOrDefaultAsync(x => x.ServiceName == "Phòng khám Tim mạch");
-
-        if (patient == null || cashier == null || doctor == null || service == null)
-            throw new InvalidOperationException("Không đủ dữ liệu để tạo hóa đơn kiểm thử.");
-
-        var appointment = await context.Appointments
-            .FirstOrDefaultAsync(x => x.AppointmentCode == "DEMO-BILL-001");
-
-        if (appointment == null)
-        {
-            var appointmentDate = DateTime.Today.AddDays(1);
-            var weekday = appointmentDate.DayOfWeek == DayOfWeek.Sunday
-                ? (byte)7
-                : (byte)appointmentDate.DayOfWeek;
-            var schedule = await context.DoctorSchedules
-                .FirstOrDefaultAsync(x =>
-                    x.DoctorId == doctor.DoctorId &&
-                    x.DayOfWeek == weekday &&
-                    x.IsActive &&
-                    x.Status == "Approved" &&
-                    x.StartTime <= new TimeSpan(9, 0, 0) &&
-                    x.EndTime >= new TimeSpan(9, 30, 0));
-
-            if (schedule == null)
-            {
-                schedule = new DoctorSchedule
-                {
-                    DoctorId = doctor.DoctorId,
-                    DayOfWeek = weekday,
-                    StartTime = new TimeSpan(9, 0, 0),
-                    EndTime = new TimeSpan(12, 0, 0),
-                    DurationMinutes = 30,
-                    Session = "Morning",
-                    MaxPatients = 8,
-                    IsActive = true,
-                    Status = "Approved"
-                };
-                context.DoctorSchedules.Add(schedule);
-                await context.SaveChangesAsync();
-            }
-
-            var slot = await context.AppointmentSlots
-                .FirstOrDefaultAsync(x =>
-                    x.ScheduleId == schedule.ScheduleId &&
-                    x.SlotDate == appointmentDate &&
-                    x.StartTime == new TimeSpan(9, 0, 0));
-
-            if (slot == null)
-            {
-                slot = new AppointmentSlot
-                {
-                    ScheduleId = schedule.ScheduleId,
-                    SlotDate = appointmentDate,
-                    StartTime = new TimeSpan(9, 0, 0),
-                    EndTime = new TimeSpan(9, 30, 0),
-                    Status = "Booked",
-                    MaxPatients = 1,
-                    BookedCount = 1
-                };
-                context.AppointmentSlots.Add(slot);
-                await context.SaveChangesAsync();
-            }
-
-            appointment = new Appointment
-            {
-                PatientId = patient.PatientId,
-                DoctorId = doctor.DoctorId,
-                DepartmentId = service.DepartmentId,
-                ServiceId = service.ServiceId,
-                SlotId = slot.SlotId,
-                AppointmentCode = "DEMO-BILL-001",
-                AppointmentDate = appointmentDate,
-                Reason = "Khám tim mạch (dữ liệu kiểm thử)",
-                Status = "Completed",
-                CreatedAt = DateTime.UtcNow
-            };
-            context.Appointments.Add(appointment);
-            await context.SaveChangesAsync();
-        }
-
-        var encounter = await context.Encounters
-            .FirstOrDefaultAsync(x => x.AppointmentId == appointment.AppointmentId);
-        if (encounter == null)
-        {
-            encounter = new Encounter
-            {
-                PatientId = patient.PatientId,
-                AppointmentId = appointment.AppointmentId,
-                DoctorId = doctor.DoctorId,
-                DepartmentId = service.DepartmentId,
-                Status = "Closed",
-                CheckedInAt = DateTime.UtcNow.AddHours(-1),
-                ClosedAt = DateTime.UtcNow
-            };
-            context.Encounters.Add(encounter);
-            await context.SaveChangesAsync();
-        }
-
-        if (await context.Invoices.AnyAsync(x => x.EncounterId == encounter.EncounterId))
-            return;
-
-        var invoice = new Invoice
-        {
-            EncounterId = encounter.EncounterId,
-            PatientId = patient.PatientId,
-            CashierUserId = cashier.UserId,
-            InvoiceNumber = "INV-DEMO-UNPAID-001",
-            Status = "Unpaid",
-            TotalAmount = service.Price,
-            CreatedAt = DateTime.UtcNow,
-            Items = new List<InvoiceItem>
-            {
-                new()
-                {
-                    Description = service.ServiceName,
-                    Quantity = 1,
-                    UnitPrice = service.Price,
-                    LineTotal = service.Price
-                }
-            }
-        };
-        context.Invoices.Add(invoice);
-        await context.SaveChangesAsync();
-    }
-
-    // =========================================================
-    // 3. SEED DOCTORS
-    // =========================================================
-
-    private static async Task SeedDoctorsAsync(HospitalDbContext context)
-    {
-        var doctorData = new[]
-        {
-            new
-            {
-                Username = "doctor.nguyen",
-                DoctorCode = "BS001",
-                DepartmentId = 27,
-                Degree = "BS.CKII",
-                Position = "Bác sĩ",
-                Specialization = "Tim mạch",
-                ExperienceYears = 15,
-                ConsultationFee = 300000m
-            },
-            new
-            {
-                Username = "doctor.tran",
-                DoctorCode = "BS002",
-                DepartmentId = 30,
-                Degree = "BS.CKII",
-                Position = "Bác sĩ",
-                Specialization = "Sản phụ khoa",
-                ExperienceYears = 12,
-                ConsultationFee = 300000m
-            },
-            new
-            {
-                Username = "doctor.le",
-                DoctorCode = "BS003",
-                DepartmentId = 21,
-                Degree = "BS.CKII",
-                Position = "Bác sĩ",
-                Specialization = "Ngoại tiêu hoá",
-                ExperienceYears = 10,
-                ConsultationFee = 350000m
-            },
-            new
-            {
-                Username = "doctor.pham",
-                DoctorCode = "BS004",
-                DepartmentId = 43,
-                Degree = "BS.CKII",
-                Position = "Bác sĩ",
-                Specialization = "Nhi khoa",
-                ExperienceYears = 11,
-                ConsultationFee = 300000m
-            },
-            new
-            {
-                Username = "doctor.vo",
-                DoctorCode = "BS005",
-                DepartmentId = 33,
-                Degree = "BS.CKI",
-                Position = "Bác sĩ",
-                Specialization = "Tai Mũi Họng",
-                ExperienceYears = 8,
-                ConsultationFee = 250000m
-            }
-        };
-
-        foreach (var data in doctorData)
-        {
-            var user = await context.Users
-                .FirstOrDefaultAsync(u => u.Username == data.Username);
-
-            if (user == null)
-                continue;
-
-            var exists = await context.Doctors
-                .AnyAsync(d => d.UserId == user.UserId);
-
-            if (exists)
-                continue;
-
-            var department = await context.Departments
-                .FirstOrDefaultAsync(d => d.DepartmentId == data.DepartmentId);
-
-            if (department == null)
-                continue;
-
-            context.Doctors.Add(new Doctor
-            {
-                UserId = user.UserId,
-                DepartmentId = data.DepartmentId,
-                DoctorCode = data.DoctorCode,
-                Degree = data.Degree,
-                Position = data.Position,
-                Specialization = data.Specialization,
-                ExperienceYears = data.ExperienceYears,
-                Introduction =
-                    $"Bác sĩ chuyên khoa {data.Specialization}, có nhiều năm kinh nghiệm trong khám và điều trị.",
-                ConsultationFee = data.ConsultationFee,
-                IsActive = true,
-                CreatedAt = DateTime.Now,
-                UpdatedAt = DateTime.Now
-            });
-        }
-
-        await context.SaveChangesAsync();
-    }
-
-    // =========================================================
-    // 4. SEED WEEKDAY DOCTOR SCHEDULES (25 schedules)
-    // =========================================================
-
-    private static async Task SeedDoctorSchedulesAsync(HospitalDbContext context)
-    {
-        var doctorUsernames = new[]
-        {
-            "doctor.nguyen",
-            "doctor.tran",
-            "doctor.le",
-            "doctor.pham",
-            "doctor.vo"
-        };
-
-        var doctors = await context.Doctors
-            .Include(x => x.User)
-            .Where(x => doctorUsernames.Contains(x.User.Username))
-            .ToListAsync();
-
-        foreach (var doctor in doctors)
-        {
-            for (byte dayOfWeek = 1; dayOfWeek <= 5; dayOfWeek++)
-            {
-                var existing = await context.DoctorSchedules.AnyAsync(x =>
-                    x.DoctorId == doctor.DoctorId &&
-                    x.DayOfWeek == dayOfWeek &&
-                    x.StartTime == new TimeSpan(8, 0, 0) &&
-                    x.EndTime == new TimeSpan(12, 0, 0));
-
-                if (existing)
-                {
-                    continue;
-                }
-
-                context.DoctorSchedules.Add(new DoctorSchedule
-                {
-                    DoctorId = doctor.DoctorId,
-                    DayOfWeek = dayOfWeek,
-                    StartTime = new TimeSpan(8, 0, 0),
-                    EndTime = new TimeSpan(12, 0, 0),
-                    DurationMinutes = 30,
-                    Session = "Morning",
-                    MaxPatients = 8,
-                    IsActive = true,
-                    Status = "Approved"
-                });
-            }
-        }
-
-        await context.SaveChangesAsync();
-    }
-
-    // =========================================================
-    // 5. SEED SERVICES
+    // DỮ LIỆU THAM CHIẾU: DỊCH VỤ
     // 55 dịch vụ lấy theo danh sách bạn cung cấp
     // DepartmentId dùng trực tiếp ID của Departments
     // =========================================================

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import doctorService from "../../services/doctorService";
 import serviceService from "../../services/serviceService";
 import "../../styles/patient-portal.css";
+import AppSelect from "../../components/AppSelect";
 
 const normalizeSearchText = (value) =>
     String(value ?? "")
@@ -275,8 +276,7 @@ export default function DoctorSearchPage() {
                                 <label className="form-label fw-semibold">
                                     Dịch vụ khám
                                 </label>
-                                <select
-                                    className="form-select"
+                                <AppSelect
                                     value={selectedServiceId}
                                     onChange={(event) =>
                                         setSelectedServiceId(event.target.value)
@@ -296,7 +296,7 @@ export default function DoctorSearchPage() {
                                             {service.serviceName}
                                         </option>
                                     ))}
-                                </select>
+                                </AppSelect>
                             </div>
                         )}
 
@@ -306,8 +306,7 @@ export default function DoctorSearchPage() {
                                 Chuyên khoa
                             </label>
 
-                            <select
-                                className="form-select"
+                            <AppSelect
                                 value={department}
                                 onChange={(e) =>
                                     setDepartment(e.target.value)
@@ -327,7 +326,7 @@ export default function DoctorSearchPage() {
                                         </option>
                                     )
                                 )}
-                            </select>
+                            </AppSelect>
                         </div>
 
                         {/* Specialization */}
@@ -336,8 +335,7 @@ export default function DoctorSearchPage() {
                                 Chuyên môn
                             </label>
 
-                            <select
-                                className="form-select"
+                            <AppSelect
                                 value={specialization}
                                 onChange={(e) =>
                                     setSpecialization(
@@ -359,7 +357,7 @@ export default function DoctorSearchPage() {
                                         </option>
                                     )
                                 )}
-                            </select>
+                            </AppSelect>
                         </div>
 
                         {/* Clear */}

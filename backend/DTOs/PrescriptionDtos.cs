@@ -52,6 +52,7 @@ public class PrescriptionItemDto
 public class PrescriptionSummaryDto
 {
     public int PrescriptionId { get; set; }
+    public int MedicalRecordId { get; set; }
     public string PrescriptionCode { get; set; } = string.Empty;
     public DateTime PrescriptionDate { get; set; }
     public int ItemCount { get; set; }

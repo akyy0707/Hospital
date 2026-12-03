@@ -97,12 +97,16 @@
 
 .medical-workspace__select {
   min-width: 190px;
-  min-height: 40px;
-  padding: 8px 34px 8px 11px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background-color: #fff;
-  color: #1f2937;
+}
+.medical-workspace__lookup-form .ui-input,
+.medical-workspace__lookup-form .ui-btn {
+  height: 40px;
+}
+.medical-workspace__lookup-form .app-select {
+  --app-select-height: 40px;
+}
+.medical-workspace__lookup-form .ui-field {
+  min-width: 190px;
 }
 
 .medical-workspace__record-grid {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import appointmentService from "../../services/appointmentService";
+import AppSelect from "../../components/AppSelect";
 
 const STATUS_LABEL = {
     Pending: "Chờ xác nhận",
@@ -94,9 +95,8 @@ export default function ReceptionPage() {
                 </div>
                 <div className="col-sm-4 col-md-3">
                     <label className="form-label" htmlFor="reception-status">Trạng thái</label>
-                    <select
+                    <AppSelect
                         id="reception-status"
-                        className="form-select"
                         value={status}
                         onChange={(event) => {
                             setLoading(true);
@@ -107,7 +107,7 @@ export default function ReceptionPage() {
                         {Object.entries(STATUS_LABEL).map(([value, label]) => (
                             <option key={value} value={value}>{label}</option>
                         ))}
-                    </select>
+                    </AppSelect>
                 </div>
             </div>
 

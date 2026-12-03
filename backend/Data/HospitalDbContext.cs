@@ -819,6 +819,10 @@ public class HospitalDbContext : DbContext
             entity.HasKey(x => x.EncounterId);
             entity.Property(x => x.Status).HasMaxLength(30).HasDefaultValue("Open");
             entity.HasIndex(x => x.AppointmentId).IsUnique();
+            entity.Property(x => x.PaymentCode).HasMaxLength(20);
+            entity.HasIndex(x => x.PaymentCode)
+                .IsUnique()
+                .HasFilter("[PaymentCode] IS NOT NULL");
 
             entity.HasOne(x => x.Patient)
                 .WithMany()
@@ -1065,6 +1069,10 @@ public class HospitalDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.DispensationItemId)
                 .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(x => x.PrescriptionItem)
+                .WithMany()
+                .HasForeignKey(x => x.PrescriptionItemId)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(x => x.Invoice)
                 .WithMany(x => x.Items)
                 .HasForeignKey(x => x.InvoiceId)
@@ -1163,6 +1171,18 @@ public class HospitalDbContext : DbContext
                 RoleId = 8,
                 RoleName = "TECHNICIAN",
                 Description = "Kỹ thuật viên cận lâm sàng"
+            },
+            new Role
+            {
+                RoleId = 9,
+                RoleName = "ACCOUNTANT",
+                Description = "Kế toán trưởng"
+            },
+            new Role
+            {
+                RoleId = 10,
+                RoleName = "HR_MANAGER",
+                Description = "Trưởng phòng nhân sự"
             }
         );
     }

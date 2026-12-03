@@ -18,11 +18,14 @@ public class AuthService : IAuthService
 {
     private readonly HospitalDbContext _context;
     private readonly IConfiguration _configuration;
+    private readonly JwtKeyRing _jwtKeys;
 
     public AuthService(
         HospitalDbContext context,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        JwtKeyRing jwtKeys)
     {
+        _jwtKeys = jwtKeys;
         _context = context;
         _configuration = configuration;
     }
@@ -410,20 +413,8 @@ public class AuthService : IAuthService
             );
         }
 
-        var jwtKey = _configuration["Jwt:Key"];
-
-        if (string.IsNullOrEmpty(jwtKey))
-            throw new Exception("JWT Key chưa được cấu hình.");
-
-        var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(jwtKey)
-        );
-
-        var credentials =
-            new SigningCredentials(
-                key,
-                SecurityAlgorithms.HmacSha256
-            );
+        // Ký bằng khóa hiện tại; header token mang "kid" để xác thực đúng khóa sau khi xoay.
+        var credentials = _jwtKeys.SigningCredentials;
 
         var expireMinutes =
             int.Parse(

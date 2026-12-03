@@ -68,6 +68,8 @@ import PatientEncounterDetailPage from "./pages/patient/PatientEncounterDetailPa
 import ReceptionPage from "./pages/staff/ReceptionPage";
 import NursePage from "./pages/staff/NursePage";
 import TechnicianPage from "./pages/staff/TechnicianPage";
+import AccountingPage from "./pages/staff/AccountingPage";
+import HrPage from "./pages/staff/HrPage";
 
 // =====================================================
 // APPOINTMENTS
@@ -134,6 +136,8 @@ function RequireRole({ role, roles, children }) {
       RECEPTIONIST: "/reception",
       NURSE: "/nurse",
       TECHNICIAN: "/technician",
+      ACCOUNTANT: "/accounting",
+      HR_MANAGER: "/hr",
     }[currentRole] || "/dashboard";
     return <Navigate to={home} replace />;
   }
@@ -277,6 +281,26 @@ function App() {
               <RequireRole roles={["TECHNICIAN", "ADMIN"]}>
                 <MainLayout>
                   <TechnicianPage />
+                </MainLayout>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/accounting"
+            element={
+              <RequireRole roles={["ACCOUNTANT", "ADMIN"]}>
+                <MainLayout>
+                  <AccountingPage />
+                </MainLayout>
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/hr"
+            element={
+              <RequireRole roles={["HR_MANAGER", "ADMIN"]}>
+                <MainLayout>
+                  <HrPage />
                 </MainLayout>
               </RequireRole>
             }

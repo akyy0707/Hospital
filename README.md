@@ -1,6 +1,44 @@
-﻿# 🏥 Hospital Management System
+# 🏥 Hospital Management System
 
 Hệ thống quản lý bệnh viện được xây dựng theo mô hình **ASP.NET Core Web API + Entity Framework Core + SQL Server**, phục vụ quản lý bệnh nhân, bác sĩ, khoa, lịch khám, đặt lịch hẹn, hồ sơ bệnh án, đơn thuốc, kết quả xét nghiệm và các nội dung thông tin bệnh viện.
+
+🌐 Tiếng Việt | [English](README.en.md)
+
+## 📚 Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/SETUP.vi.md](docs/SETUP.vi.md) | Cài đặt môi trường phát triển chi tiết (SQL Server, .env, migration, chạy backend/frontend) |
+| [docs/DEPLOYMENT.vi.md](docs/DEPLOYMENT.vi.md) | Docker Compose, CI/CD GitHub Actions, triển khai lên máy chủ |
+| [docs/WORKFLOWS.vi.md](docs/WORKFLOWS.vi.md) | Các luồng nghiệp vụ theo vai trò và cách kiểm thử |
+
+## ⚡ Chạy nhanh
+
+**Bằng Docker** (cần Docker Desktop):
+
+```powershell
+Copy-Item .env.example .env   # điền MSSQL_SA_PASSWORD, Jwt__Key, Seed__*...
+docker compose up -d --build
+# Mở http://localhost:8080
+```
+
+**Chạy trực tiếp** (cần .NET 10 SDK, Node 22, SQL Server):
+
+```powershell
+Copy-Item backend\.env.example backend\.env    # điền connection string, Jwt__Key, Seed__*
+Copy-Item frontend\.env.example frontend\.env
+cd backend; dotnet ef database update; dotnet run
+# terminal khác
+cd frontend; npm ci; npm run dev
+```
+
+## 👤 Tài khoản seed
+
+Khi `Seed__Enabled=true`, backend tạo **mỗi vai trò một tài khoản** theo các biến `Seed__<Role>__Username/Email/FullName/Password` trong `.env` (Admin, Doctor, Patient, Pharmacist, Cashier, Receptionist, Nurse, Technician, Accountant, HrManager). Role nào không đặt `Password` riêng sẽ dùng `Seed__DefaultPassword`. Để trống `Username` để bỏ qua role đó.
+
+- Tài khoản đã tồn tại **giữ nguyên mật khẩu**; seeder chỉ bổ sung role và hồ sơ còn thiếu.
+- `Seed__SampleData=true` thêm 4 bác sĩ mẫu, lịch làm việc, thuốc mẫu có lô tồn kho, hóa đơn `INV-DEMO-UNPAID-001`, 8 tin tức (1 bản nháp) và 8 bài viết sức khỏe (`Data/DbSeeder.Content.cs`). Bài mẫu chỉ được thêm khi chưa có slug đó; bài mẫu đã xóa sẽ được thêm lại ở lần khởi động sau nếu vẫn bật `Seed__SampleData`.
+- Production: đổi toàn bộ mật khẩu seed, sau lần chạy đầu đặt `Seed__Enabled=false`.
 
 ## 📌 Công nghệ sử dụng
 
@@ -98,7 +136,7 @@ Mở **PowerShell** hoặc Terminal.
 Clone repository:
 
 ```powershell
-git clone https://github.com/tuanPeo27/Hospital.git
+git clone https://github.com/tuanPeo27/.NET26-27.git Hospital
 ```
 
 Di chuyển vào project:
@@ -401,7 +439,7 @@ khai. Danh sách đầy đủ, tạo, sửa và xóa yêu cầu role `ADMIN`; ng
 từ JWT, không nhận `AuthorId` từ request. Bản nháp chỉ hiển thị trong danh sách
 quản trị và không thể đọc bằng endpoint công khai.
 
-Seeder tạo 25 lịch mẫu ngày thường cho năm tài khoản bác sĩ mẫu. Các lịch này
+Khi `Seed__SampleData=true`, seeder tạo lịch mẫu ngày thường cho các tài khoản bác sĩ seed. Các lịch này
 được thêm idempotent khi ứng dụng khởi động; slot thử nghiệm được sinh tự động
 trong cửa sổ 30 ngày khi tra cứu giờ trống.
 
@@ -423,8 +461,8 @@ Mỗi Encounter chỉ có một hóa đơn. Hóa đơn, giao dịch và hoàn ti
 
 Seeder tạo sẵn dữ liệu thanh toán có thể dùng để kiểm thử:
 
-* Thu ngân: `cashier.demo` / `123456`
-* Bệnh nhân: `patient.demo` / `123456`
+* Thu ngân: `Seed__Cashier__Username` (mặc định `cashier.demo`)
+* Bệnh nhân: `Seed__Patient__Username` (mặc định `patient.demo`)
 * Hóa đơn `INV-DEMO-UNPAID-001` ở trạng thái chưa thanh toán, gắn với một Encounter và dịch vụ khám mẫu.
 
 Đăng ký DbContext trong:
@@ -454,17 +492,32 @@ builder.Services.AddEndpointsApi
 
 ---
 
-# 🔧 Cấu hình bắt buộc
+# 🔧 Cấu hình bắt buộc (.env)
 
-`Jwt:Key` không còn nằm trong `appsettings.json`. Đặt bằng user-secrets (môi trường dev):
+Thông tin nhạy cảm (connection string, JWT key, tài khoản và API key SePay) nằm trong file `.env`, **không commit lên GitHub**. Repo chỉ chứa file mẫu `.env.example`.
 
 ```powershell
-cd backend
-dotnet user-secrets set "Jwt:Key" "<chuỗi bí mật tối thiểu 16 ký tự>"
+# Backend
+Copy-Item backend\.env.example backend\.env
+# Frontend
+Copy-Item frontend\.env.example frontend\.env
 ```
 
-Khi deploy, dùng biến môi trường `Jwt__Key`. Danh sách origin của frontend cấu hình tại `Cors:AllowedOrigins` (mặc định `http://localhost:5173`).
+Mở `backend/.env` và điền giá trị thật. Khóa dùng `__` thay cho `:` theo quy ước ASP.NET Core:
 
+| Biến | Ý nghĩa |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | Chuỗi kết nối SQL Server |
+| `Jwt__Key` | Chuỗi ngẫu nhiên tối thiểu 32 ký tự. Tạo: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))` |
+| `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpireMinutes` | Thông số token |
+| `Cors__AllowedOrigins__0` | Địa chỉ frontend được gọi API |
+| `Sepay__BankCode`, `Sepay__AccountNumber`, `Sepay__AccountName` | Tài khoản nhận chuyển khoản |
+| `Sepay__WebhookApiKey` | API key của webhook SePay |
+| `Seed__*` | Tài khoản seed cho từng vai trò (xem mục **Tài khoản seed**) |
+
+Backend tự nạp `backend/.env` khi khởi động (`DotEnv.cs`). Biến môi trường đặt sẵn trên máy chủ hoặc CI được ưu tiên hơn giá trị trong `.env`, nên khi deploy chỉ cần khai báo biến môi trường cùng tên.
+
+`frontend/.env` chỉ chứa `VITE_API_URL`. Mọi biến `VITE_*` đều bị nhúng vào bundle gửi tới trình duyệt, nên **không** đặt bí mật ở frontend.
 # 🧩 Các module bổ sung
 
 | Module | Mô tả |
@@ -474,7 +527,7 @@ Khi deploy, dùng biến môi trường `Jwt__Key`. Danh sách origin của fron
 | Service Orders | Chỉ định xét nghiệm / chẩn đoán hình ảnh và nhập kết quả. |
 | Pharmacy | Hàng đợi đơn thuốc, kho theo lô (FEFO), cấp phát. Đơn thuốc bị khoá sau khi đã cấp phát. |
 | Billing | Hóa đơn chỉ được lập khi lượt khám đã kết thúc và mọi đơn thuốc đã cấp phát. Bệnh nhân xem hóa đơn tại `GET /api/invoices/my`. |
-| Nhân viên hỗ trợ | Role `RECEPTIONIST` (xác nhận lịch, check-in tại quầy), `NURSE` (hàng đợi, bắt đầu chỉ định), `TECHNICIAN` (nhập kết quả cận lâm sàng). Ở môi trường Development có sẵn tài khoản `receptionist.demo`, `nurse.demo`, `technician.demo` (mật khẩu `123456`). |
+| Nhân viên hỗ trợ | Role `RECEPTIONIST` (xác nhận lịch, check-in tại quầy), `NURSE` (hàng đợi, bắt đầu chỉ định), `TECHNICIAN` (nhập kết quả cận lâm sàng). Tài khoản seed cấu hình qua `Seed__Receptionist__*`, `Seed__Nurse__*`, `Seed__Technician__*`. |
 | Lượt khám của bệnh nhân | Trang `/patient/encounters` tổng hợp bệnh án, kết quả, đơn thuốc, hóa đơn từng lượt khám. |
 | Notification | Thông báo tự động (đặt/huỷ/xác nhận lịch, duyệt lịch bác sĩ, có kết quả, cấp thuốc, hóa đơn, thanh toán) qua SignalR `/hubs/notification`. |
 
@@ -488,5 +541,52 @@ Khi deploy, dùng biến môi trường `Jwt__Key`. Danh sách origin của fron
 
 ```powershell
 dotnet test backend.Tests
-cd frontend; npm run build
+cd frontend; npm run lint; npm run build
+# Kiểm thử luồng end-to-end trên database tạm (không đụng HospitalDb)
+pwsh -File scripts\smoke-test.ps1
 ```
+
+
+# 💳 Cấu hình thanh toán chuyển khoản SePay
+
+1. Liên kết tài khoản ngân hàng nhận tiền trên https://my.sepay.vn.
+2. Điền `Sepay__BankCode`, `Sepay__AccountNumber`, `Sepay__AccountName` trong `backend/.env`.
+3. Tạo webhook trên SePay: sự kiện **Có tiền vào**, URL `https://<domain>/api/payments/sepay/webhook`, bảo mật **API Key**, rồi điền key đó vào `Sepay__WebhookApiKey`.
+
+Khi chạy trên máy cá nhân, SePay không gọi được `localhost`; cần mở đường hầm công khai (ví dụ ngrok) tới cổng backend và dùng URL đó cho webhook. Dùng nút **Gửi thử** trên SePay để kiểm tra.
+
+# 🔄 Quy trình khám và thanh toán
+
+1. Bệnh nhân đặt lịch → check-in (QR hoặc tại quầy lễ tân) → bác sĩ khám, chỉ định, kê đơn → bác sĩ **kết thúc lượt khám**.
+2. Bệnh nhân mở mục **Hóa đơn**, đưa **mã thanh toán** cho thu ngân quét. Hóa đơn gồm phí dịch vụ và thuốc theo đơn (ca không kê đơn chỉ có phí dịch vụ).
+3. Bệnh nhân trả **tiền mặt** hoặc **chuyển khoản QR** (SePay tự xác nhận).
+4. Sau khi thanh toán đủ, bệnh nhân xuống **nhà thuốc** nhận thuốc. Nhà thuốc không cấp được đơn chưa thanh toán. Nếu nhà thuốc cấp thiếu (ví dụ hết thuốc), thu ngân hoàn phần chênh lệch.
+
+# 👥 Vai trò trưởng phòng
+
+| Vai trò | Trang | Quyền |
+|---|---|---|
+| `ACCOUNTANT` – Kế toán trưởng | `/accounting` | Xem hóa đơn và báo cáo doanh thu theo kỳ (thu, hoàn, doanh thu thuần, công nợ, theo hình thức và theo ngày). Không thu tiền. |
+| `HR_MANAGER` – Trưởng phòng nhân sự | `/hr` | Tạo, khóa/mở, đổi vai trò tài khoản lễ tân, điều dưỡng, kỹ thuật viên, dược sĩ, thu ngân, kế toán. Không thao tác được tài khoản admin, bác sĩ, bệnh nhân. |
+
+Tài khoản seed cấu hình qua `Seed__Accountant__*` và `Seed__HrManager__*` trong `.env`.
+
+# 🔑 Xoay khóa JWT
+
+Backend ký token bằng `Jwt__Key` và vẫn chấp nhận token ký bằng các khóa trong `Jwt__PreviousKeys__0`, `__1`... Mỗi token mang `kid` (16 ký tự đầu SHA-256 của khóa, không lộ khóa) để chọn đúng khóa khi xác thực. Khóa phải dài tối thiểu 32 ký tự, nếu không backend dừng ngay khi khởi động.
+
+**Xoay định kỳ (không đăng xuất người dùng):**
+
+1. Tạo khóa mới: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))`.
+2. Trong `backend/.env`: chép giá trị `Jwt__Key` hiện tại sang `Jwt__PreviousKeys__0`, rồi đặt khóa mới vào `Jwt__Key`.
+3. Khởi động lại backend. Người đang đăng nhập không bị ảnh hưởng; token mới ký bằng khóa mới.
+4. Sau ít nhất `Jwt__ExpireMinutes` phút (mặc định 60), xóa `Jwt__PreviousKeys__0` và khởi động lại.
+
+**Khi khóa bị lộ:** chỉ thay `Jwt__Key` bằng khóa mới, **không** đưa khóa cũ vào `PreviousKeys`. Mọi token cũ mất hiệu lực ngay và người dùng phải đăng nhập lại.
+
+# 📱 Thanh toán bằng mã QR
+
+- Bấm **Chuyển khoản QR** (thu ngân hoặc bệnh nhân) là hệ thống tạo mã ngay theo số tiền còn phải thu. Nút **Tạo lại mã QR** dùng khi số tiền thay đổi (ví dụ sau khi trả một phần).
+- Nút QR bị khóa nếu chưa khai báo `Sepay__BankCode` và `Sepay__AccountNumber` (`GET /api/payments/config` cho biết trạng thái).
+- Có `Sepay__WebhookApiKey`: hóa đơn tự chuyển sang "Đã thanh toán" khi tiền về. Chưa có (hoặc webhook gặp sự cố): thu ngân kiểm tra tài khoản ngân hàng rồi bấm **Đã nhận tiền (xác nhận thủ công)**.
+- Không cần khai báo URL webhook trong ứng dụng: URL `https://<domain>/api/payments/sepay/webhook` được nhập trên trang quản trị SePay.

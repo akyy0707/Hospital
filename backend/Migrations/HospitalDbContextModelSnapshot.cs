@@ -452,6 +452,10 @@ namespace backend.Migrations
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
+                    b.Property<string>("PaymentCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -469,6 +473,10 @@ namespace backend.Migrations
                     b.HasIndex("DoctorId");
 
                     b.HasIndex("PatientId");
+
+                    b.HasIndex("PaymentCode")
+                        .IsUnique()
+                        .HasFilter("[PaymentCode] IS NOT NULL");
 
                     b.ToTable("Encounters");
                 });
@@ -804,6 +812,9 @@ namespace backend.Migrations
                     b.Property<decimal>("LineTotal")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<int?>("PrescriptionItemId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Quantity")
                         .HasColumnType("int");
 
@@ -818,6 +829,8 @@ namespace backend.Migrations
                     b.HasIndex("DispensationItemId");
 
                     b.HasIndex("InvoiceId");
+
+                    b.HasIndex("PrescriptionItemId");
 
                     b.HasIndex("ServiceOrderItemId");
 
@@ -1455,6 +1468,18 @@ namespace backend.Migrations
                             RoleId = 8,
                             Description = "Kỹ thuật viên cận lâm sàng",
                             RoleName = "TECHNICIAN"
+                        },
+                        new
+                        {
+                            RoleId = 9,
+                            Description = "Kế toán trưởng",
+                            RoleName = "ACCOUNTANT"
+                        },
+                        new
+                        {
+                            RoleId = 10,
+                            Description = "Trưởng phòng nhân sự",
+                            RoleName = "HR_MANAGER"
                         });
                 });
 
@@ -2081,6 +2106,11 @@ namespace backend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("backend.Models.PrescriptionItem", "PrescriptionItem")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionItemId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("backend.Models.ServiceOrderItem", "ServiceOrderItem")
                         .WithMany()
                         .HasForeignKey("ServiceOrderItemId")
@@ -2089,6 +2119,8 @@ namespace backend.Migrations
                     b.Navigation("DispensationItem");
 
                     b.Navigation("Invoice");
+
+                    b.Navigation("PrescriptionItem");
 
                     b.Navigation("ServiceOrderItem");
                 });

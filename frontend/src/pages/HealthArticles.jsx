@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./HealthArticles.css";
+import AppSelect from "../components/AppSelect";
 
 const categories = ["", "Tim mạch", "Dinh dưỡng", "Hô hấp", "Tiêu hóa"];
 
@@ -459,9 +460,8 @@ function HealthArticles() {
                                             Danh mục
                                         </label>
 
-                                        <select
+                                        <AppSelect
                                             name="category"
-                                            className="form-select"
                                             value={form.category}
                                             onChange={handleChange}
                                         >
@@ -469,7 +469,7 @@ function HealthArticles() {
                                             <option>Dinh dưỡng</option>
                                             <option>Hô hấp</option>
                                             <option>Tiêu hóa</option>
-                                        </select>
+                                        </AppSelect>
                                     </div>
 
                                     <div className="col-12">

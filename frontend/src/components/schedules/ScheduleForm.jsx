@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppSelect from "../AppSelect";
 
 const initialForm = {
     doctorId: "",
@@ -107,9 +108,8 @@ function ScheduleForm({
                                 Bác sĩ *
                             </label>
 
-                            <select
+                            <AppSelect
                                 name="doctorId"
-                                className="form-select"
                                 value={form.doctorId}
                                 onChange={handleChange}
                                 required
@@ -131,7 +131,7 @@ function ScheduleForm({
                                     </option>
                                 ))}
 
-                            </select>
+                            </AppSelect>
 
                         </div>
 
@@ -141,9 +141,8 @@ function ScheduleForm({
                                 Ngày trong tuần *
                             </label>
 
-                            <select
+                            <AppSelect
                                 name="dayOfWeek"
-                                className="form-select"
                                 value={form.dayOfWeek}
                                 onChange={handleChange}
                                 required
@@ -162,7 +161,7 @@ function ScheduleForm({
                                     </option>
                                 ))}
 
-                            </select>
+                            </AppSelect>
 
                         </div>
 

@@ -173,7 +173,9 @@ public class UserService : IUserService
             "CASHIER",
             "RECEPTIONIST",
             "NURSE",
-            "TECHNICIAN"
+            "TECHNICIAN",
+            "ACCOUNTANT",
+            "HR_MANAGER"
         };
 
         if (!allowedRoles.Contains(roleName))
@@ -461,7 +463,9 @@ public async Task<UserResponse?> UpdateUserByAdminAsync(
         "CASHIER",
         "RECEPTIONIST",
         "NURSE",
-        "TECHNICIAN"
+        "TECHNICIAN",
+        "ACCOUNTANT",
+        "HR_MANAGER"
     };
 
     if (!allowedRoles.Contains(roleName))

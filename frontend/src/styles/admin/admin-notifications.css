@@ -458,3 +458,10 @@
         transition-duration: 0.01ms !important;
     }
 }
+
+/* AppSelect trong form thông báo: khớp input 43px */
+.notification-field .app-select {
+    --app-select-height: 43px;
+    --app-select-font: 13px;
+    --app-select-border: #dce5ed;
+}

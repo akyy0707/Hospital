@@ -1,0 +1,134 @@
+/*
+ * AppSelect: ô chọn dùng chung.
+ * Tùy biến theo trang bằng biến CSS trên khung ngoài, ví dụ:
+ *   .user-modal-body .app-select { --app-select-height: 43px; }
+ */
+.app-select {
+  --app-select-height: 38px;
+  --app-select-font: 0.9375rem;
+  --app-select-radius: 10px;
+  --app-select-border: #d6dee8;
+  --app-select-focus: #3b82f6;
+
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.app-select.w-auto {
+  display: inline-block;
+}
+
+/* Specificity (0,2,0) đủ thắng các rule kiểu ".page select" cũ. */
+.app-select > .app-select__control {
+  display: block;
+  width: 100%;
+  min-height: var(--app-select-height);
+  margin: 0;
+  padding: 0.375rem 2.4rem 0.375rem 0.85rem;
+  border: 1px solid var(--app-select-border);
+  border-radius: var(--app-select-radius);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  color: #1f2937;
+  font: inherit;
+  font-size: var(--app-select-font);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.app-select > .app-select__control:hover {
+  border-color: #b6c3d3;
+}
+
+.app-select > .app-select__control:focus {
+  border-color: var(--app-select-focus);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+.app-select > .app-select__control:disabled {
+  background: #f3f6f9;
+  color: #64748b;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.app-select > .app-select__control option {
+  color: #1f2937;
+}
+
+.app-select.is-placeholder > .app-select__control {
+  color: #94a3b8;
+}
+
+.app-select.is-invalid > .app-select__control {
+  border-color: #ef4444;
+}
+
+.app-select.is-invalid > .app-select__control:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+.app-select__chevron,
+.app-select__icon {
+  position: absolute;
+  top: 50%;
+  color: #64748b;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.app-select__chevron {
+  right: 0.8rem;
+}
+
+.app-select__icon {
+  left: 0.85rem;
+}
+
+.app-select:focus-within .app-select__chevron,
+.app-select:focus-within .app-select__icon {
+  color: var(--app-select-focus);
+}
+
+.app-select:focus-within .app-select__chevron {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.app-select.is-disabled .app-select__chevron {
+  opacity: 0.5;
+}
+
+.app-select--with-icon > .app-select__control {
+  padding-left: 2.4rem;
+}
+
+.app-select--compact {
+  --app-select-height: 32px;
+  --app-select-font: 0.8125rem;
+  --app-select-radius: 8px;
+}
+
+.app-select--compact > .app-select__control {
+  padding: 0.25rem 2rem 0.25rem 0.65rem;
+}
+
+.app-select--compact .app-select__chevron {
+  right: 0.6rem;
+}
+
+.app-select--compact.app-select--with-icon > .app-select__control {
+  padding-left: 2rem;
+}
+
+.app-select--compact .app-select__icon {
+  left: 0.65rem;
+}

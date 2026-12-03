@@ -1,4 +1,4 @@
-﻿using backend.Data;
+using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +34,9 @@ public class PrescriptionService
 
         if (record == null)
             return (false, "Không tìm thấy bệnh án.", null);
+
+        if (record.Status == "Signed")
+            return (false, "Lượt khám đã kết thúc, không thể kê thêm đơn thuốc.", null);
 
         if (dto.Items == null || dto.Items.Count == 0)
             return (false, "Đơn thuốc phải có ít nhất 1 loại thuốc.", null);
@@ -137,6 +140,7 @@ public class PrescriptionService
             .Select(p => new PrescriptionSummaryDto
             {
                 PrescriptionId = p.PrescriptionId,
+                MedicalRecordId = p.MedicalRecordId,
                 PrescriptionCode = p.PrescriptionCode,
                 PrescriptionDate = p.PrescriptionDate,
                 ItemCount = p.PrescriptionItems.Count
@@ -154,6 +158,7 @@ public class PrescriptionService
             .Select(p => new PrescriptionSummaryDto
             {
                 PrescriptionId = p.PrescriptionId,
+                MedicalRecordId = p.MedicalRecordId,
                 PrescriptionCode = p.PrescriptionCode,
                 PrescriptionDate = p.PrescriptionDate,
                 ItemCount = p.PrescriptionItems.Count
@@ -165,8 +170,14 @@ public class PrescriptionService
     {
         var dispensed = await _context.Dispensations.AnyAsync(d =>
             d.PrescriptionId == prescriptionId && d.Status != "Cancelled");
-        return dispensed
-            ? "Đơn thuốc đã được nhà thuốc xử lý, không thể chỉnh sửa."
+        if (dispensed)
+            return "Đơn thuốc đã được nhà thuốc xử lý, không thể chỉnh sửa.";
+
+        // Sau khi kết thúc khám, đơn đã vào hóa đơn: sửa đơn sẽ làm lệch số tiền đã thu.
+        var signed = await _context.Prescriptions.AnyAsync(p =>
+            p.PrescriptionId == prescriptionId && p.MedicalRecord.Status == "Signed");
+        return signed
+            ? "Lượt khám đã kết thúc, không thể chỉnh sửa đơn thuốc."
             : null;
     }
     // Thêm 1 thuốc vào đơn đã có

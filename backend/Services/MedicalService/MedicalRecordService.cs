@@ -1,4 +1,4 @@
-﻿using backend.Data;
+using backend.Data;
 using backend.Dtos;
 using backend.Models;
 using Microsoft.EntityFrameworkCore;
@@ -114,6 +114,7 @@ public class MedicalRecordService
             Prescriptions = record.Prescriptions.Select(p => new PrescriptionSummaryDto
             {
                 PrescriptionId = p.PrescriptionId,
+                MedicalRecordId = p.MedicalRecordId,
                 PrescriptionCode = p.PrescriptionCode,
                 PrescriptionDate = p.PrescriptionDate,
                 ItemCount = p.PrescriptionItems.Count
@@ -133,6 +134,7 @@ public class MedicalRecordService
             .Select(m => new MedicalRecordListItemDto
             {
                 MedicalRecordId = m.MedicalRecordId,
+                AppointmentId = m.AppointmentId,
                 PatientId = m.PatientId,
                 PatientName = m.Patient.User.FullName,
                 DoctorId = m.DoctorId,
@@ -159,6 +161,7 @@ public class MedicalRecordService
             .Select(m => new MedicalRecordListItemDto
             {
                 MedicalRecordId = m.MedicalRecordId,
+                AppointmentId = m.AppointmentId,
                 PatientId = m.PatientId,
                 PatientName = m.Patient.User.FullName,
                 DoctorId = m.DoctorId,

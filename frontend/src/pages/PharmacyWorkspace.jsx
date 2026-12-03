@@ -13,6 +13,12 @@ import { Button, Field, TextInput, Select } from "../components/ui";
 import medicalModuleService from "../services/medicalModuleService";
 import "./PharmacyWorkspace.css";
 
+const PAYMENT_LABEL = {
+  Paid: "Đã thanh toán",
+  Unpaid: "Chưa thanh toán",
+  NoInvoice: "Chưa lập hóa đơn",
+};
+
 export default function PharmacyWorkspace() {
   const [queue, setQueue] = useState([]);
   const [medicines, setMedicines] = useState([]);
@@ -228,8 +234,16 @@ export default function PharmacyWorkspace() {
                     </div>
                     <span className="pharmacy-prescription__date">
                       {new Date(prescription.prescriptionDate).toLocaleDateString("vi-VN")}
+                      <span className={`pharmacy-pay pharmacy-pay--${prescription.paymentStatus.toLowerCase()}`}>
+                        {PAYMENT_LABEL[prescription.paymentStatus] || prescription.paymentStatus}
+                      </span>
                     </span>
                   </header>
+                  {!prescription.isPaid && (
+                    <p className="pharmacy-pay-hint">
+                      Bệnh nhân cần thanh toán tại quầy thu ngân trước khi nhận thuốc.
+                    </p>
+                  )}
                   <div className="pharmacy-items">
                     {prescription.items.map((item) => {
                       const remaining = item.quantity - item.alreadyDispensed;
@@ -257,7 +271,12 @@ export default function PharmacyWorkspace() {
                                 }))}
                               />
                             </label>
-                            <Button size="sm" disabled={busy} onClick={() => dispense(prescription, item)}>
+                            <Button
+                              size="sm"
+                              disabled={busy || !prescription.isPaid}
+                              title={prescription.isPaid ? undefined : "Chưa thanh toán"}
+                              onClick={() => dispense(prescription, item)}
+                            >
                               Cấp phát FEFO
                             </Button>
                           </div>

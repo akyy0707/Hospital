@@ -5,6 +5,7 @@ import ScheduleTable from "../../components/schedules/ScheduleTable";
 
 import doctorService from "../../services/doctorService";
 import doctorScheduleService from "../../services/doctorScheduleService";
+import AppSelect from "../../components/AppSelect";
 
 function DoctorSchedules() {
     const [doctors, setDoctors] = useState([]);
@@ -156,8 +157,7 @@ function DoctorSchedules() {
                             Lọc theo bác sĩ
                         </label>
 
-                        <select
-                            className="form-select"
+                        <AppSelect
                             value={selectedDoctorId}
                             onChange={(e) =>
                                 setSelectedDoctorId(
@@ -182,7 +182,7 @@ function DoctorSchedules() {
                                 </option>
                             ))}
 
-                        </select>
+                        </AppSelect>
 
                     </div>
 

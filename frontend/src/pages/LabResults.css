@@ -493,3 +493,10 @@ footer p {
     }
 
 }
+
+/* AppSelect trong trang kết quả xét nghiệm: khớp .form-control 43px ở trên */
+.hospital-page .app-select {
+    --app-select-height: 43px;
+    --app-select-radius: 11px;
+    --app-select-border: #dce8e5;
+}

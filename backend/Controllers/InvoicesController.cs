@@ -8,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/invoices")]
-[Authorize(Roles = "CASHIER,ADMIN")]
+// Kế toán trưởng được xem hóa đơn; thao tác thu/lập/hoàn chỉ dành cho thu ngân và admin.
+[Authorize(Roles = "CASHIER,ADMIN,ACCOUNTANT")]
 public class InvoicesController : ControllerBase
 {
     private readonly BillingService _billingService;
@@ -26,6 +27,33 @@ public class InvoicesController : ControllerBase
     public async Task<IActionResult> GetBillableEncounters()
         => Ok(await _billingService.GetBillableEncountersAsync());
 
+    // Thu ngân quét/nhập mã thanh toán bệnh nhân xuất trình.
+    [HttpGet("lookup")]
+    [Authorize(Roles = "CASHIER,ADMIN")]
+    public async Task<IActionResult> LookupByPaymentCode([FromQuery] string? code)
+    {
+        var result = await _billingService.LookupByPaymentCodeAsync(code);
+        return result == null
+            ? NotFound(new { message = "Mã thanh toán không hợp lệ hoặc không tồn tại." })
+            : Ok(result);
+    }
+
+    // Thông tin QR chuyển khoản SePay cho hóa đơn.
+    [HttpGet("{invoiceId:int}/bank-transfer")]
+    [Authorize(Roles = "CASHIER,ADMIN")]
+    public async Task<IActionResult> GetBankTransfer(int invoiceId)
+    {
+        try
+        {
+            var result = await _billingService.GetBankTransferAsync(invoiceId);
+            return result == null ? NotFound(new { message = "Không tìm thấy hóa đơn." }) : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
     [HttpGet("{invoiceId:int}")]
     public async Task<IActionResult> GetInvoice(int invoiceId)
     {
@@ -34,6 +62,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "CASHIER,ADMIN")]
     public async Task<IActionResult> CreateInvoice(CreateInvoiceRequest request)
     {
         if (!TryGetUserId(out var userId))
@@ -54,6 +83,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("{invoiceId:int}/payments")]
+    [Authorize(Roles = "CASHIER,ADMIN")]
     public async Task<IActionResult> AddPayment(
         int invoiceId,
         CreatePaymentRequest request)
@@ -76,6 +106,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("payments/{paymentId:int}/refunds")]
+    [Authorize(Roles = "CASHIER,ADMIN")]
     public async Task<IActionResult> AddRefund(
         int paymentId,
         CreateRefundRequest request)

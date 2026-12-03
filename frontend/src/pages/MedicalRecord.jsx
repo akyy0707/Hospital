@@ -51,7 +51,10 @@ export default function MedicalRecord({
     );
   }
 
-  const recordPrescriptions = prescriptions.filter((p) => p.medicalRecordId === record.medicalRecordId);
+  // Danh sách lấy từ chi tiết bệnh án nên đã đúng bệnh án; vẫn lọc phòng khi truyền danh sách gộp.
+  const recordPrescriptions = prescriptions.filter(
+    (p) => p.medicalRecordId == null || p.medicalRecordId === record.medicalRecordId,
+  );
   const primaryDx = diagnoses.find((d) => d.medicalRecordId === record.medicalRecordId && d.isPrimary);
   const otherVisits = records.filter((r) => r.patientId === record.patientId && r.medicalRecordId !== record.medicalRecordId);
 
@@ -211,12 +214,11 @@ export default function MedicalRecord({
   );
 }
 
-export function NewRecordModal({ open, onClose, onCreate }) {
+export function NewRecordModal({ open, onClose, onCreate, defaultAppointmentId }) {
   const [form, setForm] = useState(emptyForm());
-
   function emptyForm() {
     return {
-      appointmentId: "", symptoms: "", examination: "", conclusion: "", treatment: "", note: "",
+      appointmentId: defaultAppointmentId ? String(defaultAppointmentId) : "", symptoms: "", examination: "", conclusion: "", treatment: "", note: "",
     };
   }
 
@@ -255,12 +257,13 @@ export function NewRecordModal({ open, onClose, onCreate }) {
       </div>
       <div className="mr-modal-grid">
         <Field label="Mã lịch hẹn (AppointmentId)" required>
-          <TextInput value={form.appointmentId} onChange={(e) => setForm({ ...form, appointmentId: e.target.value })} placeholder="VD: 5002" />
+          <TextInput type="number" min="1" value={form.appointmentId} onChange={(e) => setForm({ ...form, appointmentId: e.target.value })} placeholder="VD: 5002" />
         </Field>
-        <div className="mr-modal-grid-full"><Field label="Triệu chứng"><TextArea rows={2} value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} /></Field></div>
-        <div className="mr-modal-grid-full"><Field label="Khám lâm sàng"><TextArea rows={2} value={form.examination} onChange={(e) => setForm({ ...form, examination: e.target.value })} /></Field></div>
-        <div className="mr-modal-grid-full"><Field label="Kết luận"><TextArea rows={2} value={form.conclusion} onChange={(e) => setForm({ ...form, conclusion: e.target.value })} /></Field></div>
-        <div className="mr-modal-grid-full"><Field label="Hướng điều trị"><TextArea rows={2} value={form.treatment} onChange={(e) => setForm({ ...form, treatment: e.target.value })} /></Field></div>
+        <div aria-hidden="true" />
+        <Field label="Triệu chứng"><TextArea rows={3} value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} /></Field>
+        <Field label="Khám lâm sàng"><TextArea rows={3} value={form.examination} onChange={(e) => setForm({ ...form, examination: e.target.value })} /></Field>
+        <Field label="Kết luận"><TextArea rows={3} value={form.conclusion} onChange={(e) => setForm({ ...form, conclusion: e.target.value })} /></Field>
+        <Field label="Hướng điều trị"><TextArea rows={3} value={form.treatment} onChange={(e) => setForm({ ...form, treatment: e.target.value })} /></Field>
         <div className="mr-modal-grid-full"><Field label="Ghi chú"><TextArea rows={2} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field></div>
       </div>
     </Modal>

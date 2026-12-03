@@ -31,4 +31,51 @@ public class PatientInvoicesController : ControllerBase
 
         return Ok(await _billingService.GetPatientInvoicesAsync(userId));
     }
+
+    // Mã thanh toán của một lượt khám để xuất trình tại quầy thu ngân.
+    [HttpGet("payment-code/{encounterId:int}")]
+    public async Task<IActionResult> GetPaymentCode(int encounterId)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await _billingService.GetOrCreatePaymentCodeAsync(userId, encounterId);
+            return result == null ? NotFound(new { message = "Không tìm thấy lượt khám." }) : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    // QR chuyển khoản SePay cho hóa đơn của chính bệnh nhân.
+    [HttpGet("{invoiceId:int}/bank-transfer")]
+    public async Task<IActionResult> GetBankTransfer(int invoiceId)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await _billingService.GetPatientBankTransferAsync(userId, invoiceId);
+            return result == null ? NotFound(new { message = "Không tìm thấy hóa đơn." }) : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
+    private bool TryGetUserId(out int userId)
+    {
+        userId = 0;
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier);
+        return claim != null && int.TryParse(claim.Value, out userId);
+    }
 }

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./News.css";
+import AppSelect from "../components/AppSelect";
 
 const categories = [
     "",
@@ -276,8 +277,7 @@ function News() {
                         </div>
 
                         <div className="col-md-3">
-                            <select
-                                className="form-select"
+                            <AppSelect
                                 value={category}
                                 onChange={(e) =>
                                     setCategory(e.target.value)
@@ -291,7 +291,7 @@ function News() {
                                         {item || "Tất cả"}
                                     </option>
                                 ))}
-                            </select>
+                            </AppSelect>
                         </div>
 
                         <div className="col-md-2">
@@ -487,16 +487,15 @@ function News() {
                                         <label className="form-label">
                                             Danh mục
                                         </label>
-                                        <select
+                                        <AppSelect
                                             name="category"
-                                            className="form-select"
                                             value={form.category}
                                             onChange={handleChange}
                                         >
                                             {categories.filter(Boolean).map((item) => (
                                                 <option key={item} value={item}>{item}</option>
                                             ))}
-                                        </select>
+                                        </AppSelect>
                                     </div>
 
                                     {/* SLUG */}

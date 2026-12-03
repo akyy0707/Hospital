@@ -33,6 +33,10 @@ public class PharmacyPrescriptionDto
     public string PrescriptionCode { get; set; } = string.Empty;
     public string PatientName { get; set; } = string.Empty;
     public DateTime PrescriptionDate { get; set; }
+
+    /// <summary>NoInvoice | Unpaid | Paid. Chỉ cấp thuốc khi Paid.</summary>
+    public string PaymentStatus { get; set; } = "NoInvoice";
+    public bool IsPaid => PaymentStatus == "Paid";
     public List<PharmacyPrescriptionItemDto> Items { get; set; } = new();
 }
 

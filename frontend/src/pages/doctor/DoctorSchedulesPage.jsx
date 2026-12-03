@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import doctorScheduleService from "../../services/doctorScheduleService";
+import AppSelect from "../../components/AppSelect";
 
 const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
 const initialForm = { dayOfWeek: "1", startTime: "08:00", endTime: "12:00", durationMinutes: 30, session: "Buổi sáng", maxPatients: 20 };
@@ -78,9 +79,9 @@ function DoctorSchedulesPage() {
                 <div className="row g-3 align-items-end">
                     <div className="col-sm-6 col-xl-2">
                         <label className="form-label" htmlFor="scheduleDay">Ngày</label>
-                        <select id="scheduleDay" className="form-select" value={form.dayOfWeek} onChange={(event) => setForm({ ...form, dayOfWeek: event.target.value })}>
+                        <AppSelect id="scheduleDay" value={form.dayOfWeek} onChange={(event) => setForm({ ...form, dayOfWeek: event.target.value })}>
                             {days.map((day, index) => <option key={day} value={index}>{day}</option>)}
-                        </select>
+                        </AppSelect>
                     </div>
                     <div className="col-sm-6 col-xl-2">
                         <label className="form-label" htmlFor="scheduleStart">Bắt đầu</label>

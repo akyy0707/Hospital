@@ -554,6 +554,7 @@ public class AppointmentService : IAppointmentService
         var doctorHasOverlappingAppointment = await _context.Appointments
             .AnyAsync(x =>
                 x.DoctorId == dto.DoctorId &&
+                x.SlotId != slot.SlotId &&
                 x.AppointmentDate >= dayStart &&
                 x.AppointmentDate < dayEnd &&
                 x.Status != "Cancelled" &&
@@ -740,6 +741,7 @@ public class AppointmentService : IAppointmentService
             .Select(x => new
             {
                 x.DoctorId,
+                x.SlotId,
                 x.Slot.StartTime,
                 x.Slot.EndTime
             })
@@ -748,6 +750,7 @@ public class AppointmentService : IAppointmentService
         candidates = candidates
             .Where(candidate => !existingDoctorAppointments.Any(appointment =>
                 appointment.DoctorId == candidate.Schedule.DoctorId &&
+                appointment.SlotId != candidate.SlotId &&
                 appointment.StartTime < candidate.EndTime &&
                 appointment.EndTime > candidate.StartTime))
             .ToList();

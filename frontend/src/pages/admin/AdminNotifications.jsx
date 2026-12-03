@@ -9,6 +9,7 @@ import {
 import adminService from "../../services/adminService";
 import notificationService from "../../services/notificationService";
 import "../../styles/admin/admin-notifications.css";
+import AppSelect from "../../components/AppSelect";
 
 const notificationTypes = [
   ["GENERAL", "Thông báo chung"],
@@ -28,6 +29,8 @@ function getRoleName(role) {
     RECEPTIONIST: "Lễ tân",
     NURSE: "Điều dưỡng",
     TECHNICIAN: "Kỹ thuật viên",
+    ACCOUNTANT: "Kế toán trưởng",
+    HR_MANAGER: "Trưởng phòng nhân sự",
   };
   const normalizedRole = (role || "").toString().toUpperCase();
   return names[normalizedRole] || role || "Người dùng";
@@ -126,9 +129,8 @@ export default function AdminNotifications() {
           <div className="notification-form-fields">
             <div className="notification-field">
               <label htmlFor="notification-recipient">Người nhận <span>*</span></label>
-              <div className="notification-input-icon">
-                <UserRound size={17} aria-hidden="true" />
-                <select
+              <AppSelect
+                  icon={UserRound}
                   id="notification-recipient"
                   value={userId}
                   onChange={(event) => setUserId(event.target.value)}
@@ -144,14 +146,13 @@ export default function AdminNotifications() {
                       </option>
                     );
                   })}
-                </select>
-              </div>
+              </AppSelect>
               <small>{loading ? "Đang tải danh sách..." : `${users.length} tài khoản có thể nhận thông báo`}</small>
             </div>
 
             <div className="notification-field">
               <label htmlFor="notification-type">Loại thông báo <span>*</span></label>
-              <select
+              <AppSelect
                 id="notification-type"
                 value={type}
                 onChange={(event) => setType(event.target.value)}
@@ -160,7 +161,7 @@ export default function AdminNotifications() {
                 {notificationTypes.map(([value, label]) => (
                   <option key={value} value={value}>{label}</option>
                 ))}
-              </select>
+              </AppSelect>
             </div>
 
             <div className="notification-field">

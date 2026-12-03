@@ -117,3 +117,7 @@ appsettings.example.json
 # User uploads
 backend/wwwroot/uploads/
 
+
+# Node
+node_modules/
+

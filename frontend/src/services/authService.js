@@ -1,79 +1,30 @@
-const API_URL = "http://localhost:5139/api/Auth";
+import api, { getApiErrorMessage } from "./api";
 
-async function handleResponse(response) {
-  const contentType = response.headers.get("content-type");
-
-  let data;
-
-  if (contentType && contentType.includes("application/json")) {
-    data = await response.json();
-  } else {
-    data = await response.text();
+// Đăng nhập sai trả 401: không chuyển hướng về /login mà báo lỗi cho form.
+async function post(path, body) {
+  try {
+    const response = await api.post(`/Auth${path}`, body, { skipAuthRedirect: true });
+    return response.data;
+  } catch (error) {
+    throw new Error(getApiErrorMessage(error, "Có lỗi xảy ra."), { cause: error });
   }
-
-  if (!response.ok) {
-    let message = "Có lỗi xảy ra.";
-
-    if (typeof data === "string") {
-      message = data;
-    } else if (data?.message) {
-      message = data.message;
-    } else if (data?.title) {
-      message = data.title;
-    }
-
-    throw new Error(message);
-  }
-
-  return data;
 }
 
-export async function registerUser(userData) {
-  const response = await fetch(`${API_URL}/register`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(userData),
-  });
-
-  return handleResponse(response);
+export function registerUser(userData) {
+  return post("/register", userData);
 }
 
-export async function loginUser(loginData) {
-  const response = await fetch(`${API_URL}/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(loginData),
-  });
-
-  return handleResponse(response);
+export function loginUser(loginData) {
+  return post("/login", loginData);
 }
 
-export async function forgotPassword(email) {
-  const response = await fetch(`${API_URL}/forgot-password`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email,
-    }),
-  });
-
-  return handleResponse(response);
+export function forgotPassword(email) {
+  return post("/forgot-password", { email });
 }
 
-export async function resetPassword(resetData) {
-  const response = await fetch(`${API_URL}/reset-password`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      token: resetData.token,
-      newPassword: resetData.newPassword,
-    }),
+export function resetPassword(resetData) {
+  return post("/reset-password", {
+    token: resetData.token,
+    newPassword: resetData.newPassword,
   });
-  return handleResponse(response);
 }

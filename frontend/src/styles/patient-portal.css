@@ -334,3 +334,15 @@
     width: 100%;
   }
 }
+
+/* AppSelect trong cổng bệnh nhân */
+.doctor-search-page .app-select,
+.book-appointment-page .app-select,
+.appointment-detail-page .app-select {
+  --app-select-border: #dbe3ef;
+  --app-select-radius: 9px;
+}
+.patient-profile-page .app-select {
+  --app-select-height: 46px;
+  --app-select-border: #dbe3ef;
+}

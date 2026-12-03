@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AppSelect from "../AppSelect";
 
 const initialForm = {
     username: "",
@@ -130,9 +131,8 @@ function DoctorForm({
                                 Khoa *
                             </label>
 
-                            <select
+                            <AppSelect
                                 name="departmentId"
-                                className="form-select"
                                 value={form.departmentId}
                                 onChange={handleChange}
                                 required
@@ -149,7 +149,7 @@ function DoctorForm({
                                         {department.departmentName}
                                     </option>
                                 ))}
-                            </select>
+                            </AppSelect>
                         </div>
 
                         <div className="col-md-4">

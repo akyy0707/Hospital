@@ -294,6 +294,18 @@
     color: #5b44a3;
 }
 
+.role-accountant {
+    border-color: #f3e0c0;
+    background: #fdf6ea;
+    color: #8a5a12;
+}
+
+.role-hr {
+    border-color: #e6d3ef;
+    background: #f9f2fc;
+    color: #7a3d94;
+}
+
 .role-default {
     border-color: #dce4ec;
     background: #f3f6f9;
@@ -565,4 +577,11 @@
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* AppSelect trong modal người dùng: khớp .form-control 43px */
+.user-modal-body .app-select {
+    --app-select-height: 43px;
+    --app-select-font: 13px;
+    --app-select-border: #dce5ed;
 }

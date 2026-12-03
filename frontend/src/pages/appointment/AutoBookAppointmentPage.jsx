@@ -4,6 +4,7 @@ import appointmentService from "../../services/appointmentService";
 import departmentService from "../../services/departmentService";
 import serviceService from "../../services/serviceService";
 import "../../styles/patient-portal.css";
+import AppSelect from "../../components/AppSelect";
 
 function getToday() {
     const now = new Date();
@@ -167,9 +168,8 @@ export default function AutoBookAppointmentPage() {
                     <div className="row g-3">
                         <div className="col-md-6">
                             <label htmlFor="department" className="form-label fw-semibold">Khoa</label>
-                            <select
+                            <AppSelect
                                 id="department"
-                                className="form-select"
                                 value={departmentId}
                                 onChange={handleDepartmentChange}
                                 disabled={loading}
@@ -181,13 +181,12 @@ export default function AutoBookAppointmentPage() {
                                         {department.departmentName}
                                     </option>
                                 ))}
-                            </select>
+                            </AppSelect>
                         </div>
                         <div className="col-md-6">
                             <label htmlFor="service" className="form-label fw-semibold">Dịch vụ (không bắt buộc)</label>
-                            <select
+                            <AppSelect
                                 id="service"
-                                className="form-select"
                                 value={serviceId}
                                 onChange={(event) => {
                                     setServiceId(event.target.value);
@@ -204,7 +203,7 @@ export default function AutoBookAppointmentPage() {
                                         {service.serviceName}
                                     </option>
                                 ))}
-                            </select>
+                            </AppSelect>
                         </div>
                         <div className="col-md-6">
                             <label htmlFor="appointment-date" className="form-label fw-semibold">Ngày khám</label>

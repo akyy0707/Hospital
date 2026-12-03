@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import appointmentSlotService from "../../services/appointmentSlotService";
 import doctorScheduleService from "../../services/doctorScheduleService";
+import AppSelect from "../../components/AppSelect";
 
 const emptyForm = {
     scheduleId: "",
@@ -238,9 +239,8 @@ function AppointmentSlotsPage() {
                             <label className="form-label small fw-semibold mb-1" htmlFor="weeklyDoctor">
                                 Chọn bác sĩ
                             </label>
-                            <select
+                            <AppSelect
                                 id="weeklyDoctor"
-                                className="form-select"
                                 value={selectedDoctorId}
                                 onChange={(event) => setSelectedDoctorId(event.target.value)}
                             >
@@ -250,7 +250,7 @@ function AppointmentSlotsPage() {
                                         {doctor.doctorName} · {doctor.doctorCode}
                                     </option>
                                 ))}
-                            </select>
+                            </AppSelect>
                         </div>
                     </div>
                     {loading ? (
@@ -334,14 +334,14 @@ function AppointmentSlotsPage() {
                         <div className="row g-3 align-items-end">
                             <div className="col-md-6 col-xl-3">
                                 <label className="form-label" htmlFor="slotSchedule">Lịch đã duyệt</label>
-                                <select id="slotSchedule" className="form-select" value={form.scheduleId} onChange={handleScheduleChange} required disabled={Boolean(editingSlotId)}>
+                                <AppSelect id="slotSchedule" value={form.scheduleId} onChange={handleScheduleChange} required disabled={Boolean(editingSlotId)}>
                                     <option value="">Chọn lịch bác sĩ</option>
                                     {(editingSlotId ? schedules : approvedSchedules).map((schedule) => (
                                         <option key={schedule.scheduleId} value={schedule.scheduleId}>
                                             {schedule.doctorName || `Bác sĩ #${schedule.doctorId}`} · Thứ {schedule.dayOfWeek === 0 ? "CN" : schedule.dayOfWeek + 1} · {schedule.startTime.slice(0, 5)}-{schedule.endTime.slice(0, 5)}
                                         </option>
                                     ))}
-                                </select>
+                                </AppSelect>
                             </div>
                             <div className="col-sm-6 col-xl-2">
                                 <label className="form-label" htmlFor="slotDate">Ngày khám</label>
@@ -362,10 +362,10 @@ function AppointmentSlotsPage() {
                             {editingSlotId && (
                                 <div className="col-sm-6 col-xl-2">
                                     <label className="form-label" htmlFor="slotStatus">Trạng thái</label>
-                                    <select id="slotStatus" className="form-select" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
+                                    <AppSelect id="slotStatus" value={form.status} onChange={(event) => setForm({ ...form, status: event.target.value })}>
                                         <option value="Available">Đang nhận đặt</option>
                                         <option value="Unavailable">Ngừng nhận đặt</option>
-                                    </select>
+                                    </AppSelect>
                                 </div>
                             )}
                             <div className="col-12 d-flex gap-2">

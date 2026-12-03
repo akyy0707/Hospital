@@ -15,6 +15,7 @@ import {
 import adminService from "../../services/adminService";
 
 import "../../styles/admin/user-manager.css";
+import AppSelect from "../../components/AppSelect";
 
 const emptyForm = {
     username: "",
@@ -314,6 +315,10 @@ function UserManager() {
                 return "role-nurse";
             case "TECHNICIAN":
                 return "role-technician";
+            case "ACCOUNTANT":
+                return "role-accountant";
+            case "HR_MANAGER":
+                return "role-hr";
 
             default:
                 return "role-default";
@@ -344,6 +349,10 @@ function UserManager() {
                 return "Điều dưỡng";
             case "TECHNICIAN":
                 return "Kỹ thuật viên";
+            case "ACCOUNTANT":
+                return "Kế toán trưởng";
+            case "HR_MANAGER":
+                return "Trưởng phòng nhân sự";
 
             default:
                 return role || "Người dùng";
@@ -847,9 +856,8 @@ function UserManager() {
                                             </span>
                                         </label>
 
-                                        <select
+                                        <AppSelect
                                             name="role"
-                                            className="form-select"
                                             value={
                                                 formData.role
                                             }
@@ -868,8 +876,10 @@ function UserManager() {
                                             <option value="CASHIER">Thu ngân</option>
                                             <option value="RECEPTIONIST">Lễ tân</option>
                                             <option value="NURSE">Điều dưỡng</option>
-                                            <option value="TECHNICIAN">Kỹ thuật viên</option>
-                                        </select>
+<option value="TECHNICIAN">Kỹ thuật viên</option>
+                                            <option value="ACCOUNTANT">Kế toán trưởng</option>
+                                            <option value="HR_MANAGER">Trưởng phòng nhân sự</option>
+                                        </AppSelect>
 
                                         <div
                                             className={`selected-role ${getRoleClass(
@@ -889,9 +899,8 @@ function UserManager() {
                                             Giới tính
                                         </label>
 
-                                        <select
+                                        <AppSelect
                                             name="gender"
-                                            className="form-select"
                                             value={
                                                 formData.gender
                                             }
@@ -914,7 +923,7 @@ function UserManager() {
                                             <option value="OTHER">
                                                 Khác
                                             </option>
-                                        </select>
+                                        </AppSelect>
 
                                     </div>
 

@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Security.Claims;
 using backend.Data;
 using backend.Hubs;
@@ -18,9 +18,13 @@ using backend.Services.EncounterService;
 using backend.Services.Billing;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+
+// Nạp bí mật và cấu hình máy cục bộ từ backend/.env (không commit; mẫu ở .env.example).
+backend.DotEnv.Load(Path.Combine(Directory.GetCurrentDirectory(), ".env"));
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,13 +33,15 @@ var builder = WebApplication.CreateBuilder(args);
 // DATABASE
 // =====================================================
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new Exception(
+        "Chưa cấu hình ConnectionStrings__DefaultConnection. Chép backend/.env.example thành backend/.env rồi điền giá trị.");
+}
+
 builder.Services.AddDbContext<HospitalDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString(
-            "DefaultConnection"
-        )
-    )
-);
+    options.UseSqlServer(connectionString));
 
 var allowedOrigins = builder.Configuration
     .GetSection("Cors:AllowedOrigins")
@@ -61,6 +67,8 @@ builder.Services.AddCors(options =>
 builder.Services.AddScoped<IAuthService, AuthService>();
 
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.Configure<SepayOptions>(
+    builder.Configuration.GetSection(SepayOptions.SectionName));
 builder.Services.AddScoped<BillingService>();
 
 builder.Services.AddScoped<INotificationService, NotificationService>();
@@ -94,21 +102,10 @@ builder.Services.AddScoped<PharmacyService>();
 // JWT
 // =====================================================
 
-var jwtKey = builder.Configuration["Jwt:Key"];
-
-if (string.IsNullOrWhiteSpace(jwtKey))
-{
-    throw new Exception(
-        "JWT Key chưa được cấu hình."
-    );
-}
-
-if (jwtKey.Length < 16)
-{
-    throw new Exception(
-        "JWT Key phải có ít nhất 16 ký tự."
-    );
-}
+// Khóa ký JWT hiện tại + khóa cũ còn trong giai đoạn chuyển tiếp (Jwt__PreviousKeys__0..n).
+// Báo lỗi ngay khi khởi động nếu khóa thiếu hoặc quá ngắn.
+var jwtKeyRing = JwtKeyRing.FromConfiguration(builder.Configuration);
+builder.Services.AddSingleton(jwtKeyRing);
 
 builder.Services
     .AddAuthentication(
@@ -133,10 +130,7 @@ builder.Services
                 ValidAudience =
                     builder.Configuration["Jwt:Audience"],
 
-                IssuerSigningKey =
-                    new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(jwtKey)
-                    ),
+                IssuerSigningKeys = jwtKeyRing.ValidationKeys,
 
                 ClockSkew = TimeSpan.Zero
             };
@@ -267,7 +261,18 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddSignalR();
 
+// Chạy sau reverse proxy (nginx trong Docker): nhận scheme/IP gốc từ X-Forwarded-*.
+// Backend không mở cổng ra ngoài trong docker-compose nên tin mọi proxy trong mạng nội bộ.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -293,6 +298,9 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// Kiểm tra sống cho Docker / load balancer / bước deploy.
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+
 app.MapHub<NotificationHub>(
     "/hubs/notification"
 );
@@ -305,7 +313,15 @@ using (var scope = app.Services.CreateScope())
 
     try
     {
-        await DbSeeder.SeedAsync(dbContext, app.Environment.IsDevelopment());
+        var seedOptions = app.Configuration.GetSection(SeedOptions.SectionName).Get<SeedOptions>()
+            ?? new SeedOptions();
+        if (seedOptions.Enabled && app.Environment.IsProduction())
+        {
+            logger.LogWarning(
+                "Seed__Enabled=true trên môi trường Production. Đổi mật khẩu tài khoản seed và tắt Seed__Enabled sau lần khởi tạo đầu tiên.");
+        }
+
+        await DbSeeder.SeedAsync(dbContext, seedOptions);
         logger.LogInformation("Database migration and seed completed successfully.");
     }
     catch (Exception ex)

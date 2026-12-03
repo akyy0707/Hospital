@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 import DiagnosticQueue from "../components/DiagnosticQueue";
 import "./ImagingResults.css";
 
-const API_BASE = `${import.meta.env.VITE_API_URL || "http://localhost:5139/api"}/ImagingResults`;
+import api from "../services/api";
+import AppSelect from "../components/AppSelect";
 
-const authHeaders = () => {
-    const token = localStorage.getItem("token");
-    return token ? { Authorization: `Bearer ${token}` } : {};
-};
+const API_BASE = "/ImagingResults";
 
 function ImagingResults() {
     const [results, setResults] = useState([]);
@@ -37,18 +35,12 @@ function ImagingResults() {
             setLoading(true);
             setError("");
 
-            const response = await fetch(API_BASE, { headers: authHeaders() });
+            const { data } = await api.get(API_BASE);
 
-            if (!response.ok) {
-                throw new Error("Không thể tải dữ liệu");
-            }
-
-            const data = await response.json();
-
-            setResults(data);
+            setResults(Array.isArray(data) ? data : []);
         } catch (error) {
             console.error(error);
-            setError(error.message || "Không thể tải kết quả hình ảnh.");
+            setError("Không thể tải kết quả hình ảnh.");
         } finally {
             setLoading(false);
         }
@@ -56,17 +48,13 @@ function ImagingResults() {
 
     useEffect(() => {
         let isCurrent = true;
-        fetch(API_BASE, { headers: authHeaders() })
-            .then((response) => {
-                if (!response.ok) throw new Error("Không thể tải kết quả hình ảnh.");
-                return response.json();
-            })
-            .then((data) => {
+        api.get(API_BASE)
+            .then(({ data }) => {
                 if (isCurrent) setResults(Array.isArray(data) ? data : []);
             })
             .catch((error) => {
                 console.error(error);
-                if (isCurrent) setError(error.message || "Không thể tải kết quả hình ảnh.");
+                if (isCurrent) setError("Không thể tải kết quả hình ảnh.");
             })
             .finally(() => {
                 if (isCurrent) setLoading(false);
@@ -134,21 +122,7 @@ function ImagingResults() {
         console.log("POST BODY:", body);
 
         try {
-            const response = await fetch(API_BASE, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify(body),
-            });
-
-            if (!response.ok) {
-                const errorText = await response.text();
-
-                console.error("API ERROR:", errorText);
-
-                throw new Error("Không thể thêm kết quả");
-            }
+            await api.post(API_BASE, body);
 
             alert("Thêm kết quả hình ảnh thành công!");
 
@@ -181,13 +155,7 @@ function ImagingResults() {
 
     const viewImaging = async (id) => {
         try {
-            const response = await fetch(`${API_BASE}/${id}`, { headers: authHeaders() });
-
-            if (!response.ok) {
-                throw new Error("Không tìm thấy kết quả");
-            }
-
-            const data = await response.json();
+            const { data } = await api.get(`${API_BASE}/${id}`);
 
             setSelectedResult(data);
         } catch (error) {
@@ -533,9 +501,8 @@ function ImagingResults() {
                                                 Loại hình ảnh
                                             </label>
 
-                                            <select
+                                            <AppSelect
                                                 name="imagingType"
-                                                className="form-select"
                                                 value={
                                                     form.imagingType
                                                 }
@@ -558,7 +525,7 @@ function ImagingResults() {
                                                     Siêu âm
                                                 </option>
 
-                                            </select>
+                                            </AppSelect>
 
                                         </div>
 

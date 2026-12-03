@@ -40,6 +40,7 @@ public class MedicalRecordDetailDto
 public class MedicalRecordListItemDto
 {
     public int MedicalRecordId { get; set; }
+    public int AppointmentId { get; set; }
     public int PatientId { get; set; }
     public string PatientName { get; set; } = string.Empty;
     public int DoctorId { get; set; }

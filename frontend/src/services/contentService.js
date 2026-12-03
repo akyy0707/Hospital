@@ -1,34 +1,22 @@
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5139/api";
+import api, { getApiErrorMessage } from "./api";
 
+// Trang tin tức công khai: token hết hạn không được đẩy người đọc về /login.
 async function request(path, options = {}) {
-    const token = localStorage.getItem("token");
-    const response = await fetch(`${API_URL}${path}`, {
-        ...options,
-        headers: {
-            "Content-Type": "application/json",
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            ...options.headers,
-        },
-    });
-
-    const contentType = response.headers.get("content-type") || "";
-    const data = contentType.includes("application/json")
-        ? await response.json()
-        : await response.text();
-
-    if (!response.ok) {
-        throw new Error(
-            typeof data === "string"
-                ? data
-                : data?.message || data?.title || "Không thể hoàn tất yêu cầu.",
-        );
+    try {
+        const response = await api.request({
+            url: path,
+            method: options.method || "GET",
+            data: options.body,
+            skipAuthRedirect: true,
+        });
+        return response.data || null;
+    } catch (error) {
+        throw new Error(getApiErrorMessage(error, "Không thể hoàn tất yêu cầu."), { cause: error });
     }
-
-    return data || null;
 }
 
 function jsonRequest(method, body) {
-    return { method, body: JSON.stringify(body) };
+    return { method, body };
 }
 
 const contentService = {

@@ -128,6 +128,30 @@ public class AppointmentServiceTests
         Assert.Equal(0, (await context.AppointmentSlots.FindAsync(41))!.BookedCount);
     }
 
+    [Fact]
+    public async Task Direct_booking_allows_second_patient_in_same_multi_patient_slot()
+    {
+        using var context = CreateContext();
+        var slot = (await context.AppointmentSlots.FindAsync(40))!;
+        slot.MaxPatients = 2;
+        slot.BookedCount = 1;
+        var secondUser = new User { UserId = 4, Username = "patient-two", Email = "p2@test", FullName = "Patient Two" };
+        context.AddRange(secondUser, new Patient { PatientId = 11, UserId = 4, PatientCode = "P11", User = secondUser });
+        await context.SaveChangesAsync();
+
+        var appointment = await CreateService(context).CreateAppointmentAsync(4, new CreateAppointmentDto
+        {
+            DoctorId = 20,
+            DepartmentId = 1,
+            SlotId = 40,
+            Reason = "Second patient"
+        });
+
+        Assert.NotNull(appointment);
+        Assert.Equal(2, context.Appointments.Count(x => x.SlotId == 40));
+        Assert.Equal("Full", (await context.AppointmentSlots.FindAsync(40))!.Status);
+    }
+
     private sealed class NoOpSlotGenerationService : IAppointmentSlotGenerationService
     {
         public Task EnsureRollingWindowAsync(int? doctorId = null) => Task.CompletedTask;

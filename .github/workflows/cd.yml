@@ -1,0 +1,156 @@
+name: CD
+
+# Đẩy image lên GitHub Container Registry khi merge vào main hoặc tạo tag v*,
+# sau đó (nếu đã cấu hình server) triển khai bằng docker compose qua SSH.
+#
+# Cấu hình trong Settings > Secrets and variables > Actions:
+#   Variables: DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH (vd /opt/healhub), DEPLOY_PORT (mặc định 22),
+#              GHCR_USER (chủ của GHCR_READ_TOKEN, mặc định người push)
+#   Secrets:   DEPLOY_SSH_KEY (private key), GHCR_READ_TOKEN (PAT quyền read:packages; bỏ trống nếu package public)
+# Không đặt DEPLOY_HOST thì workflow chỉ build + push image.
+# Cổng HTTP lấy từ HTTP_PORT trong .env trên server, không lấy từ GitHub.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Build & push images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      backend_image: ${{ steps.names.outputs.backend }}
+      frontend_image: ${{ steps.names.outputs.frontend }}
+      tag: ${{ steps.names.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Image names (GHCR yêu cầu chữ thường)
+        id: names
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "backend=ghcr.io/${owner}/healhub-backend" >> "$GITHUB_OUTPUT"
+          echo "frontend=ghcr.io/${owner}/healhub-frontend" >> "$GITHUB_OUTPUT"
+          echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Backend metadata
+        id: meta-backend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.names.outputs.backend }}
+          tags: |
+            type=raw,value=${{ steps.names.outputs.tag }}
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+
+      - name: Frontend metadata
+        id: meta-frontend
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.names.outputs.frontend }}
+          tags: |
+            type=raw,value=${{ steps.names.outputs.tag }}
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+
+      - name: Push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ steps.meta-backend.outputs.tags }}
+          labels: ${{ steps.meta-backend.outputs.labels }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      - name: Push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args: VITE_API_URL=/api
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  deploy:
+    name: Deploy to server
+    needs: images
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy docker-compose.yml
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT || 22 }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          source: docker-compose.yml
+          target: ${{ vars.DEPLOY_PATH }}
+
+      - name: Pull & restart
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          BACKEND_IMAGE: ${{ needs.images.outputs.backend_image }}:${{ needs.images.outputs.tag }}
+          FRONTEND_IMAGE: ${{ needs.images.outputs.frontend_image }}:${{ needs.images.outputs.tag }}
+          GHCR_USER: ${{ vars.GHCR_USER || github.actor }}
+          GHCR_READ_TOKEN: ${{ secrets.GHCR_READ_TOKEN }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        with:
+          host: ${{ vars.DEPLOY_HOST }}
+          username: ${{ vars.DEPLOY_USER }}
+          port: ${{ vars.DEPLOY_PORT || 22 }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: BACKEND_IMAGE,FRONTEND_IMAGE,GHCR_USER,GHCR_READ_TOKEN,DEPLOY_PATH
+          script_stop: true
+          script: |
+            set -eu
+            cd "$DEPLOY_PATH"
+            test -f .env || { echo "Thiếu $DEPLOY_PATH/.env (chép từ .env.example)"; exit 1; }
+            if [ -n "$GHCR_READ_TOKEN" ]; then
+              echo "$GHCR_READ_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            fi
+            # Ghi tag image vào .env để các lệnh docker compose chạy tay sau này dùng đúng bản đã deploy.
+            set_env() {
+              if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else printf '\n%s=%s\n' "$1" "$2" >> .env; fi
+            }
+            set_env BACKEND_IMAGE "$BACKEND_IMAGE"
+            set_env FRONTEND_IMAGE "$FRONTEND_IMAGE"
+            unset BACKEND_IMAGE FRONTEND_IMAGE
+            docker compose pull backend frontend
+            docker compose up -d --no-build --remove-orphans
+            port="$(docker compose port frontend 80 | awk -F: '{print $NF}')"
+            for i in $(seq 1 30); do
+              if curl -fsS "http://localhost:${port}/health" > /dev/null; then
+                echo "Deploy OK: $(grep '^BACKEND_IMAGE=' .env)"
+                docker image prune -f
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Health check thất bại"; docker compose logs --tail=100 backend; exit 1

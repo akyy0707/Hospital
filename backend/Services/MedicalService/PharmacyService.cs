@@ -29,6 +29,12 @@ public class PharmacyService
             .OrderBy(p => p.PrescriptionDate)
             .ToListAsync();
 
+        var encounterIds = prescriptions.Select(p => p.EncounterId!.Value).Distinct().ToList();
+        var invoiceStatuses = await _context.Invoices
+            .Where(i => encounterIds.Contains(i.EncounterId))
+            .Select(i => new { i.EncounterId, i.Status })
+            .ToDictionaryAsync(i => i.EncounterId, i => i.Status);
+
         return prescriptions.Select(p => new PharmacyPrescriptionDto
         {
             PrescriptionId = p.PrescriptionId,
@@ -36,6 +42,9 @@ public class PharmacyService
             PrescriptionCode = p.PrescriptionCode,
             PatientName = p.Patient.User.FullName,
             PrescriptionDate = p.PrescriptionDate,
+            PaymentStatus = !invoiceStatuses.TryGetValue(p.EncounterId!.Value, out var invoiceStatus)
+                ? "NoInvoice"
+                : backend.Services.Billing.BillingService.IsSettledForDispensing(invoiceStatus) ? "Paid" : "Unpaid",
             Items = p.PrescriptionItems.Select(i => new PharmacyPrescriptionItemDto
             {
                 PrescriptionItemId = i.PrescriptionItemId,
@@ -227,6 +236,14 @@ public class PharmacyService
                 return (false, "Không tìm thấy đơn thuốc.", null);
             if (prescription.EncounterId == null)
                 return (false, "Đơn thuốc chưa gắn Encounter.", null);
+
+            // Quy trình: bệnh nhân thanh toán tại quầy thu ngân rồi mới xuống nhà thuốc nhận thuốc.
+            var invoiceStatus = await _context.Invoices
+                .Where(i => i.EncounterId == prescription.EncounterId.Value)
+                .Select(i => i.Status)
+                .FirstOrDefaultAsync();
+            if (!backend.Services.Billing.BillingService.IsSettledForDispensing(invoiceStatus))
+                return (false, "Đơn thuốc chưa được thanh toán. Mời bệnh nhân đến quầy thu ngân trước khi nhận thuốc.", null);
 
             var dispensation = new Dispensation
             {
