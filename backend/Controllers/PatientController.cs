@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.Patient;
 using backend.Services.PatientService;
@@ -121,7 +122,7 @@ public class PatientsController : ControllerBase
     // Danh sách các lượt khám của bệnh nhân đang đăng nhập
     // =========================================================
     [HttpGet("me/encounters")]
-    [Authorize(Roles = "PATIENT")]
+    [HasPermission(Permissions.PatientPortal)]
     public async Task<IActionResult> GetMyEncounters()
     {
         var userId = GetCurrentUserId();
@@ -138,7 +139,7 @@ public class PatientsController : ControllerBase
     // Chi tiết một lượt khám: bệnh án, cận lâm sàng, đơn thuốc, hóa đơn
     // =========================================================
     [HttpGet("me/encounters/{encounterId:int}")]
-    [Authorize(Roles = "PATIENT")]
+    [HasPermission(Permissions.PatientPortal)]
     public async Task<IActionResult> GetMyEncounter(int encounterId)
     {
         var userId = GetCurrentUserId();
@@ -158,7 +159,7 @@ public class PatientsController : ControllerBase
     // Lấy thông tin bệnh nhân theo PatientId
     // =========================================================
     [HttpGet("{patientId:int}")]
-    [Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
+    [HasPermission(Permissions.ClinicalRead)]
     public async Task<IActionResult> GetPatientById(
         int patientId)
     {

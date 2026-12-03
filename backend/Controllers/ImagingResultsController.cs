@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.Services.ImagingResultService;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
+[Authorize]
+[HasPermission(Permissions.ClinicalRead)]
 public class ImagingResultsController : ControllerBase
 {
     private readonly ImagingResultService _service;
@@ -88,8 +90,8 @@ public class ImagingResultsController : ControllerBase
 
     private string GetCurrentRole()
     {
-        if (User.IsInRole("ADMIN")) return "ADMIN";
-        if (User.IsInRole("DOCTOR")) return "DOCTOR";
+        if (User.HasPermission(Permissions.ClinicalReadAll)) return "ADMIN";
+        if (User.HasPermission(Permissions.DoctorWorkspace)) return "DOCTOR";
         return "PATIENT";
     }
 }

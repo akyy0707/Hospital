@@ -270,6 +270,80 @@ try {
     Step 'bệnh nhân không đọc được bệnh án người khác (403)' {
         Expect ((Status GET '/MedicalRecords/patient/999999' $P) -eq 403) 'đọc được'
     }
+    "== 12. Phân quyền theo quyền (permission)"
+    $script:auditRole = $null; $script:auditTok = $null
+    Step 'đăng nhập trả danh sách quyền theo vai trò' {
+        $a = Account 'Accountant'
+        $r = Api POST '/Auth/login' @{} @{ usernameOrEmail = $a.Username; password = $a.Password }
+        Expect (@($r.permissions) -contains 'reports.finance') 'kế toán thiếu reports.finance'
+        Expect (-not (@($r.permissions) -contains 'billing.collect')) 'kế toán có billing.collect'
+        "$(@($r.permissions).Count) quyền"
+    }
+    Step 'chỉ admin vào được màn hình phân quyền' {
+        Expect ((Status GET '/roles' $AD) -eq 200) 'admin không xem được'
+        Expect ((Status GET '/roles' $HR) -eq 403) 'HR xem được /roles'
+        "$((ApiList GET '/roles/permissions' $AD).Count) quyền trong danh mục"
+    }
+    Step 'admin tạo vai trò mới, gán cho tài khoản mới' {
+        $script:auditRole = Api POST '/roles' $AD @{ roleName = 'E2E_AUDITOR'; description = 'Kiểm toán'; hrManageable = $true; permissions = @('reports.finance') }
+        Api POST '/User' $AD @{ username = 'e2e.auditor'; email = 'e2e.auditor@hospital.vn'; password = 'Audit@123'; fullName = 'Kiểm toán E2E'; role = 'E2E_AUDITOR' } | Out-Null
+        $r = Api POST '/Auth/login' @{} @{ usernameOrEmail = 'e2e.auditor'; password = 'Audit@123' }
+        $script:auditTok = @{ Authorization = "Bearer $($r.token)" }
+        Expect ((Status GET '/reports/finance' $script:auditTok) -eq 200) 'không xem được báo cáo'
+        Expect ((Status GET '/invoices' $script:auditTok) -eq 403) 'xem được hóa đơn khi chưa cấp quyền'
+    }
+    Step 'thêm quyền cho vai trò có hiệu lực ngay, không cần đăng nhập lại' {
+        Api PUT "/roles/$($script:auditRole.roleId)" $AD @{ roleName = 'E2E_AUDITOR'; description = 'Kiểm toán'; hrManageable = $true; permissions = @('reports.finance', 'billing.view') } | Out-Null
+        Expect ((Status GET '/invoices' $script:auditTok) -eq 200) 'vẫn bị chặn'
+        Expect ((Status POST '/invoices' $script:auditTok @{ encounterId = 1 }) -eq 403) 'thu được tiền'
+    }
+    Step 'vai trò nhân sự quản lý được: HR thấy và gán được vai trò tự tạo' {
+        $staff = Api GET '/hr/staff' $HR
+        Expect (@($staff.manageableRoles) -contains 'E2E_AUDITOR') 'thiếu vai trò tự tạo'
+        Expect ([bool](@($staff.staff) | Where-Object { $_.username -eq 'e2e.auditor' })) 'không thấy nhân viên'
+        $adminId = (Api GET '/User/me' $AD).userId
+        Expect ((Status PUT "/hr/staff/$adminId/role" $HR @{ role = 'E2E_AUDITOR' }) -eq 403) 'HR đổi được role admin'
+    }
+    Step 'vai trò đang có người dùng không xóa được' {
+        Expect ((Status DELETE "/roles/$($script:auditRole.roleId)" $AD) -eq 409) 'xóa được'
+    }
+
+    "== 13. Nhân sự tính lương, kế toán thu/chi"
+    $script:period = $null
+    Step 'HR khai báo lương và lập bảng lương' {
+        $nurse = (ApiList GET '/payroll/salaries' $HR) | Where-Object { $_.roles -contains 'NURSE' } | Select-Object -First 1
+        Api PUT "/payroll/salaries/$($nurse.userId)" $HR @{ baseSalary = 9100000; allowance = 500000 } | Out-Null
+        $script:period = Api POST '/payroll/periods' $HR @{ year = 2099; month = 1; standardWorkDays = 26 }
+        $item = @($script:period.items) | Where-Object { $_.userId -eq $nurse.userId }
+        $u = Api PUT "/payroll/periods/$($script:period.payrollPeriodId)/items/$($item.payrollItemId)" $HR @{ workDays = 13; bonus = 0; deduction = 50000 }
+        Expect ($u.netPay -eq 5000000) "thực lĩnh $($u.netPay)"
+        "$(@($script:period.items).Count) nhân viên, điều dưỡng thực lĩnh $($u.netPay)"
+    }
+    Step 'duyệt rồi chi lương; kế toán không truy cập bảng lương' {
+        Api POST "/payroll/periods/$($script:period.payrollPeriodId)/approve" $HR | Out-Null
+        $paid = Api POST "/payroll/periods/$($script:period.payrollPeriodId)/pay" $HR
+        Expect ($paid.status -eq 'Paid') "trạng thái $($paid.status)"
+        Expect ((Status GET '/payroll/periods' $AC) -eq 403) 'kế toán xem được bảng lương'
+        $script:paidNet = $paid.totalNet
+    }
+    Step 'kế toán ghi khoản chi; thu ngân không ghi được' {
+        Api POST '/expenses' $AC @{ expenseDate = (Get-Date).ToString('yyyy-MM-dd'); category = 'Điện nước'; amount = 250000; description = 'Tiền nước E2E' } | Out-Null
+        Expect ((Status POST '/expenses' $C @{ expenseDate = (Get-Date).ToString('yyyy-MM-dd'); category = 'Điện nước'; amount = 1; description = 'x' }) -eq 403) 'thu ngân ghi được'
+    }
+    Step 'báo cáo thu/chi gồm lương đã chi, nhập thuốc, chi khác' {
+        $today = (Get-Date).ToString('yyyy-MM-dd')
+        $f = Api GET "/reports/finance?from=$today&to=$today" $AC
+        Expect ([decimal]$f.payrollExpense -ge [decimal]$script:paidNet) "lương $($f.payrollExpense)"
+        Expect ([decimal]$f.otherExpense -ge 250000) "chi khác $($f.otherExpense)"
+        Expect ([decimal]$f.netIncome -gt 0) 'chưa có thu'
+        "thu $($f.netIncome), chi $($f.totalExpense), lãi/lỗ $($f.profit)"
+    }
+    Step 'admin làm được việc nhân sự và kế toán, nhưng không ghi bệnh án' {
+        Expect ((Status GET '/payroll/salaries' $AD) -eq 200) 'admin không tính lương được'
+        Expect ((Status GET '/reports/finance' $AD) -eq 200) 'admin không xem thu chi'
+        Expect ((Status POST '/MedicalRecords' $AD @{ appointmentId = 1 }) -eq 403) 'admin ghi được bệnh án'
+    }
+
     Step 'tin tức và bài viết sức khỏe mẫu (khách xem được, bản nháp bị ẩn)' {
         $news = ApiList GET '/News/published' @{}
         $articles = ApiList GET '/HealthArticles/published' @{}

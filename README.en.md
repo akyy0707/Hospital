@@ -127,9 +127,14 @@ Tokens carry a `kid` so several keys can be valid at once. Rotate without loggin
 
 ```powershell
 dotnet test backend.Tests
-cd frontend; npm run lint; npm run build
+cd frontend; npm run lint; npm test; npm run build
 # End-to-end workflow test on a temporary database (does not touch HospitalDb)
 pwsh -File scripts\smoke-test.ps1
 ```
 
 CI (`.github/workflows/ci.yml`) runs the backend tests, frontend lint and build, and builds both Docker images on every push and pull request. CD (`cd.yml`) pushes images to GHCR and optionally deploys over SSH; see [docs/DEPLOYMENT.en.md](docs/DEPLOYMENT.en.md).
+
+## 🛡️ Permissions, HR and accounting
+
+- Permissions are declared in `backend/Authorization/Permissions.cs` and enforced with `[HasPermission(...)]`. Admins create roles and tick permissions at `/admin/roles`; changes apply on the next request. `ADMIN` has every administrative permission but cannot write medical records or prescriptions.
+- HR (`/hr`): staff accounts, salary profiles, monthly payroll (Draft → Approved → Paid). Accounting (`/accounting`): income/expense report with payroll, medicine purchases and other expenses; expense entry.

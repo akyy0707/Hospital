@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.User;
 using backend.Services.UserService;
@@ -45,6 +46,8 @@ public class UserController : ControllerBase
                 message = "Không tìm thấy tài khoản."
             });
 
+        // Quyền hiện hành (đã gắn vào token lúc xác thực) để frontend đồng bộ menu.
+        user.Permissions = User.GetPermissions().ToList();
         return Ok(user);
     }
 
@@ -122,7 +125,7 @@ public class UserController : ControllerBase
     // =====================================================
 
     [HttpGet]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> GetAllUsers()
     {
         var users =
@@ -137,7 +140,7 @@ public class UserController : ControllerBase
     // =====================================================
 
     [HttpGet("{userId:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> GetUserById(
         int userId)
     {
@@ -163,7 +166,7 @@ public class UserController : ControllerBase
     // =====================================================
 
     [HttpPut("{userId:int}/status")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> SetAccountStatus(
         int userId,
         AccountStatusRequest request)
@@ -196,7 +199,7 @@ public class UserController : ControllerBase
     // =====================================================
 
     [HttpPut("{userId:int}/role")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> ChangeRole(
         int userId,
         ChangeRoleRequest request)
@@ -268,7 +271,7 @@ public class UserController : ControllerBase
     }
     
     [HttpGet("dashboard/stats")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> GetDashboardStats()
     {
         var stats = await _userService.GetDashboardStatsAsync();
@@ -277,7 +280,7 @@ public class UserController : ControllerBase
     }
     
     [HttpGet("roles")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage, Permissions.StaffManage, Permissions.RolesManage)]
     public async Task<IActionResult> GetRoles()
     {
         var roles = await _userService.GetAllRolesAsync();
@@ -286,7 +289,7 @@ public class UserController : ControllerBase
     }
     
     [HttpGet("{userId:int}/roles")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> GetUserRoles(int userId)
     {
         var roles = await _userService.GetUserRolesAsync(userId);
@@ -295,7 +298,7 @@ public class UserController : ControllerBase
     }
     
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> CreateUser(
         CreateUserRequest request)
     {
@@ -319,7 +322,7 @@ public class UserController : ControllerBase
     }
     
     [HttpPut("{userId:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> UpdateUser(
         int userId,
         UpdateUserByAdminRequest request)

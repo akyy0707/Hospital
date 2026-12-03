@@ -1,6 +1,10 @@
 ﻿using System.Text;
 using System.Security.Claims;
+using backend.Authorization;
 using backend.Data;
+using backend.Services.Finance;
+using backend.Services.Hr;
+using Microsoft.AspNetCore.Authorization;
 using backend.Hubs;
 
 using backend.Services;
@@ -171,7 +175,19 @@ builder.Services
                     .ToHashSet(StringComparer.Ordinal);
 
                 if (!tokenRoles.SetEquals(currentRoles))
+                {
                     context.Fail("Quyền của tài khoản đã thay đổi; vui lòng đăng nhập lại.");
+                    return;
+                }
+
+                // Gắn quyền hiện hành của các role thành claim "permission" cho [HasPermission].
+                var permissionService = context.HttpContext.RequestServices
+                    .GetRequiredService<PermissionService>();
+                var permissions = await permissionService.GetPermissionsAsync(currentRoles);
+                if (context.Principal!.Identity is ClaimsIdentity identity)
+                {
+                    identity.AddClaims(permissions.Select(p => new Claim(Permissions.ClaimType, p)));
+                }
             },
             OnMessageReceived = context =>
             {
@@ -200,6 +216,13 @@ builder.Services
 // =====================================================
 
 builder.Services.AddAuthorization();
+// Phân quyền theo quyền (permission) thay cho role cố định: [HasPermission(Permissions.X)].
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<PermissionService>();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddScoped<RoleService>();
+builder.Services.AddScoped<PayrollService>();
+builder.Services.AddScoped<FinanceService>();
 
 
 // =====================================================

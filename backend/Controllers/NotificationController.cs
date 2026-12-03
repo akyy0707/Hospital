@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.Notification;
 using backend.Services.Notification;
@@ -46,7 +47,7 @@ public class NotificationController : ControllerBase
     // =====================================================
 
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.NotificationsSend)]
     public async Task<IActionResult> Create(
         CreateNotificationRequest request)
     {

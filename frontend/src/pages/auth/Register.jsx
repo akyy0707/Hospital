@@ -99,6 +99,7 @@ function Register() {
                         email: data.email,
                         fullName: data.fullName,
                         role: data.role,
+                        permissions: Array.isArray(data.permissions) ? data.permissions : undefined,
                     })
                 );
                 window.dispatchEvent(new Event("auth-changed"));

@@ -6,6 +6,7 @@ import NotificationBell from "../Notification/NotificationBell";
 import api from "../../services/api";
 import { resolveAvatarUrl, updateStoredUser } from "../../utils/avatar";
 import "../../styles/header-account.css";
+import { PERMISSIONS, getWorkAreas, hasPermission } from "../../utils/permissions";
 
 function getRoleLabel(role) {
     return {
@@ -73,6 +74,12 @@ function getAuth() {
         user,
         role,
         isLoggedIn: Boolean(token),
+        isPatient: hasPermission(PERMISSIONS.PATIENT_PORTAL, user),
+        isDoctor: hasPermission(PERMISSIONS.DOCTOR_WORKSPACE, user),
+        // Khu vực làm việc theo quyền (khu bác sĩ đã có nhóm liên kết riêng).
+        workAreas: getWorkAreas(user).filter((area) => area.path !== "/doctor"),
+        canManageUsers: hasPermission(PERMISSIONS.USERS_MANAGE, user),
+        canManageRoles: hasPermission(PERMISSIONS.ROLES_MANAGE, user),
     };
 }
 
@@ -92,9 +99,12 @@ export default function Header() {
                 if (!active) return;
                 const data = response.data?.data || response.data;
                 if (!data) return;
+                const permissions = data.permissions || data.Permissions;
                 updateStoredUser({
                     avatarUrl: data.avatarUrl || data.AvatarUrl || null,
                     fullName: data.fullName || data.FullName || undefined,
+                    // Quyền có thể đã đổi trên màn hình phân quyền: cập nhật để menu đúng.
+                    ...(Array.isArray(permissions) ? { permissions } : {}),
                 });
             })
             .catch(() => {
@@ -135,7 +145,7 @@ export default function Header() {
         }
 
         // Patient
-        if (auth.role === "PATIENT") {
+        if (auth.isPatient) {
             navigate("/appointments/book");
             return;
         }
@@ -172,7 +182,7 @@ export default function Header() {
 
                     <Link
                         to={
-                            auth.role === "DOCTOR"
+                            auth.isDoctor
                                 ? "/doctor"
                                 : "/"
                         }
@@ -225,7 +235,7 @@ export default function Header() {
                                 PATIENT
                             ================================= */}
 
-                            {auth.role === "PATIENT" && (
+                            {auth.isPatient && (
                                 <>
                                     <li className="nav-item">
                                         <NavLink
@@ -276,7 +286,7 @@ export default function Header() {
                                 DOCTOR
                             ================================= */}
 
-                            {auth.role === "DOCTOR" && (
+                            {auth.isDoctor && (
                                 <>
                                     <li className="nav-item">
                                         <NavLink
@@ -433,7 +443,7 @@ export default function Header() {
                                             </li>
 
                                             {/* PATIENT */}
-                                            {auth.role === "PATIENT" && (
+                                            {auth.isPatient && (
                                                 <>
                                                     <li>
                                                         <Link
@@ -477,7 +487,7 @@ export default function Header() {
                                             )}
 
                                             {/* DOCTOR */}
-                                            {auth.role === "DOCTOR" && (
+                                            {auth.isDoctor && (
                                                 <>
                                                     <li>
                                                         <Link
@@ -511,77 +521,27 @@ export default function Header() {
                                                 </>
                                             )}
 
-                                            {auth.role === "ADMIN" && (
-                                                <>
-                                                    <li>
-                                                        <Link className="dropdown-item account-menu-link" to="/admin">
-                                                            <i className="bi bi-speedometer2 me-2"></i>
-                                                            Trang quản trị
-                                                        </Link>
-                                                    </li>
-                                                    <li>
-                                                        <Link className="dropdown-item account-menu-link" to="/admin/users">
-                                                            <i className="bi bi-people me-2"></i>
-                                                            Quản lý người dùng
-                                                        </Link>
-                                                    </li>
-                                                </>
-                                            )}
-
-                                            {auth.role === "PHARMACIST" && (
+                                            {auth.workAreas.map((area) => (
+                                                <li key={area.path}>
+                                                    <Link className="dropdown-item account-menu-link" to={area.path}>
+                                                        <i className={`bi ${area.icon} me-2`}></i>
+                                                        {area.label}
+                                                    </Link>
+                                                </li>
+                                            ))}
+                                            {auth.canManageUsers && (
                                                 <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/pharmacy">
-                                                        <i className="bi bi-capsule me-2"></i>
-                                                        Khu vực dược sĩ
+                                                    <Link className="dropdown-item account-menu-link" to="/admin/users">
+                                                        <i className="bi bi-person-gear me-2"></i>
+                                                        Quản lý người dùng
                                                     </Link>
                                                 </li>
                                             )}
-
-                                            {auth.role === "RECEPTIONIST" && (
+                                            {auth.canManageRoles && (
                                                 <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/reception">
-                                                        <i className="bi bi-person-badge me-2"></i>
-                                                        Khu vực lễ tân
-                                                    </Link>
-                                                </li>
-                                            )}
-                                            {auth.role === "NURSE" && (
-                                                <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/nurse">
-                                                        <i className="bi bi-heart-pulse me-2"></i>
-                                                        Khu vực điều dưỡng
-                                                    </Link>
-                                                </li>
-                                            )}
-                                            {auth.role === "TECHNICIAN" && (
-                                                <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/technician">
-                                                        <i className="bi bi-clipboard2-pulse me-2"></i>
-                                                        Khu vực kỹ thuật viên
-                                                    </Link>
-                                                </li>
-                                            )}
-                                            {auth.role === "ACCOUNTANT" && (
-                                                <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/accounting">
-                                                        <i className="bi bi-graph-up me-2"></i>
-                                                        Báo cáo kế toán
-                                                    </Link>
-                                                </li>
-                                            )}
-                                            {auth.role === "HR_MANAGER" && (
-                                                <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/hr">
-                                                        <i className="bi bi-people me-2"></i>
-                                                        Quản lý nhân sự
-                                                    </Link>
-                                                </li>
-                                            )}
-                                            {auth.role === "CASHIER" && (
-                                                <li>
-                                                    <Link className="dropdown-item account-menu-link" to="/cashier">
-                                                        <i className="bi bi-receipt me-2"></i>
-                                                        Khu vực thu ngân
+                                                    <Link className="dropdown-item account-menu-link" to="/admin/roles">
+                                                        <i className="bi bi-shield-lock me-2"></i>
+                                                        Phân quyền
                                                     </Link>
                                                 </li>
                                             )}

@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using backend.Authorization;
 using backend.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -31,14 +32,14 @@ public class ClinicalAccessService
         if (claim == null || !int.TryParse(claim.Value, out var userId))
             return null;
 
-        var doctorId = user.IsInRole("DOCTOR")
+        var doctorId = user.HasPermission(Permissions.DoctorWorkspace)
             ? await _context.Doctors
                 .Where(d => d.UserId == userId && d.IsActive)
                 .Select(d => (int?)d.DoctorId)
                 .FirstOrDefaultAsync()
             : null;
 
-        var patientId = user.IsInRole("PATIENT")
+        var patientId = user.HasPermission(Permissions.PatientPortal)
             ? await _context.Patients
                 .Where(p => p.UserId == userId)
                 .Select(p => (int?)p.PatientId)
@@ -47,10 +48,10 @@ public class ClinicalAccessService
 
         return new ClinicalActor(
             userId,
-            user.IsInRole("ADMIN"),
+            user.HasPermission(Permissions.ClinicalReadAll),
             doctorId,
             patientId,
-            user.IsInRole("PHARMACIST"));
+            user.HasPermission(Permissions.PharmacyDispense));
     }
 
     /// <summary>Đọc dữ liệu của một bệnh nhân: admin, chính bệnh nhân, hoặc bác sĩ từng có lịch với bệnh nhân.</summary>

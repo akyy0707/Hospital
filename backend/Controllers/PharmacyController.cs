@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.Dtos;
 using backend.Services;
@@ -8,7 +9,7 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/pharmacist")]
-[Authorize(Roles = "PHARMACIST,ADMIN")]
+[Authorize]
 public class PharmacyController : ControllerBase
 {
     private readonly PharmacyService _service;
@@ -19,10 +20,12 @@ public class PharmacyController : ControllerBase
     }
 
     [HttpGet("prescriptions")]
+    [HasPermission(Permissions.PharmacyDispense)]
     public async Task<IActionResult> GetQueue() => Ok(await _service.GetQueueAsync());
 
     // Quét QR nhận thuốc của bệnh nhân (HEALHUB-RX:<mã>) hoặc nhập tay mã 10 ký tự.
     [HttpGet("pickup")]
+    [HasPermission(Permissions.PharmacyDispense)]
     public async Task<IActionResult> LookupPickup([FromQuery] string? code)
     {
         var result = await _service.LookupPickupAsync(code);
@@ -32,14 +35,17 @@ public class PharmacyController : ControllerBase
     }
 
     [HttpGet("batches/{medicineId:int}")]
+    [HasPermission(Permissions.PharmacyDispense)]
     public async Task<IActionResult> GetFefoBatches(int medicineId)
         => Ok(await _service.GetFefoBatchesAsync(medicineId));
 
     [HttpGet("inventory/batches")]
+    [HasPermission(Permissions.PharmacyDispense, Permissions.PharmacyInventory)]
     public async Task<IActionResult> GetBatches([FromQuery] int? medicineId)
         => Ok(await _service.GetBatchesAsync(medicineId));
 
     [HttpPost("inventory/batches")]
+    [HasPermission(Permissions.PharmacyInventory)]
     public async Task<IActionResult> CreateBatch([FromBody] CreateMedicineBatchDto dto)
     {
         var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -50,6 +56,7 @@ public class PharmacyController : ControllerBase
     }
 
     [HttpPost("inventory/adjust")]
+    [HasPermission(Permissions.PharmacyInventory)]
     public async Task<IActionResult> AdjustStock([FromBody] AdjustStockDto dto)
     {
         var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -60,6 +67,7 @@ public class PharmacyController : ControllerBase
     }
 
     [HttpPost("prescriptions/{prescriptionId:int}/dispensations")]
+    [HasPermission(Permissions.PharmacyDispense)]
     public async Task<IActionResult> Confirm(int prescriptionId, [FromBody] ConfirmDispensationDto dto)
     {
         var value = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

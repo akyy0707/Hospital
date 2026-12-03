@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { loginUser } from "../../services/authService";
 import "../../styles/Auth.css";
+import { getHomePath } from "../../utils/permissions";
 
 function Login() {
     const navigate = useNavigate();
@@ -54,11 +55,11 @@ function Login() {
                     fullName: data.fullName,
                     avatarUrl: data.avatarUrl || null,
                     role: data.role,
+                    permissions: Array.isArray(data.permissions) ? data.permissions : undefined,
                 })
             );
             window.dispatchEvent(new Event("auth-changed"));
 
-            const role = String(data.role || "").toUpperCase();
             const requestedLocation = location.state?.from;
             const returnUrl = new URLSearchParams(location.search).get("returnUrl");
             const destination = requestedLocation
@@ -67,24 +68,10 @@ function Login() {
                     ? returnUrl
                     : null;
 
-            if (role === "ADMIN") {
-                navigate("/admin");
-            } else if (role === "DOCTOR") {
-                navigate("/doctor");
-            } else if (role === "PHARMACIST") {
-                navigate("/pharmacy");
-            } else if (role === "CASHIER") {
-                navigate("/cashier");
-            } else if (role === "RECEPTIONIST") {
-                navigate("/reception");
-            } else if (role === "NURSE") {
-                navigate("/nurse");
-            } else if (role === "TECHNICIAN") {
-                navigate("/technician");
-            } else if (role === "ACCOUNTANT") {
-                navigate("/accounting");
-            } else if (role === "HR_MANAGER") {
-                navigate("/hr");
+            // Nhân viên vào khu vực làm việc theo quyền; bệnh nhân quay lại trang đang xem.
+            const home = getHomePath({ role: data.role, permissions: data.permissions });
+            if (home) {
+                navigate(home);
             } else if (destination) {
                 navigate(destination, {
                     replace: true,

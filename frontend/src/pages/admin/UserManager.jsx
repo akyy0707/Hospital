@@ -80,6 +80,16 @@ function UserManager() {
         loadUsers();
     }, [loadUsers]);
 
+    // Danh sách vai trò lấy từ backend (gồm vai trò tự tạo trên màn hình phân quyền).
+    const [roleOptions, setRoleOptions] = useState([]);
+    useEffect(() => {
+        let active = true;
+        adminService.getRoles()
+            .then((data) => { if (active) setRoleOptions(Array.isArray(data) ? data : []); })
+            .catch(() => {});
+        return () => { active = false; };
+    }, []);
+
     // =========================
     // LOCK / UNLOCK
     // =========================
@@ -325,7 +335,7 @@ function UserManager() {
         }
     };
 
-    const getRoleName = (role) => {
+    const getRoleName = (role, description) => {
         switch (
             role?.toString().toUpperCase()
         ) {
@@ -355,7 +365,10 @@ function UserManager() {
                 return "Trưởng phòng nhân sự";
 
             default:
-                return role || "Người dùng";
+                return description
+                    || roleOptions.find((item) => item.roleName === role)?.description
+                    || role
+                    || "Người dùng";
         }
     };
 
@@ -865,20 +878,12 @@ function UserManager() {
                                                 handleChange
                                             }
                                         >
-                                            <option value="PATIENT">Bệnh nhân</option>
-
-                                            <option value="DOCTOR">Bác sĩ</option>
-
-                                            <option value="ADMIN">Quản trị viên</option>
-
-                                            <option value="PHARMACIST">Dược sĩ</option>
-
-                                            <option value="CASHIER">Thu ngân</option>
-                                            <option value="RECEPTIONIST">Lễ tân</option>
-                                            <option value="NURSE">Điều dưỡng</option>
-<option value="TECHNICIAN">Kỹ thuật viên</option>
-                                            <option value="ACCOUNTANT">Kế toán trưởng</option>
-                                            <option value="HR_MANAGER">Trưởng phòng nhân sự</option>
+                                            {roleOptions.length === 0 && <option value={formData.role}>{getRoleName(formData.role)}</option>}
+                                            {roleOptions.map((role) => (
+                                                <option key={role.roleId} value={role.roleName}>
+                                                    {getRoleName(role.roleName, role.description)}
+                                                </option>
+                                            ))}
                                         </AppSelect>
 
                                         <div

@@ -10,56 +10,32 @@ import {
     Building2,
     Clock3,
     Bell,
+    ShieldCheck,
+    BriefcaseBusiness,
+    Wallet,
+    Newspaper,
+    HeartPulse,
 } from "lucide-react";
+import { PERMISSIONS as P, hasAnyPermission } from "../../utils/permissions";
 
 import "../../styles/admin/admin-sidebar.css";
 
+// Mục menu hiện theo quyền; mục trỏ ra ngoài /admin mở trang chức năng tương ứng.
 const menuItems = [
-    {
-        name: "Tổng quan",
-        path: "/admin",
-        icon: LayoutDashboard,
-    },
-    {
-        name: "Người dùng",
-        path: "/admin/users",
-        icon: Users,
-    },
-    {
-        name: "Thông báo",
-        path: "/admin/notifications",
-        icon: Bell,
-    },
-    {
-        name: "Bác sĩ",
-        path: "/admin/doctors",
-        icon: Stethoscope,
-    },
-    {
-        name: "Chuyên khoa",
-        path: "/admin/departments",
-        icon: Building2,
-    },
-    {
-        name: "Lịch khám",
-        path: "/admin/schedules",
-        icon: CalendarDays,
-    },
-    {
-        name: "AppointmentSlot",
-        path: "/admin/appointment-slots",
-        icon: Clock3,
-    },
-    {
-        name: "Viện phí",
-        path: "/admin/payments",
-        icon: CreditCard,
-    },
-    {
-        name: "Cài đặt",
-        path: "/admin/settings",
-        icon: Settings,
-    },
+    { name: "Tổng quan", path: "/admin", icon: LayoutDashboard, permissions: [P.USERS_MANAGE] },
+    { name: "Người dùng", path: "/admin/users", icon: Users, permissions: [P.USERS_MANAGE] },
+    { name: "Phân quyền", path: "/admin/roles", icon: ShieldCheck, permissions: [P.ROLES_MANAGE] },
+    { name: "Nhân sự & lương", path: "/hr", icon: BriefcaseBusiness, permissions: [P.STAFF_MANAGE, P.PAYROLL_MANAGE] },
+    { name: "Kế toán thu/chi", path: "/accounting", icon: Wallet, permissions: [P.REPORTS_FINANCE, P.EXPENSES_MANAGE] },
+    { name: "Tin tức", path: "/news", icon: Newspaper, permissions: [P.CONTENT_MANAGE] },
+    { name: "Bài viết sức khỏe", path: "/health-articles", icon: HeartPulse, permissions: [P.CONTENT_MANAGE] },
+    { name: "Thông báo", path: "/admin/notifications", icon: Bell, permissions: [P.NOTIFICATIONS_SEND] },
+    { name: "Bác sĩ", path: "/admin/doctors", icon: Stethoscope, permissions: [P.CATALOG_MANAGE] },
+    { name: "Chuyên khoa", path: "/admin/departments", icon: Building2, permissions: [P.CATALOG_MANAGE] },
+    { name: "Lịch khám", path: "/admin/schedules", icon: CalendarDays, permissions: [P.SCHEDULES_MANAGE] },
+    { name: "AppointmentSlot", path: "/admin/appointment-slots", icon: Clock3, permissions: [P.SCHEDULES_MANAGE] },
+    { name: "Viện phí", path: "/admin/payments", icon: CreditCard, permissions: [P.BILLING_COLLECT] },
+    { name: "Cài đặt", path: "/admin/settings", icon: Settings, permissions: [P.USERS_MANAGE] },
 ];
 
 function AdminSidebar({
@@ -105,7 +81,7 @@ function AdminSidebar({
                 <hr className="border-secondary opacity-25 mt-0 mb-4" />
 
                 <ul className="nav nav-pills flex-column mb-auto">
-                    {menuItems.map((item) => {
+                    {menuItems.filter((item) => hasAnyPermission(item.permissions)).map((item) => {
                         const Icon = item.icon;
 
                         return (

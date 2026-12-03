@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs;
 using backend.Services.HealthArticleService;
@@ -19,7 +20,7 @@ public class HealthArticlesController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
@@ -36,12 +37,12 @@ public class HealthArticlesController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetById(int id)
     {
-        var article = await _service.GetByIdAsync(id, User.IsInRole("ADMIN"));
+        var article = await _service.GetByIdAsync(id, User.HasPermission(Permissions.ContentManage));
         return article == null ? NotFound() : Ok(article);
     }
 
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> Create([FromBody] HealthArticleRequest request)
     {
         var authorId = GetCurrentUserId();
@@ -66,7 +67,7 @@ public class HealthArticlesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] HealthArticleRequest request)
@@ -87,7 +88,7 @@ public class HealthArticlesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> Delete(int id)
     {
         return await _service.DeleteAsync(id) ? NoContent() : NotFound();

@@ -22,6 +22,9 @@ public class ClinicalAccessTests
     {
         var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, userId.ToString()) };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
+        // Như lúc xác thực token: quyền mặc định của role được gắn thành claim "permission".
+        claims.AddRange(roles.SelectMany(backend.Authorization.Permissions.DefaultsFor).Distinct()
+            .Select(p => new Claim(backend.Authorization.Permissions.ClaimType, p)));
         return new ClaimsPrincipal(new ClaimsIdentity(claims, "test"));
     }
 

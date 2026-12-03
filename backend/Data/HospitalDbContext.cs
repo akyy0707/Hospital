@@ -55,6 +55,11 @@ public class HospitalDbContext : DbContext
     public DbSet<InvoiceItem> InvoiceItems => Set<InvoiceItem>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<PaymentTransaction> PaymentTransactions => Set<PaymentTransaction>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+    public DbSet<EmployeeSalary> EmployeeSalaries => Set<EmployeeSalary>();
+    public DbSet<PayrollPeriod> PayrollPeriods => Set<PayrollPeriod>();
+    public DbSet<PayrollItem> PayrollItems => Set<PayrollItem>();
+    public DbSet<Expense> Expenses => Set<Expense>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -1120,6 +1125,71 @@ public class HospitalDbContext : DbContext
 
 
         // =========================================================
+        // PHÂN QUYỀN, LƯƠNG, CHI PHÍ
+        // =========================================================
+
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.HasKey(x => new { x.RoleId, x.Permission });
+            entity.Property(x => x.Permission).HasMaxLength(64).IsRequired();
+            entity.HasOne(x => x.Role)
+                .WithMany(x => x.RolePermissions)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EmployeeSalary>(entity =>
+        {
+            entity.HasKey(x => x.UserId);
+            entity.Property(x => x.BaseSalary).HasPrecision(18, 2);
+            entity.Property(x => x.Allowance).HasPrecision(18, 2);
+            entity.HasOne(x => x.User)
+                .WithOne()
+                .HasForeignKey<EmployeeSalary>(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<PayrollPeriod>(entity =>
+        {
+            entity.HasKey(x => x.PayrollPeriodId);
+            entity.HasIndex(x => new { x.Year, x.Month }).IsUnique();
+            entity.Property(x => x.StandardWorkDays).HasPrecision(5, 2);
+            entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            entity.Property(x => x.Note).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<PayrollItem>(entity =>
+        {
+            entity.HasKey(x => x.PayrollItemId);
+            entity.HasIndex(x => new { x.PayrollPeriodId, x.UserId }).IsUnique();
+            entity.Property(x => x.BaseSalary).HasPrecision(18, 2);
+            entity.Property(x => x.Allowance).HasPrecision(18, 2);
+            entity.Property(x => x.WorkDays).HasPrecision(5, 2);
+            entity.Property(x => x.Bonus).HasPrecision(18, 2);
+            entity.Property(x => x.Deduction).HasPrecision(18, 2);
+            entity.Property(x => x.GrossPay).HasPrecision(18, 2);
+            entity.Property(x => x.NetPay).HasPrecision(18, 2);
+            entity.Property(x => x.Note).HasMaxLength(500);
+            entity.HasOne(x => x.PayrollPeriod)
+                .WithMany(x => x.Items)
+                .HasForeignKey(x => x.PayrollPeriodId)
+                .OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Expense>(entity =>
+        {
+            entity.HasKey(x => x.ExpenseId);
+            entity.HasIndex(x => x.ExpenseDate);
+            entity.Property(x => x.Category).HasMaxLength(50).IsRequired();
+            entity.Property(x => x.Amount).HasPrecision(18, 2);
+            entity.Property(x => x.Description).HasMaxLength(500).IsRequired();
+        });
+
+        // =========================================================
         // SEED ROLES
         // =========================================================
 
@@ -1128,61 +1198,81 @@ public class HospitalDbContext : DbContext
             {
                 RoleId = 1,
                 RoleName = "ADMIN",
-                Description = "Quản trị hệ thống"
+                Description = "Quản trị hệ thống",
+                IsSystem = true,
+                HrManageable = false
             },
             new Role
             {
                 RoleId = 2,
                 RoleName = "DOCTOR",
-                Description = "Bác sĩ"
+                Description = "Bác sĩ",
+                IsSystem = true,
+                HrManageable = false
             },
             new Role
             {
                 RoleId = 3,
                 RoleName = "PATIENT",
-                Description = "Bệnh nhân"
+                Description = "Bệnh nhân",
+                IsSystem = true,
+                HrManageable = false
             },
             new Role
             {
                 RoleId = 4,
                 RoleName = "PHARMACIST",
-                Description = "Dược sĩ"
+                Description = "Dược sĩ",
+                IsSystem = true,
+                HrManageable = true
             },
             new Role
             {
                 RoleId = 5,
                 RoleName = "CASHIER",
-                Description = "Thu ngân"
+                Description = "Thu ngân",
+                IsSystem = true,
+                HrManageable = true
             },
             new Role
             {
                 RoleId = 6,
                 RoleName = "RECEPTIONIST",
-                Description = "Lễ tân"
+                Description = "Lễ tân",
+                IsSystem = true,
+                HrManageable = true
             },
             new Role
             {
                 RoleId = 7,
                 RoleName = "NURSE",
-                Description = "Điều dưỡng"
+                Description = "Điều dưỡng",
+                IsSystem = true,
+                HrManageable = true
             },
             new Role
             {
                 RoleId = 8,
                 RoleName = "TECHNICIAN",
-                Description = "Kỹ thuật viên cận lâm sàng"
+                Description = "Kỹ thuật viên cận lâm sàng",
+                IsSystem = true,
+                HrManageable = true
             },
             new Role
             {
                 RoleId = 9,
                 RoleName = "ACCOUNTANT",
-                Description = "Kế toán trưởng"
+                Description = "Kế toán trưởng",
+                IsSystem = true,
+                HrManageable = true
             },
             new Role
             {
                 RoleId = 10,
                 RoleName = "HR_MANAGER",
-                Description = "Trưởng phòng nhân sự"
+                Description = "Trưởng phòng nhân sự",
+                IsSystem = true,
+                HrManageable = false
             }
         );
     }

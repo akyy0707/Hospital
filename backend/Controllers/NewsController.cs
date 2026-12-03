@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs;
 using backend.Services.NewsService;
@@ -19,7 +20,7 @@ public class NewsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
@@ -36,12 +37,12 @@ public class NewsController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> GetById(int id)
     {
-        var news = await _service.GetByIdAsync(id, User.IsInRole("ADMIN"));
+        var news = await _service.GetByIdAsync(id, User.HasPermission(Permissions.ContentManage));
         return news == null ? NotFound() : Ok(news);
     }
 
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> Create([FromBody] NewsRequest request)
     {
         var authorId = GetCurrentUserId();
@@ -66,7 +67,7 @@ public class NewsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> Update(int id, [FromBody] NewsRequest request)
     {
         try
@@ -85,7 +86,7 @@ public class NewsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.ContentManage)]
     public async Task<IActionResult> Delete(int id)
     {
         return await _service.DeleteAsync(id) ? NoContent() : NotFound();

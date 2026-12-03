@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.ServiceOrders;
 using backend.Services;
@@ -23,7 +24,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.ClinicalWrite)]
     public async Task<IActionResult> Create([FromBody] CreateServiceOrderRequest request)
     {
         var userId = GetCurrentUserId();
@@ -59,7 +60,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpGet("queue")]
-    [Authorize(Roles = "ADMIN,DOCTOR,NURSE,TECHNICIAN")]
+    [HasPermission(Permissions.ServiceOrdersProcess)]
     public async Task<IActionResult> GetQueue([FromQuery] string? type)
     {
         var (allowed, doctorId) = await ResolveDoctorScopeAsync();
@@ -79,7 +80,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpGet("encounters/{encounterId:int}")]
-    [Authorize(Roles = "ADMIN,DOCTOR,PATIENT,NURSE,TECHNICIAN")]
+    [HasPermission(Permissions.ServiceOrdersProcess, Permissions.PatientPortal)]
     public async Task<IActionResult> GetByEncounter(int encounterId)
     {
         var userId = GetCurrentUserId();
@@ -91,7 +92,7 @@ public sealed class ServiceOrdersController : ControllerBase
         var items = await _service.GetByEncounterAsync(
             encounterId,
             userId.Value,
-            User.IsInRole("ADMIN") || User.IsInRole("NURSE") || User.IsInRole("TECHNICIAN"));
+            User.HasPermission(Permissions.ServiceOrdersViewAll));
 
         return items == null
             ? NotFound(new { message = "Không tìm thấy lượt khám hoặc bạn không có quyền truy cập." })
@@ -99,7 +100,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/start")]
-    [Authorize(Roles = "ADMIN,DOCTOR,NURSE,TECHNICIAN")]
+    [HasPermission(Permissions.ServiceOrdersProcess)]
     public async Task<IActionResult> Start(int itemId)
     {
         var (allowed, doctorId) = await ResolveDoctorScopeAsync();
@@ -124,7 +125,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/cancel")]
-    [Authorize(Roles = "ADMIN,DOCTOR")]
+    [HasPermission(Permissions.ServiceOrdersCancel)]
     public async Task<IActionResult> Cancel(int itemId)
     {
         var (allowed, doctorId) = await ResolveDoctorScopeAsync();
@@ -149,7 +150,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/lab-result")]
-    [Authorize(Roles = "ADMIN,DOCTOR,TECHNICIAN")]
+    [HasPermission(Permissions.ServiceOrdersResults)]
     public async Task<IActionResult> EnterLabResult(
         int itemId,
         [FromBody] CreateLabOrderResultRequest request)
@@ -187,7 +188,7 @@ public sealed class ServiceOrdersController : ControllerBase
     }
 
     [HttpPost("items/{itemId:int}/imaging-result")]
-    [Authorize(Roles = "ADMIN,DOCTOR,TECHNICIAN")]
+    [HasPermission(Permissions.ServiceOrdersResults)]
     public async Task<IActionResult> EnterImagingResult(
         int itemId,
         [FromBody] CreateImagingOrderResultRequest request)
@@ -227,7 +228,7 @@ public sealed class ServiceOrdersController : ControllerBase
     // Bác sĩ chỉ thao tác trên chỉ định của mình; admin, điều dưỡng, kỹ thuật viên không bị giới hạn theo bác sĩ.
     private async Task<(bool Allowed, int? DoctorId)> ResolveDoctorScopeAsync()
     {
-        if (!User.IsInRole("DOCTOR"))
+        if (User.HasPermission(Permissions.ServiceOrdersViewAll) || !User.HasPermission(Permissions.DoctorWorkspace))
         {
             return (true, null);
         }

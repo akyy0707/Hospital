@@ -164,22 +164,7 @@ public class UserService : IUserService
     {
         roleName = roleName.Trim().ToUpper();
 
-        var allowedRoles = new[]
-        {
-            "ADMIN",
-            "DOCTOR",
-            "PATIENT",
-            "PHARMACIST",
-            "CASHIER",
-            "RECEPTIONIST",
-            "NURSE",
-            "TECHNICIAN",
-            "ACCOUNTANT",
-            "HR_MANAGER"
-        };
-
-        if (!allowedRoles.Contains(roleName))
-            return false;
+        // Role phải tồn tại trong bảng Roles (kể cả role tự tạo); kiểm tra ngay bên dưới.
 
         var user = await _context.Users
             .Include(x => x.UserRoles)
@@ -454,26 +439,7 @@ public async Task<UserResponse?> UpdateUserByAdminAsync(
     // CHECK ROLE
     // =================================================
 
-    var allowedRoles = new[]
-    {
-        "ADMIN",
-        "DOCTOR",
-        "PATIENT",
-        "PHARMACIST",
-        "CASHIER",
-        "RECEPTIONIST",
-        "NURSE",
-        "TECHNICIAN",
-        "ACCOUNTANT",
-        "HR_MANAGER"
-    };
-
-    if (!allowedRoles.Contains(roleName))
-    {
-        throw new InvalidOperationException(
-            "Role không hợp lệ."
-        );
-    }
+        // Role phải tồn tại trong bảng Roles (kể cả role tự tạo); kiểm tra ngay bên dưới.
 
     var role = await _context.Roles
         .FirstOrDefaultAsync(

@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.DTOs.Departments;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -39,7 +40,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.CatalogManage)]
     public async Task<IActionResult> Create(
         CreateDepartmentDto dto)
     {
@@ -62,7 +63,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.CatalogManage)]
     public async Task<IActionResult> Update(
         int id,
         UpdateDepartmentDto dto)
@@ -89,7 +90,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.CatalogManage)]
     public async Task<IActionResult> Delete(int id)
     {
         try

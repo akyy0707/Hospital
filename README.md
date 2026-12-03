@@ -541,7 +541,7 @@ Backend tự nạp `backend/.env` khi khởi động (`DotEnv.cs`). Biến môi 
 
 ```powershell
 dotnet test backend.Tests
-cd frontend; npm run lint; npm run build
+cd frontend; npm run lint; npm test; npm run build
 # Kiểm thử luồng end-to-end trên database tạm (không đụng HospitalDb)
 pwsh -File scripts\smoke-test.ps1
 ```
@@ -590,3 +590,17 @@ Backend ký token bằng `Jwt__Key` và vẫn chấp nhận token ký bằng cá
 - Nút QR bị khóa nếu chưa khai báo `Sepay__BankCode` và `Sepay__AccountNumber` (`GET /api/payments/config` cho biết trạng thái).
 - Có `Sepay__WebhookApiKey`: hóa đơn tự chuyển sang "Đã thanh toán" khi tiền về. Chưa có (hoặc webhook gặp sự cố): thu ngân kiểm tra tài khoản ngân hàng rồi bấm **Đã nhận tiền (xác nhận thủ công)**.
 - Không cần khai báo URL webhook trong ứng dụng: URL `https://<domain>/api/payments/sepay/webhook` được nhập trên trang quản trị SePay.
+
+# 🛡️ Phân quyền theo quyền (permission)
+
+- Quyền được khai báo trong `backend/Authorization/Permissions.cs`, gồm khoảng 30 quyền chia theo nhóm. Endpoint dùng `[HasPermission(Permissions.X)]` thay cho `[Authorize(Roles=...)]`.
+- Admin vào **Quản trị → Phân quyền** (`/admin/roles`) để tạo vai trò mới (ví dụ `HEAD_NURSE`), tick quyền cho từng vai trò và đánh dấu "Phòng nhân sự được gán". Đổi quyền có hiệu lực từ request kế tiếp, người dùng không phải đăng nhập lại.
+- `ADMIN` có cố định mọi quyền quản trị (người dùng, vai trò, nhân sự, lương, thu/chi, tin tức...). Admin chỉ xem dữ liệu lâm sàng, không ghi bệnh án hay kê đơn thay bác sĩ.
+- Các vai trò có sẵn được khởi tạo quyền mặc định đúng như phạm vi trước đây (chỉ ghi lần đầu).
+- Vai trò do phòng nhân sự quản lý không được có quyền `users.manage` hoặc `roles.manage`.
+
+# 💼 Nhân sự và kế toán
+
+- **Nhân sự** (`/hr`): tab Nhân viên (tạo, khóa, đổi vai trò), Hồ sơ lương (lương cơ bản, phụ cấp) và Bảng lương tháng (Nháp → Đã duyệt → Đã chi). Công thức: thực lĩnh = lương cơ bản × ngày công / ngày công chuẩn + phụ cấp + thưởng − khấu trừ.
+- **Kế toán** (`/accounting`): tab Thu/chi (thu thuần, chi lương đã chi, chi nhập thuốc = số lượng nhập × giá nhập lô, chi khác, lãi/lỗ theo tháng), Hóa đơn và doanh thu, Khoản chi (điện nước, vật tư...).
+- API: `/api/roles`, `/api/payroll/*`, `/api/expenses`, `/api/reports/finance`. Migration: `AddPermissionsPayrollExpenses`.

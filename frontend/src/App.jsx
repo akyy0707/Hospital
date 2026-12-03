@@ -94,6 +94,9 @@ import DoctorDetail from "./pages/doctors/DoctorDetail";
 // DOCTOR SCHEDULE
 // =====================================================
 import DoctorSchedules from "./pages/schedules/DoctorSchedules";
+import RequirePermission from "./components/RequirePermission";
+import { PERMISSIONS as P, WORK_AREAS } from "./utils/permissions";
+import RolesPage from "./pages/admin/RolesPage";
 
 function RequireAuth({ children }) {
   const location = useLocation();
@@ -110,41 +113,6 @@ function RequireAuth({ children }) {
 
   return children;
 }
-
-function RequireRole({ role, roles, children }) {
-  const allowedRoles = roles || [role];
-  const location = useLocation();
-  let currentRole;
-
-  try {
-    const user = JSON.parse(localStorage.getItem("user") || "null");
-    currentRole = String(user?.role || user?.Role || "").toUpperCase();
-  } catch {
-    currentRole = "";
-  }
-
-  if (!localStorage.getItem("token")) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
-  }
-
-  if (!allowedRoles.includes(currentRole)) {
-    const home = {
-      ADMIN: "/admin",
-      DOCTOR: "/doctor",
-      PHARMACIST: "/pharmacy",
-      CASHIER: "/cashier",
-      RECEPTIONIST: "/reception",
-      NURSE: "/nurse",
-      TECHNICIAN: "/technician",
-      ACCOUNTANT: "/accounting",
-      HR_MANAGER: "/hr",
-    }[currentRole] || "/dashboard";
-    return <Navigate to={home} replace />;
-  }
-
-  return children;
-}
-
 
 function App() {
   return (
@@ -221,96 +189,96 @@ function App() {
           <Route
             path="/medical-record"
             element={
-              <RequireRole roles={["DOCTOR", "ADMIN"]}>
+              <RequirePermission permissions={[P.CLINICAL_WRITE, P.CLINICAL_READ_ALL]}>
                 <div className="medical-module-shell">
                   <MainLayout>
                     <MedicalRecordsWorkspace />
                   </MainLayout>
                 </div>
-              </RequireRole>
+              </RequirePermission>
             }
           />
 
           <Route
             path="/medicine-management"
             element={
-              <RequireRole roles={["ADMIN", "PHARMACIST"]}>
+              <RequirePermission permissions={[P.MEDICINES_MANAGE]}>
                 <div className="medical-module-shell">
                   <MainLayout>
                     <MedicineManagement />
                   </MainLayout>
                 </div>
-              </RequireRole>
+              </RequirePermission>
             }
           />
 
           <Route
             path="/pharmacy"
             element={
-              <RequireRole role="PHARMACIST">
+              <RequirePermission permissions={[P.PHARMACY_DISPENSE, P.PHARMACY_INVENTORY]}>
                 <MainLayout>
                   <PharmacyWorkspace />
                 </MainLayout>
-              </RequireRole>
+              </RequirePermission>
             }
           />
 
           <Route
             path="/reception"
             element={
-              <RequireRole roles={["RECEPTIONIST", "ADMIN"]}>
+              <RequirePermission permissions={[P.APPOINTMENTS_MANAGE, P.ENCOUNTERS_CHECKIN]}>
                 <MainLayout>
                   <ReceptionPage />
                 </MainLayout>
-              </RequireRole>
+              </RequirePermission>
             }
           />
           <Route
             path="/nurse"
             element={
-              <RequireRole roles={["NURSE", "ADMIN"]}>
+              <RequirePermission permissions={[P.ENCOUNTERS_QUEUE]}>
                 <MainLayout>
                   <NursePage />
                 </MainLayout>
-              </RequireRole>
+              </RequirePermission>
             }
           />
           <Route
             path="/technician"
             element={
-              <RequireRole roles={["TECHNICIAN", "ADMIN"]}>
+              <RequirePermission permissions={[P.SERVICE_ORDERS_RESULTS]}>
                 <MainLayout>
                   <TechnicianPage />
                 </MainLayout>
-              </RequireRole>
+              </RequirePermission>
             }
           />
           <Route
             path="/accounting"
             element={
-              <RequireRole roles={["ACCOUNTANT", "ADMIN"]}>
+              <RequirePermission permissions={[P.REPORTS_FINANCE, P.EXPENSES_MANAGE]}>
                 <MainLayout>
                   <AccountingPage />
                 </MainLayout>
-              </RequireRole>
+              </RequirePermission>
             }
           />
           <Route
             path="/hr"
             element={
-              <RequireRole roles={["HR_MANAGER", "ADMIN"]}>
+              <RequirePermission permissions={[P.STAFF_MANAGE, P.PAYROLL_MANAGE]}>
                 <MainLayout>
                   <HrPage />
                 </MainLayout>
-              </RequireRole>
+              </RequirePermission>
             }
           />
           <Route
             path="/cashier"
             element={
-              <RequireRole role="CASHIER">
+              <RequirePermission permissions={[P.BILLING_COLLECT]}>
                 <InvoiceDashboard />
-              </RequireRole>
+              </RequirePermission>
             }
           />
 
@@ -393,9 +361,9 @@ function App() {
           <Route
             path="/doctor"
             element={
-              <RequireRole role="DOCTOR">
+              <RequirePermission permissions={[P.DOCTOR_WORKSPACE]}>
                 <DoctorDashboardLayout />
-              </RequireRole>
+              </RequirePermission>
             }
           >
             <Route index element={<DoctorDashboard />} />
@@ -452,9 +420,9 @@ function App() {
           <Route
             path="/admin"
             element={
-              <RequireRole role="ADMIN">
+              <RequirePermission permissions={WORK_AREAS[0].permissions}>
                 <AdminDashboardLayout />
-              </RequireRole>
+              </RequirePermission>
             }
           >
             <Route
@@ -515,6 +483,15 @@ function App() {
             <Route
               path="payments"
               element={<InvoiceDashboard />}
+            />
+
+            <Route
+              path="roles"
+              element={
+                <RequirePermission permissions={[P.ROLES_MANAGE]}>
+                  <RolesPage />
+                </RequirePermission>
+              }
             />
 
           </Route>

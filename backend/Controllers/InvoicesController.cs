@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.Billing;
 using backend.Services.Billing;
@@ -9,7 +10,7 @@ namespace backend.Controllers;
 [ApiController]
 [Route("api/invoices")]
 // Kế toán trưởng được xem hóa đơn; thao tác thu/lập/hoàn chỉ dành cho thu ngân và admin.
-[Authorize(Roles = "CASHIER,ADMIN,ACCOUNTANT")]
+[Authorize]
 public class InvoicesController : ControllerBase
 {
     private readonly BillingService _billingService;
@@ -20,16 +21,18 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpGet]
+    [HasPermission(Permissions.BillingView)]
     public async Task<IActionResult> GetInvoices([FromQuery] string? status)
         => Ok(await _billingService.GetInvoicesAsync(status));
 
     [HttpGet("billable-encounters")]
+    [HasPermission(Permissions.BillingView)]
     public async Task<IActionResult> GetBillableEncounters()
         => Ok(await _billingService.GetBillableEncountersAsync());
 
     // Thu ngân quét/nhập mã thanh toán bệnh nhân xuất trình.
     [HttpGet("lookup")]
-    [Authorize(Roles = "CASHIER,ADMIN")]
+    [HasPermission(Permissions.BillingCollect)]
     public async Task<IActionResult> LookupByPaymentCode([FromQuery] string? code)
     {
         var result = await _billingService.LookupByPaymentCodeAsync(code);
@@ -40,7 +43,7 @@ public class InvoicesController : ControllerBase
 
     // Thông tin QR chuyển khoản SePay cho hóa đơn.
     [HttpGet("{invoiceId:int}/bank-transfer")]
-    [Authorize(Roles = "CASHIER,ADMIN")]
+    [HasPermission(Permissions.BillingCollect)]
     public async Task<IActionResult> GetBankTransfer(int invoiceId)
     {
         try
@@ -55,6 +58,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpGet("{invoiceId:int}")]
+    [HasPermission(Permissions.BillingView, Permissions.BillingCollect)]
     public async Task<IActionResult> GetInvoice(int invoiceId)
     {
         var invoice = await _billingService.GetInvoiceAsync(invoiceId);
@@ -62,7 +66,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "CASHIER,ADMIN")]
+    [HasPermission(Permissions.BillingCollect)]
     public async Task<IActionResult> CreateInvoice(CreateInvoiceRequest request)
     {
         if (!TryGetUserId(out var userId))
@@ -83,7 +87,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("{invoiceId:int}/payments")]
-    [Authorize(Roles = "CASHIER,ADMIN")]
+    [HasPermission(Permissions.BillingCollect)]
     public async Task<IActionResult> AddPayment(
         int invoiceId,
         CreatePaymentRequest request)
@@ -106,7 +110,7 @@ public class InvoicesController : ControllerBase
     }
 
     [HttpPost("payments/{paymentId:int}/refunds")]
-    [Authorize(Roles = "CASHIER,ADMIN")]
+    [HasPermission(Permissions.BillingCollect)]
     public async Task<IActionResult> AddRefund(
         int paymentId,
         CreateRefundRequest request)

@@ -5,6 +5,7 @@ using System.Text;
 
 using BCrypt.Net;
 
+using backend.Authorization;
 using backend.Data;
 using backend.DTOs.Auth;
 using backend.Models;
@@ -19,12 +20,25 @@ public class AuthService : IAuthService
     private readonly HospitalDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly JwtKeyRing _jwtKeys;
+    private readonly PermissionService? _permissions;
+
+    /// <summary>Quyền hiện hành của các role, trả về cùng kết quả đăng nhập để frontend dựng menu.</summary>
+    private async Task<List<string>> PermissionsForAsync(IEnumerable<string> roles)
+    {
+        var list = roles.ToList();
+        IEnumerable<string> keys = _permissions != null
+            ? await _permissions.GetPermissionsAsync(list)
+            : list.SelectMany(Permissions.DefaultsFor);
+        return keys.Distinct().Order(StringComparer.Ordinal).ToList();
+    }
 
     public AuthService(
         HospitalDbContext context,
         IConfiguration configuration,
-        JwtKeyRing jwtKeys)
+        JwtKeyRing jwtKeys,
+        PermissionService? permissions = null)
     {
+        _permissions = permissions;
         _jwtKeys = jwtKeys;
         _context = context;
         _configuration = configuration;
@@ -143,6 +157,7 @@ public class AuthService : IAuthService
             FullName = user.FullName,
             AvatarUrl = user.AvatarUrl,
             Role = "PATIENT",
+            Permissions = await PermissionsForAsync(["PATIENT"]),
             Token = token
         };
     }
@@ -217,6 +232,7 @@ public class AuthService : IAuthService
             FullName = user.FullName,
             AvatarUrl = user.AvatarUrl,
             Role = "ADMIN",
+            Permissions = await PermissionsForAsync(["ADMIN"]),
             Token = token
         };
     }
@@ -276,6 +292,7 @@ public class AuthService : IAuthService
             FullName = user.FullName,
             AvatarUrl = user.AvatarUrl,
             Role = role,
+            Permissions = await PermissionsForAsync(user.UserRoles.Select(x => x.Role.RoleName)),
             Token = token
         };
     }

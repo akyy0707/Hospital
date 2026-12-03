@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import medicalModuleService from "../services/medicalModuleService";
+import { PERMISSIONS, hasPermission } from "../utils/permissions";
 
 const emptyResult = {
     result: "",
@@ -12,25 +13,9 @@ const emptyResult = {
 
 function DiagnosticQueue({ type }) {
     const [tokenAvailable] = useState(() => Boolean(localStorage.getItem("token")));
-    const [canProcess] = useState(() => {
-        try {
-            const user = JSON.parse(localStorage.getItem("user") || "null");
-            const role = String(user?.role || user?.Role || "").toUpperCase();
-            return ["ADMIN", "DOCTOR", "NURSE", "TECHNICIAN"].includes(role);
-        } catch {
-            return false;
-        }
-    });
-    const [role] = useState(() => {
-        try {
-            const user = JSON.parse(localStorage.getItem("user") || "null");
-            return String(user?.role || user?.Role || "").toUpperCase();
-        } catch {
-            return "";
-        }
-    });
-    const canEnterResult = role !== "NURSE";
-    const canCancel = role === "ADMIN" || role === "DOCTOR";
+    const [canProcess] = useState(() => hasPermission(PERMISSIONS.SERVICE_ORDERS_PROCESS));
+    const [canEnterResult] = useState(() => hasPermission(PERMISSIONS.SERVICE_ORDERS_RESULTS));
+    const [canCancel] = useState(() => hasPermission(PERMISSIONS.SERVICE_ORDERS_CANCEL));
     const [items, setItems] = useState([]);
     const [loading, setLoading] = useState(tokenAvailable);
     const [error, setError] = useState("");

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import { PERMISSIONS, hasPermission } from "../utils/permissions";
 
 function readStoredUser() {
     try {
@@ -84,21 +85,21 @@ export default function Dashboard() {
             {/* =====================================================
                 PATIENT DASHBOARD
             ===================================================== */}
-            {role === "PATIENT" && (
+            {hasPermission(PERMISSIONS.PATIENT_PORTAL, user) && (
                 <PatientDashboard />
             )}
 
             {/* =====================================================
                 DOCTOR DASHBOARD
             ===================================================== */}
-            {role === "DOCTOR" && (
+            {hasPermission(PERMISSIONS.DOCTOR_WORKSPACE, user) && (
                 <DoctorDashboard />
             )}
 
             {/* =====================================================
                 ADMIN DASHBOARD
             ===================================================== */}
-            {role === "ADMIN" && (
+            {hasPermission(PERMISSIONS.USERS_MANAGE, user) && (
                 <AdminDashboard />
             )}
 

@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.Doctors;
 using backend.Services;
@@ -28,8 +29,8 @@ public class DoctorsController : ControllerBase
         return Ok(await _service.GetAllAsync());
     }
 
-    [Authorize(Roles = "DOCTOR")]
     [HttpGet("me")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> GetMyProfile()
     {
         var userId = GetCurrentUserId();
@@ -44,8 +45,8 @@ public class DoctorsController : ControllerBase
             : Ok(profile);
     }
 
-    [Authorize(Roles = "DOCTOR")]
     [HttpPut("me")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> UpdateMyProfile(
         [FromBody] UpdateDoctorProfileDto dto)
     {
@@ -86,8 +87,8 @@ public class DoctorsController : ControllerBase
     // CREATE DOCTOR
     // Chỉ ADMIN được tạo tài khoản + Doctor
     // =========================================================
-    [Authorize(Roles = "ADMIN")]
     [HttpPost]
+    [HasPermission(Permissions.CatalogManage)]
     public async Task<IActionResult> Create(
         [FromBody] CreateDoctorDto dto)
     {
@@ -115,8 +116,8 @@ public class DoctorsController : ControllerBase
     // Chỉ cập nhật thông tin Doctor
     // Không đổi User / Role
     // =========================================================
-    [Authorize(Roles = "ADMIN")]
     [HttpPut("{id:int}")]
+    [HasPermission(Permissions.CatalogManage)]
     public async Task<IActionResult> Update(
         int id,
         [FromBody] UpdateDoctorDto dto)
@@ -149,8 +150,8 @@ public class DoctorsController : ControllerBase
     // DELETE DOCTOR
     // Chỉ ADMIN
     // =========================================================
-    [Authorize(Roles = "ADMIN")]
     [HttpDelete("{id:int}")]
+    [HasPermission(Permissions.CatalogManage)]
     public async Task<IActionResult> Delete(int id)
     {
         try

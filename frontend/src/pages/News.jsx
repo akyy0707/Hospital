@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./News.css";
 import AppSelect from "../components/AppSelect";
+import { PERMISSIONS, hasPermission } from "../utils/permissions";
 
 const categories = [
     "",
@@ -13,14 +14,8 @@ const categories = [
 ];
 
 function News() {
-    const [isAdmin] = useState(() => {
-        try {
-            const user = JSON.parse(localStorage.getItem("user") || "null");
-            return String(user?.role || user?.Role || "").toUpperCase() === "ADMIN";
-        } catch {
-            return false;
-        }
-    });
+    // Người có quyền đăng bài thấy bản nháp và nút thêm/sửa/xóa.
+    const [isAdmin] = useState(() => hasPermission(PERMISSIONS.CONTENT_MANAGE));
     const [news, setNews] = useState([]);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");

@@ -7,6 +7,8 @@ public class UserResponse
     public string Username { get; set; } = string.Empty;
 
     public string Email { get; set; } = string.Empty;
+    /// <summary>Quyền hiện hành (claim permission) để frontend hiển thị menu.</summary>
+    public List<string> Permissions { get; set; } = new();
 
     public string FullName { get; set; } = string.Empty;
 

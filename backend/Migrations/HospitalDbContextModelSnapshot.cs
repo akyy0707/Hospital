@@ -426,6 +426,30 @@ namespace backend.Migrations
                     b.ToTable("DoctorSchedules");
                 });
 
+            modelBuilder.Entity("backend.Models.EmployeeSalary", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Allowance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BaseSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UpdatedByUserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("EmployeeSalaries");
+                });
+
             modelBuilder.Entity("backend.Models.Encounter", b =>
                 {
                     b.Property<int>("EncounterId")
@@ -609,6 +633,47 @@ namespace backend.Migrations
                     b.HasIndex("ToDoctorId");
 
                     b.ToTable("EncounterReferrals");
+                });
+
+            modelBuilder.Entity("backend.Models.Expense", b =>
+                {
+                    b.Property<int>("ExpenseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExpenseId"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("ExpenseDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ExpenseId");
+
+                    b.HasIndex("ExpenseDate");
+
+                    b.ToTable("Expenses");
                 });
 
             modelBuilder.Entity("backend.Models.HealthArticle", b =>
@@ -1305,6 +1370,112 @@ namespace backend.Migrations
                     b.ToTable("PaymentTransactions");
                 });
 
+            modelBuilder.Entity("backend.Models.PayrollItem", b =>
+                {
+                    b.Property<int>("PayrollItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PayrollItemId"));
+
+                    b.Property<decimal>("Allowance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BaseSalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Bonus")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Deduction")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GrossPay")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NetPay")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("PayrollPeriodId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("WorkDays")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("PayrollItemId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("PayrollPeriodId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("PayrollItems");
+                });
+
+            modelBuilder.Entity("backend.Models.PayrollPeriod", b =>
+                {
+                    b.Property<int>("PayrollPeriodId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PayrollPeriodId"));
+
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ApprovedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("StandardWorkDays")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("PayrollPeriodId");
+
+                    b.HasIndex("Year", "Month")
+                        .IsUnique();
+
+                    b.ToTable("PayrollPeriods");
+                });
+
             modelBuilder.Entity("backend.Models.Prescription", b =>
                 {
                     b.Property<int>("PrescriptionId")
@@ -1408,6 +1579,15 @@ namespace backend.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<bool>("HrManageable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PermissionsSeeded")
+                        .HasColumnType("bit");
+
                     b.Property<string>("RoleName")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1425,62 +1605,106 @@ namespace backend.Migrations
                         {
                             RoleId = 1,
                             Description = "Quản trị hệ thống",
+                            HrManageable = false,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "ADMIN"
                         },
                         new
                         {
                             RoleId = 2,
                             Description = "Bác sĩ",
+                            HrManageable = false,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "DOCTOR"
                         },
                         new
                         {
                             RoleId = 3,
                             Description = "Bệnh nhân",
+                            HrManageable = false,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "PATIENT"
                         },
                         new
                         {
                             RoleId = 4,
                             Description = "Dược sĩ",
+                            HrManageable = true,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "PHARMACIST"
                         },
                         new
                         {
                             RoleId = 5,
                             Description = "Thu ngân",
+                            HrManageable = true,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "CASHIER"
                         },
                         new
                         {
                             RoleId = 6,
                             Description = "Lễ tân",
+                            HrManageable = true,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "RECEPTIONIST"
                         },
                         new
                         {
                             RoleId = 7,
                             Description = "Điều dưỡng",
+                            HrManageable = true,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "NURSE"
                         },
                         new
                         {
                             RoleId = 8,
                             Description = "Kỹ thuật viên cận lâm sàng",
+                            HrManageable = true,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "TECHNICIAN"
                         },
                         new
                         {
                             RoleId = 9,
                             Description = "Kế toán trưởng",
+                            HrManageable = true,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "ACCOUNTANT"
                         },
                         new
                         {
                             RoleId = 10,
                             Description = "Trưởng phòng nhân sự",
+                            HrManageable = false,
+                            IsSystem = true,
+                            PermissionsSeeded = false,
                             RoleName = "HR_MANAGER"
                         });
+                });
+
+            modelBuilder.Entity("backend.Models.RolePermission", b =>
+                {
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Permission")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("RoleId", "Permission");
+
+                    b.ToTable("RolePermissions");
                 });
 
             modelBuilder.Entity("backend.Models.Service", b =>
@@ -1888,6 +2112,17 @@ namespace backend.Migrations
                     b.Navigation("Doctor");
                 });
 
+            modelBuilder.Entity("backend.Models.EmployeeSalary", b =>
+                {
+                    b.HasOne("backend.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("backend.Models.EmployeeSalary", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("backend.Models.Encounter", b =>
                 {
                     b.HasOne("backend.Models.Appointment", "Appointment")
@@ -2272,6 +2507,25 @@ namespace backend.Migrations
                     b.Navigation("ProcessorUser");
                 });
 
+            modelBuilder.Entity("backend.Models.PayrollItem", b =>
+                {
+                    b.HasOne("backend.Models.PayrollPeriod", "PayrollPeriod")
+                        .WithMany("Items")
+                        .HasForeignKey("PayrollPeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("backend.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PayrollPeriod");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("backend.Models.Prescription", b =>
                 {
                     b.HasOne("backend.Models.Doctor", "Doctor")
@@ -2323,6 +2577,17 @@ namespace backend.Migrations
                     b.Navigation("Medicine");
 
                     b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("backend.Models.RolePermission", b =>
+                {
+                    b.HasOne("backend.Models.Role", "Role")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Role");
                 });
 
             modelBuilder.Entity("backend.Models.Service", b =>
@@ -2523,6 +2788,11 @@ namespace backend.Migrations
                     b.Navigation("Transactions");
                 });
 
+            modelBuilder.Entity("backend.Models.PayrollPeriod", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("backend.Models.Prescription", b =>
                 {
                     b.Navigation("Dispensations");
@@ -2532,6 +2802,8 @@ namespace backend.Migrations
 
             modelBuilder.Entity("backend.Models.Role", b =>
                 {
+                    b.Navigation("RolePermissions");
+
                     b.Navigation("UserRoles");
                 });
 

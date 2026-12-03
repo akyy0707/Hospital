@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.Services.Billing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,8 @@ namespace backend.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/payments/config")]
-[Authorize(Roles = "CASHIER,ADMIN,PATIENT")]
+[Authorize]
+[HasPermission(Permissions.BillingCollect, Permissions.PatientPortal)]
 public class PaymentConfigController : ControllerBase
 {
     private readonly BillingService _billingService;

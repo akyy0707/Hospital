@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.DTOs.DoctorSchedules;
 using backend.Services;
 using System.Security.Claims;
@@ -19,21 +20,21 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
     }
 
     [HttpGet("pending")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> GetPending()
     {
         return Ok(await _service.GetPendingAsync());
     }
 
     [HttpGet("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _service.GetByIdAsync(id);
@@ -48,7 +49,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet("doctor/{doctorId:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> GetByDoctor(
         int doctorId)
     {
@@ -57,7 +58,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet("my")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> GetMySchedules()
     {
         var userId = GetCurrentUserId();
@@ -70,7 +71,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPost("my")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> CreateMySchedule(
         CreateDoctorScheduleDto dto)
     {
@@ -97,7 +98,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("my/{id:int}/cancel")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> CancelMySchedule(int id)
     {
         var userId = GetCurrentUserId();
@@ -113,7 +114,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}/approve")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> Approve(int id)
     {
         try
@@ -130,7 +131,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}/reject")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> Reject(
         int id,
         [FromBody] RejectDoctorScheduleDto dto)
@@ -149,7 +150,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}/cancel")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> Cancel(int id)
     {
         var result = await _service.CancelAsync(id);
@@ -159,7 +160,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> Create(
         CreateDoctorScheduleDto dto)
     {
@@ -182,7 +183,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> Update(
         int id,
         UpdateDoctorScheduleDto dto)
@@ -210,7 +211,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.SchedulesManage)]
     public async Task<IActionResult> Delete(int id)
     {
         try

@@ -95,3 +95,9 @@ Hoá đơn lập khi encounter `Closed`, gồm thuốc theo đơn; thanh toán x
 - Ảnh avatar cũ vẫn đang được git theo dõi; muốn bỏ hẳn thì chạy `git rm --cached backend/wwwroot/uploads/avatars/*`.
 
 - Docker image chưa được build thử trên máy dev (Docker daemon không chạy); CI sẽ build.
+
+## 6. Phân quyền theo permission (mới)
+- Không dùng `[Authorize(Roles=...)]` nữa. Endpoint mới phải gắn `[HasPermission(Permissions.X)]`; quyền mới khai báo trong `Authorization/Permissions.cs` VÀ `frontend/src/utils/permissions.js` (test frontend đọc file C# để bắt lệch). `EndpointAuthorizationTests` chặn endpoint công khai ngoài danh sách cho phép.
+- Kiểm tra phạm vi trong code dùng `User.HasPermission(...)`, không dùng `IsInRole`. Claim `permission` được gắn lúc xác thực token (`Program.cs` OnTokenValidated, cache trong `PermissionService`).
+- Role: `IsSystem`, `HrManageable`, `PermissionsSeeded`; bảng `RolePermissions`. Lương: `EmployeeSalaries`, `PayrollPeriods`, `PayrollItems` (`Services/Hr`). Chi phí: `Expenses` + `FinanceService` (`/api/reports/finance`).
+- Frontend: `RequirePermission`, `getHomePath`, menu Header/AdminSidebar theo quyền. Test: `npm test` (Vitest, 112 test), `dotnet test` (164 test), smoke 59 bước.

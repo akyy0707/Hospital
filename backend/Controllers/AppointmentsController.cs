@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs.Appointment;
 using backend.Services.AppointmentService;
@@ -44,7 +45,7 @@ public class AppointmentsController : ControllerBase
     }
 
     [HttpGet("doctor/my")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> GetDoctorAppointments()
     {
         var userId = GetCurrentUserId();
@@ -57,7 +58,7 @@ public class AppointmentsController : ControllerBase
     }
 
     [HttpGet("doctor/my/patients")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> GetDoctorPatients()
     {
         var userId = GetCurrentUserId();
@@ -78,7 +79,7 @@ public class AppointmentsController : ControllerBase
     // Lễ tân / admin xem toàn bộ lịch hẹn theo ngày và trạng thái
     // =========================================================
     [HttpGet("all")]
-    [Authorize(Roles = "RECEPTIONIST,ADMIN")]
+    [HasPermission(Permissions.AppointmentsManage)]
     public async Task<IActionResult> GetAllAppointments(
         [FromQuery] DateTime? date,
         [FromQuery] string? status)
@@ -314,7 +315,7 @@ public class AppointmentsController : ControllerBase
     // Bác sĩ phụ trách (hoặc admin) xác nhận lịch Pending -> Confirmed
     // =========================================================
     [HttpPut("{id:int}/confirm")]
-    [Authorize(Roles = "DOCTOR,ADMIN,RECEPTIONIST")]
+    [HasPermission(Permissions.DoctorWorkspace, Permissions.AppointmentsManage)]
     public async Task<IActionResult> ConfirmAppointment(int id)
     {
         var userId = GetCurrentUserId();
@@ -327,7 +328,7 @@ public class AppointmentsController : ControllerBase
         {
             var result = await _appointmentService.ConfirmAppointmentAsync(
                 userId.Value,
-                User.IsInRole("ADMIN") || User.IsInRole("RECEPTIONIST"),
+                User.HasPermission(Permissions.AppointmentsManage),
                 id);
 
             return result

@@ -3,18 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./HealthArticles.css";
 import AppSelect from "../components/AppSelect";
+import { PERMISSIONS, hasPermission } from "../utils/permissions";
 
 const categories = ["", "Tim mạch", "Dinh dưỡng", "Hô hấp", "Tiêu hóa"];
 
 function HealthArticles() {
-    const [isAdmin] = useState(() => {
-        try {
-            const user = JSON.parse(localStorage.getItem("user") || "null");
-            return String(user?.role || user?.Role || "").toUpperCase() === "ADMIN";
-        } catch {
-            return false;
-        }
-    });
+    // Người có quyền đăng bài thấy bản nháp và nút thêm/sửa/xóa.
+    const [isAdmin] = useState(() => hasPermission(PERMISSIONS.CONTENT_MANAGE));
     const [articles, setArticles] = useState([]);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");

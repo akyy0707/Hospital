@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.DTOs;
 using backend.Services.EncounterService;
@@ -19,7 +20,7 @@ public class EncountersController : ControllerBase
     }
 
     [HttpGet("my")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     [ProducesResponseType<IReadOnlyList<EncounterDetailsResponse>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetMyOpen()
     {
@@ -33,7 +34,7 @@ public class EncountersController : ControllerBase
     }
 
     [HttpPost("appointments/{appointmentId:int}/qr")]
-    [Authorize(Roles = "PATIENT")]
+    [HasPermission(Permissions.PatientPortal)]
     public async Task<IActionResult> IssueQr(int appointmentId)
     {
         var userId = GetCurrentUserId();
@@ -59,7 +60,7 @@ public class EncountersController : ControllerBase
     }
 
     [HttpPost("qr/resolve")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     public async Task<IActionResult> ResolveQr(
         [FromBody] ResolveEncounterQrRequest request)
     {
@@ -79,7 +80,7 @@ public class EncountersController : ControllerBase
     }
 
     [HttpGet("{encounterId:int}")]
-    [Authorize(Roles = "DOCTOR,PATIENT")]
+    [HasPermission(Permissions.DoctorWorkspace, Permissions.PatientPortal)]
     [ProducesResponseType<EncounterDetailsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(int encounterId)
@@ -97,12 +98,12 @@ public class EncountersController : ControllerBase
     }
 
     [HttpGet("queue")]
-    [Authorize(Roles = "NURSE,RECEPTIONIST,ADMIN")]
+    [HasPermission(Permissions.EncountersQueue)]
     public async Task<IActionResult> GetQueue()
         => Ok(await _encounterService.GetQueueAsync());
 
     [HttpPost("appointments/{appointmentId:int}/check-in")]
-    [Authorize(Roles = "RECEPTIONIST,ADMIN")]
+    [HasPermission(Permissions.EncountersCheckIn)]
     public async Task<IActionResult> CheckInAtDesk(int appointmentId)
     {
         var userId = GetCurrentUserId();
@@ -125,7 +126,7 @@ public class EncountersController : ControllerBase
     }
 
     [HttpPost("{encounterId:int}/close")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     [ProducesResponseType<EncounterDetailsResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -156,7 +157,7 @@ public class EncountersController : ControllerBase
         }
     }
     [HttpPost("{encounterId:int}/referrals")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.DoctorWorkspace)]
     [ProducesResponseType<EncounterReferralResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

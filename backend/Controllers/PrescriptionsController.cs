@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.Dtos;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "ADMIN,DOCTOR,PATIENT,PHARMACIST")]
+[Authorize]
 public class PrescriptionsController : ControllerBase
 {
     private readonly PrescriptionService _service;
@@ -21,7 +22,7 @@ public class PrescriptionsController : ControllerBase
 
     // POST api/prescriptions
     [HttpPost]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.PrescriptionsWrite)]
     public async Task<IActionResult> Create([FromBody] CreatePrescriptionDto dto)
     {
         var actor = await _access.GetActorAsync(User);
@@ -35,6 +36,7 @@ public class PrescriptionsController : ControllerBase
 
     // GET api/prescriptions/5
     [HttpGet("{id:int}")]
+    [HasPermission(Permissions.ClinicalRead, Permissions.PharmacyDispense)]
     public async Task<IActionResult> GetById(int id)
     {
         var actor = await _access.GetActorAsync(User);
@@ -48,6 +50,7 @@ public class PrescriptionsController : ControllerBase
 
     // GET api/prescriptions/medicalrecord/10
     [HttpGet("medicalrecord/{medicalRecordId:int}")]
+    [HasPermission(Permissions.ClinicalRead, Permissions.PharmacyDispense)]
     public async Task<IActionResult> GetByMedicalRecord(int medicalRecordId)
     {
         var actor = await _access.GetActorAsync(User);
@@ -59,6 +62,7 @@ public class PrescriptionsController : ControllerBase
 
     // GET api/prescriptions/patient/3
     [HttpGet("patient/{patientId:int}")]
+    [HasPermission(Permissions.ClinicalRead, Permissions.PharmacyDispense)]
     public async Task<IActionResult> GetByPatient(int patientId)
     {
         var actor = await _access.GetActorAsync(User);
@@ -70,7 +74,7 @@ public class PrescriptionsController : ControllerBase
 
     // POST api/prescriptions/5/items
     [HttpPost("{id:int}/items")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.PrescriptionsWrite)]
     public async Task<IActionResult> AddItem(int id, [FromBody] AddPrescriptionItemDto dto)
     {
         var actor = await _access.GetActorAsync(User);
@@ -84,7 +88,7 @@ public class PrescriptionsController : ControllerBase
 
     // PUT api/prescriptions/5/items/12
     [HttpPut("{id:int}/items/{itemId:int}")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.PrescriptionsWrite)]
     public async Task<IActionResult> UpdateItem(int id, int itemId, [FromBody] UpdatePrescriptionItemDto dto)
     {
         var actor = await _access.GetActorAsync(User);
@@ -98,7 +102,7 @@ public class PrescriptionsController : ControllerBase
 
     // DELETE api/prescriptions/5/items/12
     [HttpDelete("{id:int}/items/{itemId:int}")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.PrescriptionsWrite)]
     public async Task<IActionResult> RemoveItem(int id, int itemId)
     {
         var actor = await _access.GetActorAsync(User);

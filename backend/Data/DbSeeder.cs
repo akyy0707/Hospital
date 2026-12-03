@@ -34,6 +34,9 @@ public static partial class DbSeeder
     {
         await context.Database.MigrateAsync();
 
+        // Quyền mặc định của các vai trò có sẵn (chỉ ghi lần đầu, sau đó admin tự quản lý).
+        await backend.Authorization.RoleService.EnsureDefaultPermissionsAsync(context);
+
         await SeedDepartmentsAsync(context);
         await SeedServicesAsync(context);
 

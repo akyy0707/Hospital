@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.Dtos;
 using backend.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "ADMIN,DOCTOR,PATIENT")]
+[Authorize]
 public class DiagnosesController : ControllerBase
 {
     private readonly DiagnosisService _service;
@@ -21,7 +22,7 @@ public class DiagnosesController : ControllerBase
 
     // POST api/diagnoses
     [HttpPost]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.ClinicalWrite)]
     public async Task<IActionResult> Create([FromBody] CreateDiagnosisDto dto)
     {
         var actor = await _access.GetActorAsync(User);
@@ -35,6 +36,7 @@ public class DiagnosesController : ControllerBase
 
     // GET api/diagnoses/5
     [HttpGet("{id:int}")]
+    [HasPermission(Permissions.ClinicalRead)]
     public async Task<IActionResult> GetById(int id)
     {
         var actor = await _access.GetActorAsync(User);
@@ -48,7 +50,7 @@ public class DiagnosesController : ControllerBase
 
     // PUT api/diagnoses/5
     [HttpPut("{id:int}")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.ClinicalWrite)]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateDiagnosisDto dto)
     {
         var actor = await _access.GetActorAsync(User);
@@ -62,6 +64,7 @@ public class DiagnosesController : ControllerBase
 
     // GET api/diagnoses/medicalrecord/10
     [HttpGet("medicalrecord/{medicalRecordId:int}")]
+    [HasPermission(Permissions.ClinicalRead)]
     public async Task<IActionResult> GetByMedicalRecord(int medicalRecordId)
     {
         var actor = await _access.GetActorAsync(User);
@@ -73,7 +76,7 @@ public class DiagnosesController : ControllerBase
 
     // DELETE api/diagnoses/5
     [HttpDelete("{id:int}")]
-    [Authorize(Roles = "DOCTOR")]
+    [HasPermission(Permissions.ClinicalWrite)]
     public async Task<IActionResult> Delete(int id)
     {
         var actor = await _access.GetActorAsync(User);

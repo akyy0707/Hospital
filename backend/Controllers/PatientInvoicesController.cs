@@ -1,3 +1,4 @@
+using backend.Authorization;
 using System.Security.Claims;
 using backend.Services.Billing;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +11,8 @@ namespace backend.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/invoices/my")]
-[Authorize(Roles = "PATIENT")]
+[Authorize]
+[HasPermission(Permissions.PatientPortal)]
 public class PatientInvoicesController : ControllerBase
 {
     private readonly BillingService _billingService;

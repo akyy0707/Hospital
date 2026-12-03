@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.DTOs.Auth;
 using backend.Services.AuthService;
 
@@ -48,7 +49,7 @@ public class AuthController : ControllerBase
     // =========================================================
     
     [HttpPost("register-admin")]
-    [Authorize(Roles = "ADMIN")]
+    [HasPermission(Permissions.UsersManage)]
     public async Task<IActionResult> RegisterAdmin(
         RegisterRequest request)
     {

@@ -1,3 +1,4 @@
+using backend.Authorization;
 using backend.DTOs.Appointment;
 using backend.Services.AppointmentService;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,8 @@ namespace backend.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "ADMIN")]
+[Authorize]
+[HasPermission(Permissions.SchedulesManage)]
 public class AppointmentSlotsController : ControllerBase
 {
     private readonly IAppointmentSlotService _service;

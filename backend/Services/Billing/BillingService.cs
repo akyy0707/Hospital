@@ -9,10 +9,10 @@ namespace backend.Services.Billing;
 
 public partial class BillingService
 {
-    private const string Succeeded = "SUCCEEDED";
+    public const string Succeeded = "SUCCEEDED";
     private const string Failed = "FAILED";
-    private const string PaymentType = "PAYMENT";
-    private const string RefundType = "REFUND";
+    public const string PaymentType = "PAYMENT";
+    public const string RefundType = "REFUND";
     private readonly HospitalDbContext _context;
 
     private readonly INotificationService _notifications;
