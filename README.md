@@ -560,7 +560,7 @@ Khi chạy trên máy cá nhân, SePay không gọi được `localhost`; cần 
 1. Bệnh nhân đặt lịch → check-in (QR hoặc tại quầy lễ tân) → bác sĩ khám, chỉ định, kê đơn → bác sĩ **kết thúc lượt khám**.
 2. Bệnh nhân mở mục **Hóa đơn**, đưa **mã thanh toán** cho thu ngân quét. Hóa đơn gồm phí dịch vụ và thuốc theo đơn (ca không kê đơn chỉ có phí dịch vụ).
 3. Bệnh nhân trả **tiền mặt** hoặc **chuyển khoản QR** (SePay tự xác nhận).
-4. Sau khi thanh toán đủ, bệnh nhân xuống **nhà thuốc** nhận thuốc. Nhà thuốc không cấp được đơn chưa thanh toán. Nếu nhà thuốc cấp thiếu (ví dụ hết thuốc), thu ngân hoàn phần chênh lệch.
+4. Sau khi thanh toán đủ, mục **Hóa đơn** của bệnh nhân hiện **QR nhận thuốc** (`HEALHUB-RX:<mã>`). Bệnh nhân xuống **nhà thuốc**, dược sĩ quét QR (`GET /api/pharmacist/pickup?code=`) để mở đúng đơn và cấp thuốc. Nhà thuốc không cấp được đơn chưa thanh toán. Nếu nhà thuốc cấp thiếu (ví dụ hết thuốc), thu ngân hoàn phần chênh lệch.
 
 # 👥 Vai trò trưởng phòng
 

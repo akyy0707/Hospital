@@ -10,6 +10,7 @@ import {
   Warehouse,
 } from "lucide-react";
 import { Button, Field, TextInput, Select } from "../components/ui";
+import PaymentCodeScanner from "../components/billing/PaymentCodeScanner";
 import medicalModuleService from "../services/medicalModuleService";
 import "./PharmacyWorkspace.css";
 
@@ -29,6 +30,8 @@ export default function PharmacyWorkspace() {
   const [queueSearch, setQueueSearch] = useState("");
   const [batchSearch, setBatchSearch] = useState("");
   const [dispenseQuantities, setDispenseQuantities] = useState({});
+  // Kết quả quét mã nhận thuốc của bệnh nhân (kèm mã đã quét để tải lại sau khi cấp).
+  const [pickup, setPickup] = useState(null);
   const [newBatch, setNewBatch] = useState({
     medicineId: "",
     batchNumber: "",
@@ -62,6 +65,24 @@ export default function PharmacyWorkspace() {
       run();
   }, [loadAll]);
 
+
+  const fetchPickup = useCallback(async (code) => {
+    const data = await medicalModuleService.lookupMedicinePickup(code);
+    setPickup({ ...data, code });
+  }, []);
+
+  const lookupPickup = useCallback(async (code) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await fetchPickup(code);
+    } catch (error) {
+      setPickup(null);
+      setNotice({ type: "error", message: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }, [fetchPickup]);
 
   const filteredQueue = useMemo(() => {
     const query = queueSearch.trim().toLowerCase();
@@ -152,12 +173,76 @@ export default function PharmacyWorkspace() {
       });
       setNotice({ type: "success", message: "Cấp phát thành công; tồn kho đã được trừ trong transaction." });
       await loadAll();
+      if (pickup?.code) await fetchPickup(pickup.code);
     } catch (error) {
       setNotice({ type: "error", message: error.message });
     } finally {
       setBusy(false);
     }
   }
+
+  // Một đơn thuốc kèm nút cấp phát; dùng cho hàng đợi và kết quả quét mã nhận thuốc.
+  const renderPrescription = (prescription) => (
+    <article key={prescription.prescriptionId} className="pharmacy-prescription">
+      <header>
+        <div>
+          <span className="pharmacy-prescription__code">{prescription.prescriptionCode}</span>
+          <h3>{prescription.patientName}</h3>
+        </div>
+        <span className="pharmacy-prescription__date">
+          {new Date(prescription.prescriptionDate).toLocaleDateString("vi-VN")}
+          <span className={`pharmacy-pay pharmacy-pay--${prescription.paymentStatus.toLowerCase()}`}>
+            {PAYMENT_LABEL[prescription.paymentStatus] || prescription.paymentStatus}
+          </span>
+        </span>
+      </header>
+      {!prescription.isPaid && (
+        <p className="pharmacy-pay-hint">
+          Bệnh nhân cần thanh toán tại quầy thu ngân trước khi nhận thuốc.
+        </p>
+      )}
+      <div className="pharmacy-items">
+        {prescription.items.map((item) => {
+          const remaining = item.quantity - item.alreadyDispensed;
+          const defaultQuantity = dispenseQuantities[item.prescriptionItemId] ?? remaining;
+          return (
+            <div key={item.prescriptionItemId} className="pharmacy-item">
+              <div className="pharmacy-item__main">
+                <span className="pharmacy-item__icon"><Pill size={18} /></span>
+                <div>
+                  <strong>{item.medicineName}</strong>
+                  <span>Kê {item.quantity} {item.unit} · Còn cấp {remaining} {item.unit}</span>
+                </div>
+              </div>
+              <div className="pharmacy-item__action">
+                <label>
+                  <span>Số lượng</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max={remaining}
+                    value={defaultQuantity}
+                    onChange={(event) => setDispenseQuantities((current) => ({
+                      ...current,
+                      [item.prescriptionItemId]: event.target.value,
+                    }))}
+                  />
+                </label>
+                <Button
+                  size="sm"
+                  disabled={busy || !prescription.isPaid}
+                  title={prescription.isPaid ? undefined : "Chưa thanh toán"}
+                  onClick={() => dispense(prescription, item)}
+                >
+                  Cấp phát FEFO
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </article>
+  );
 
   return (
     <div className="pharmacy-page">
@@ -205,6 +290,46 @@ export default function PharmacyWorkspace() {
       </div>
 
       {activeTab === "queue" ? (
+        <>
+        <section className="pharmacy-panel pharmacy-pickup">
+          <div className="pharmacy-panel__heading">
+            <div>
+              <h2>Quét mã nhận thuốc</h2>
+              <p>Bệnh nhân xuất trình QR nhận thuốc (hiện trên mục Hóa đơn sau khi thanh toán).</p>
+            </div>
+          </div>
+          <PaymentCodeScanner
+            readerId="pharmacy-pickup-reader"
+            label="Mã nhận thuốc"
+            placeholder="Nhập mã nhận thuốc (10 ký tự)"
+            busy={busy}
+            onSubmit={lookupPickup}
+          />
+          {pickup && (
+            <div className="pharmacy-pickup__result">
+              <div className="pharmacy-pickup__patient">
+                <div>
+                  <strong>{pickup.patientName}</strong>
+                  <span>Lịch hẹn {pickup.appointmentCode || `#${pickup.encounterId}`}</span>
+                </div>
+                <span className={`pharmacy-pay pharmacy-pay--${pickup.paymentStatus.toLowerCase()}`}>
+                  {PAYMENT_LABEL[pickup.paymentStatus] || pickup.paymentStatus}
+                </span>
+                <button type="button" className="pharmacy-pickup__close" onClick={() => setPickup(null)} aria-label="Đóng kết quả">×</button>
+              </div>
+              {pickup.message && (
+                <p className={pickup.isPaid && pickup.prescriptions.length === 0 ? "pharmacy-pickup__done" : "pharmacy-pay-hint"}>
+                  {pickup.message}
+                </p>
+              )}
+              {pickup.prescriptions.length > 0 && (
+                <div className="pharmacy-prescriptions">
+                  {pickup.prescriptions.map(renderPrescription)}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
         <section className="pharmacy-panel">
           <div className="pharmacy-panel__heading">
             <div>
@@ -225,70 +350,11 @@ export default function PharmacyWorkspace() {
             </div>
           ) : (
             <div className="pharmacy-prescriptions">
-              {filteredQueue.map((prescription) => (
-                <article key={prescription.prescriptionId} className="pharmacy-prescription">
-                  <header>
-                    <div>
-                      <span className="pharmacy-prescription__code">{prescription.prescriptionCode}</span>
-                      <h3>{prescription.patientName}</h3>
-                    </div>
-                    <span className="pharmacy-prescription__date">
-                      {new Date(prescription.prescriptionDate).toLocaleDateString("vi-VN")}
-                      <span className={`pharmacy-pay pharmacy-pay--${prescription.paymentStatus.toLowerCase()}`}>
-                        {PAYMENT_LABEL[prescription.paymentStatus] || prescription.paymentStatus}
-                      </span>
-                    </span>
-                  </header>
-                  {!prescription.isPaid && (
-                    <p className="pharmacy-pay-hint">
-                      Bệnh nhân cần thanh toán tại quầy thu ngân trước khi nhận thuốc.
-                    </p>
-                  )}
-                  <div className="pharmacy-items">
-                    {prescription.items.map((item) => {
-                      const remaining = item.quantity - item.alreadyDispensed;
-                      const defaultQuantity = dispenseQuantities[item.prescriptionItemId] ?? remaining;
-                      return (
-                        <div key={item.prescriptionItemId} className="pharmacy-item">
-                          <div className="pharmacy-item__main">
-                            <span className="pharmacy-item__icon"><Pill size={18} /></span>
-                            <div>
-                              <strong>{item.medicineName}</strong>
-                              <span>Kê {item.quantity} {item.unit} · Còn cấp {remaining} {item.unit}</span>
-                            </div>
-                          </div>
-                          <div className="pharmacy-item__action">
-                            <label>
-                              <span>Số lượng</span>
-                              <input
-                                type="number"
-                                min="1"
-                                max={remaining}
-                                value={defaultQuantity}
-                                onChange={(event) => setDispenseQuantities((current) => ({
-                                  ...current,
-                                  [item.prescriptionItemId]: event.target.value,
-                                }))}
-                              />
-                            </label>
-                            <Button
-                              size="sm"
-                              disabled={busy || !prescription.isPaid}
-                              title={prescription.isPaid ? undefined : "Chưa thanh toán"}
-                              onClick={() => dispense(prescription, item)}
-                            >
-                              Cấp phát FEFO
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </article>
-              ))}
+              {filteredQueue.map(renderPrescription)}
             </div>
           )}
         </section>
+        </>
       ) : (
         <section className="pharmacy-inventory">
           <div className="pharmacy-inventory__create">

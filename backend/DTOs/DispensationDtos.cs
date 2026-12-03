@@ -40,6 +40,20 @@ public class PharmacyPrescriptionDto
     public List<PharmacyPrescriptionItemDto> Items { get; set; } = new();
 }
 
+/// <summary>Kết quả nhà thuốc quét mã nhận thuốc của bệnh nhân.</summary>
+public class PharmacyPickupDto
+{
+    public int EncounterId { get; set; }
+    public string PatientName { get; set; } = string.Empty;
+    public string? AppointmentCode { get; set; }
+    /// <summary>NoInvoice | Unpaid | Paid.</summary>
+    public string PaymentStatus { get; set; } = "NoInvoice";
+    public bool IsPaid => PaymentStatus == "Paid";
+    /// <summary>Lý do không cấp được (chưa thanh toán, đã nhận đủ, không có đơn); null nếu cấp được.</summary>
+    public string? Message { get; set; }
+    public List<PharmacyPrescriptionDto> Prescriptions { get; set; } = new();
+}
+
 public class PharmacyPrescriptionItemDto
 {
     public int PrescriptionItemId { get; set; }

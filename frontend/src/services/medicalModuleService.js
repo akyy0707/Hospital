@@ -118,6 +118,11 @@ const medicalModuleService = {
     return request("/pharmacist/prescriptions");
   },
 
+  // Nhà thuốc quét QR nhận thuốc (HEALHUB-RX:<mã>) hoặc nhập tay mã.
+  lookupMedicinePickup(code) {
+    return request(`/pharmacist/pickup?code=${encodeURIComponent(code)}`);
+  },
+
   createServiceOrder(data) {
     return request("/service-orders", jsonRequest("POST", data));
   },

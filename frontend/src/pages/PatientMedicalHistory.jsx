@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Search, Plus } from "lucide-react";
 import { BRAND } from "../theme";
 import { Button, Badge } from "../components/ui";
 import { formatDate } from "../utils/format";
@@ -26,11 +25,11 @@ export default function PatientMedicalHistory({ records, diagnoses, selectedId, 
         <div className="pmh-header-title-bar">
           <h2 className="pmh-title" style={{ color: BRAND.ink }}>Lịch sử bệnh án</h2>
           <Button size="sm" onClick={onCreateNew}>
-            <Plus size={15} /> Tạo mới
+            Tạo mới
           </Button>
         </div>
         <div className="pmh-search-wrapper">
-          <Search size={15} className="pmh-search-icon" style={{ color: BRAND.sub }} />
+          
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}

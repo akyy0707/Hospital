@@ -5,6 +5,8 @@ const billingService = {
   getPaymentConfig: async () => (await api.get("/payments/config")).data,
   getMyPaymentCode: async (encounterId) =>
     (await api.get(`/invoices/my/payment-code/${encounterId}`)).data,
+  getMyMedicinePickup: async (encounterId) =>
+    (await api.get(`/invoices/my/medicine-pickup/${encounterId}`)).data,
   getMyBankTransfer: async (invoiceId) =>
     (await api.get(`/invoices/my/${invoiceId}/bank-transfer`)).data,
   lookupPaymentCode: async (code) =>

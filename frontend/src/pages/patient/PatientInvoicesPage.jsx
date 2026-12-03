@@ -48,6 +48,60 @@ function PaymentCodeCard({ encounterId }) {
     );
 }
 
+const PICKUP_QR_PREFIX = "HEALHUB-RX:";
+const SETTLED_STATUSES = ["Paid", "PartiallyRefunded"];
+
+/** QR nhận thuốc: hiện sau khi thanh toán xong, nhà thuốc quét để cấp thuốc. */
+function MedicinePickupCard({ encounterId }) {
+    const [pickup, setPickup] = useState(null);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        let active = true;
+        billingService.getMyMedicinePickup(encounterId)
+            .then((data) => {
+                if (active) setPickup(data);
+            })
+            .catch((err) => {
+                if (active) setError(err?.response?.data?.message || "Không lấy được mã nhận thuốc.");
+            });
+        return () => {
+            active = false;
+        };
+    }, [encounterId]);
+
+    if (error) return <div className="alert alert-danger mt-3 mb-0">{error}</div>;
+    if (!pickup || pickup.status === "NoMedicine" || pickup.status === "Unpaid") return null;
+
+    if (pickup.status === "Collected") {
+        return (
+            <div className="alert alert-success mt-3 mb-0">
+                Bạn đã nhận đủ thuốc của lượt khám này.
+            </div>
+        );
+    }
+
+    return (
+        <div className="pay-pickup mt-3">
+            <div className="pay-pickup__text">
+                <h3 className="h6 fw-bold mb-1">Mã nhận thuốc</h3>
+                <p className="mb-2">
+                    Hóa đơn đã thanh toán. Mời bạn xuống <strong>nhà thuốc</strong> và đưa mã này cho dược sĩ quét để nhận thuốc.
+                </p>
+                {pickup.dispensedQuantity > 0 && (
+                    <p className="small text-secondary mb-0">
+                        Đã nhận {pickup.dispensedQuantity}/{pickup.prescribedQuantity} đơn vị thuốc.
+                    </p>
+                )}
+            </div>
+            <div className="pay-code-card">
+                <QRCodeSVG value={`${PICKUP_QR_PREFIX}${pickup.pickupCode}`} size={176} marginSize={2} />
+                <span className="pay-code-card__value">{pickup.pickupCode}</span>
+            </div>
+        </div>
+    );
+}
+
 function InvoiceCard({ invoice, onPaid, paymentConfig }) {
     const [panel, setPanel] = useState(null);
     const loadTransfer = useCallback(
@@ -133,6 +187,9 @@ function InvoiceCard({ invoice, onPaid, paymentConfig }) {
                             </div>
                         )}
                     </>
+                )}
+                {invoice.balanceDue <= 0 && SETTLED_STATUSES.includes(invoice.status) && (
+                    <MedicinePickupCard encounterId={invoice.encounterId} />
                 )}
             </div>
         </section>

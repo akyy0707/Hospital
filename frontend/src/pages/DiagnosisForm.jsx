@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Plus, Pencil, Trash2, Star, ClipboardList, Save } from "lucide-react";
 import { BRAND } from "../theme";
-import { Button, IconButton, Badge, Field, TextInput, TextArea, Modal, EmptyState } from "../components/ui";
+import { Button, Badge, Field, TextInput, TextArea, Modal, EmptyState } from "../components/ui";
 import './DiagnosisForm.css'; // Thêm import CSS
 
 export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify }) {
@@ -17,12 +16,12 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
           Danh sách chẩn đoán trong lần khám này.
         </p>
         <Button size="sm" onClick={() => setModal({ mode: "create" })}>
-          <Plus size={15} /> Thêm chẩn đoán
+          Thêm chẩn đoán
         </Button>
       </div>
 
       {recordDiagnoses.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="Chưa có chẩn đoán nào" hint="Thêm chẩn đoán để hoàn thiện bệnh án." />
+        <EmptyState title="Chưa có chẩn đoán nào" hint="Thêm chẩn đoán để hoàn thiện bệnh án." />
       ) : (
         <div className="diagnosis-list">
           {recordDiagnoses.map((d) => (
@@ -39,7 +38,7 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
                   </span>
                   {d.isPrimary && (
                     <Badge tone="blue">
-                      <Star size={11} /> Chính
+                      Chính
                     </Badge>
                   )}
                 </div>
@@ -50,10 +49,10 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
                 )}
               </div>
               <div className="diagnosis-item-actions">
-                <IconButton icon={Pencil} tone="blue" onClick={() => setModal({ mode: "edit", data: d })} />
-                <IconButton
-                  icon={Trash2}
-                  tone="red"
+                <Button size="sm" variant="outline" onClick={() => setModal({ mode: "edit", data: d })}>Sửa</Button>
+                <Button
+                  size="sm"
+                  variant="dangerOutline"
                   disabled={busy}
                   onClick={async () => {
                     setBusy(true);
@@ -66,7 +65,9 @@ export default function DiagnosisForm({ medicalRecordId, diagnoses, api, notify 
                       setBusy(false);
                     }
                   }}
-                />
+                >
+                  Xóa
+                </Button>
               </div>
             </div>
           ))}
@@ -111,14 +112,13 @@ function DiagnosisModal({ mode, data, busy, onClose, onSubmit }) {
       open
       onClose={onClose}
       title={mode === "create" ? "Thêm chẩn đoán" : "Cập nhật chẩn đoán"}
-      icon={ClipboardList}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             Hủy
           </Button>
           <Button disabled={!canSubmit || busy} onClick={() => onSubmit(form)}>
-            <Save size={15} /> {busy ? "Đang lưu..." : "Lưu chẩn đoán"}
+            {busy ? "Đang lưu..." : "Lưu chẩn đoán"}
           </Button>
         </>
       }

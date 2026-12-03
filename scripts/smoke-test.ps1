@@ -202,18 +202,41 @@ try {
         $q = (ApiList GET '/pharmacist/prescriptions' $PH) | Where-Object { $_.prescriptionId -eq $script:rx.prescriptionId }
         Expect ($q.paymentStatus -eq 'Unpaid') "trạng thái $($q.paymentStatus)"
     }
+    Step 'chưa thanh toán thì chưa có mã nhận thuốc' {
+        $pk = Api GET "/invoices/my/medicine-pickup/$($script:enc)" $P
+        Expect ($pk.status -eq 'Unpaid' -and -not $pk.pickupCode) "status $($pk.status), code '$($pk.pickupCode)'"
+    }
     Step 'thu tiền mặt đủ' {
         $paid = Api POST "/invoices/$($script:invoice.invoiceId)/payments" $C @{ amount = $script:invoice.totalAmount; method = 'CASH'; idempotencyKey = 'e2e-cash-1' }
         Expect ($paid.status -eq 'Paid') "trạng thái $($paid.status)"
     }
+    Step 'thanh toán xong có QR nhận thuốc' {
+        $script:pickup = Api GET "/invoices/my/medicine-pickup/$($script:enc)" $P
+        Expect ($script:pickup.status -eq 'Ready' -and $script:pickup.pickupCode) "status $($script:pickup.status)"
+        "mã $($script:pickup.pickupCode)"
+    }
 
     "== 9. Nhà thuốc"
+    Step 'nhà thuốc quét QR nhận thuốc thấy đúng đơn đã thanh toán' {
+        $r = Api GET "/pharmacist/pickup?code=HEALHUB-RX:$($script:pickup.pickupCode)" $PH
+        Expect ($r.isPaid) "paymentStatus $($r.paymentStatus)"
+        Expect ([bool](@($r.prescriptions) | Where-Object { $_.prescriptionId -eq $script:rx.prescriptionId })) 'không thấy đơn'
+        Expect ((Status GET "/pharmacist/pickup?code=HEALHUB-RX:$($script:pickup.pickupCode)" $P) -eq 403) 'bệnh nhân gọi được API nhà thuốc'
+        $r.patientName
+    }
     Step 'cấp thuốc sau khi đã thanh toán' {
         $before = $script:batch.quantityOnHand
         Api POST "/pharmacist/prescriptions/$($script:rx.prescriptionId)/dispensations" $PH @{ idempotencyKey = 'e2e-rx-2'; items = @(@{ prescriptionItemId = $script:rx.items[0].prescriptionItemId; medicineBatchId = $script:batch.medicineBatchId; quantityDispensed = 10 }) } | Out-Null
         $after = ((ApiList GET "/pharmacist/batches/$($script:medicine.medicineId)" $PH) | Where-Object { $_.medicineBatchId -eq $script:batch.medicineBatchId }).quantityOnHand
         Expect ($after -eq $before - 10) "tồn $before -> $after"
         "tồn $before -> $after"
+    }
+    Step 'nhận đủ thuốc: bệnh nhân thấy đã nhận, quét lại báo đã nhận đủ' {
+        $pk = Api GET "/invoices/my/medicine-pickup/$($script:enc)" $P
+        Expect ($pk.status -eq 'Collected') "status $($pk.status)"
+        $r = Api GET "/pharmacist/pickup?code=$($script:pickup.pickupCode)" $PH
+        Expect (@($r.prescriptions).Count -eq 0 -and $r.message) "còn $(@($r.prescriptions).Count) đơn"
+        $r.message
     }
 
     "== 10. Bệnh nhân xem lại"

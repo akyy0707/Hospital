@@ -52,6 +52,26 @@ public class PatientInvoicesController : ControllerBase
         }
     }
 
+    // Mã nhận thuốc: chỉ có sau khi hóa đơn đã thanh toán và còn thuốc chưa nhận.
+    [HttpGet("medicine-pickup/{encounterId:int}")]
+    public async Task<IActionResult> GetMedicinePickup(int encounterId)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var result = await _billingService.GetMedicinePickupAsync(userId, encounterId);
+            return result == null ? NotFound(new { message = "Không tìm thấy lượt khám." }) : Ok(result);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
     // QR chuyển khoản SePay cho hóa đơn của chính bệnh nhân.
     [HttpGet("{invoiceId:int}/bank-transfer")]
     public async Task<IActionResult> GetBankTransfer(int invoiceId)

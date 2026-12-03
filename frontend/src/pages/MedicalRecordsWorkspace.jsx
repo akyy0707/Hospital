@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { AlertCircle, Search, Stethoscope } from "lucide-react";
 import { Button, Field, Select, TextInput } from "../components/ui";
 import medicalModuleService from "../services/medicalModuleService";
 import PatientMedicalHistory from "./PatientMedicalHistory";
@@ -230,9 +229,6 @@ export default function MedicalRecordsWorkspace() {
   return (
     <div className="medical-workspace">
       <header className="medical-workspace__hero">
-        <span className="medical-workspace__hero-icon" aria-hidden="true">
-          <Stethoscope size={23} />
-        </span>
         <div>
           <p className="medical-workspace__eyebrow">HỒ SƠ ĐIỀU TRỊ</p>
           <h1>Hồ sơ bệnh án</h1>
@@ -247,7 +243,6 @@ export default function MedicalRecordsWorkspace() {
           role={notice.type === "error" ? "alert" : "status"}
           className={`medical-workspace__notice medical-workspace__notice--${notice.type}`}
         >
-          {notice.type === "error" && <AlertCircle size={16} />}
           {notice.message}
           <button type="button" onClick={() => setNotice(null)} aria-label="Đóng thông báo">×</button>
         </div>
@@ -265,7 +260,7 @@ export default function MedicalRecordsWorkspace() {
             <TextInput type="number" min="1" value={lookupId} onChange={(event) => setLookupId(event.target.value)} />
           </Field>
           <Button type="submit" disabled={busy}>
-            <Search size={15} /> {busy ? "Đang tải..." : "Tìm bệnh án"}
+            {busy ? "Đang tải..." : "Tìm bệnh án"}
           </Button>
         </form>
       </section>

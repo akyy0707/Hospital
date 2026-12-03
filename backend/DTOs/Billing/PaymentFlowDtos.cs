@@ -9,6 +9,21 @@ public class PaymentCodeResponse
     public string PaymentCode { get; set; } = string.Empty;
 }
 
+/// <summary>Trạng thái nhận thuốc của một lượt khám (phía bệnh nhân).</summary>
+public class MedicinePickupResponse
+{
+    public int EncounterId { get; set; }
+
+    /// <summary>NoMedicine | Unpaid | Ready | Collected.</summary>
+    public string Status { get; set; } = "NoMedicine";
+
+    /// <summary>Chỉ có khi Status = Ready. QR mã hóa "HEALHUB-RX:" + mã này.</summary>
+    public string? PickupCode { get; set; }
+
+    public int PrescribedQuantity { get; set; }
+    public int DispensedQuantity { get; set; }
+}
+
 /// <summary>Kết quả thu ngân tra cứu theo mã thanh toán của bệnh nhân.</summary>
 public class BillingLookupResponse
 {

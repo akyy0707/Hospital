@@ -98,3 +98,5 @@
     grid-column: span 1 / span 1;
   }
 }
+.pd-row-actions { display: inline-flex; gap: 0.375rem; }
+

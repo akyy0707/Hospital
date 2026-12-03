@@ -1,18 +1,4 @@
 import { useState } from "react";
-import {
-  User,
-  Stethoscope,
-  CalendarDays,
-  Star,
-  Pencil,
-  FileText,
-  ClipboardList,
-  Pill,
-  ChevronRight,
-  ClipboardPlus,
-  Save,
-  Info,
-} from "lucide-react";
 import { BRAND } from "../theme";
 import { Button, Field, TextInput, TextArea, Modal, EmptyState, InfoBlock, Badge } from "../components/ui";
 import { formatDate } from "../utils/format";
@@ -38,12 +24,11 @@ export default function MedicalRecord({
     return (
       <div className="mr-empty-container" style={{ borderColor: BRAND.line }}>
         <EmptyState
-          icon={FileText}
           title="Chọn một bệnh án để xem chi tiết"
           hint="Hoặc tạo bệnh án mới khi bệnh nhân đến khám theo lịch hẹn."
           action={
             <Button onClick={onCreateNewRecord}>
-              <ClipboardPlus size={15} /> Tạo bệnh án mới
+              Tạo bệnh án mới
             </Button>
           }
         />
@@ -64,12 +49,6 @@ export default function MedicalRecord({
       <div className="mr-header" style={{ borderColor: BRAND.line }}>
         <div>
           <div className="mr-header-title-group">
-            <span
-              className="mr-header-avatar"
-              style={{ backgroundColor: BRAND.blueSoft, color: BRAND.blue }}
-            >
-              <User size={16} />
-            </span>
             <div>
               <h2 className="mr-header-patient-name" style={{ color: BRAND.ink }}>
                 {record.patientName}
@@ -81,20 +60,20 @@ export default function MedicalRecord({
           </div>
           <div className="mr-header-tags" style={{ color: BRAND.sub }}>
             <span className="mr-header-tag">
-              <Stethoscope size={13} /> {record.doctorName}{record.department ? ` · ${record.department}` : ""}
+              {record.doctorName}{record.department ? ` · ${record.department}` : ""}
             </span>
             <span className="mr-header-tag">
-              <CalendarDays size={13} /> {formatDate(record.visitDate)}
+              {formatDate(record.visitDate)}
             </span>
             {primaryDx && (
               <Badge tone="blue">
-                <Star size={11} /> {primaryDx.diagnosisName}
+                {primaryDx.diagnosisName}
               </Badge>
             )}
           </div>
         </div>
         <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
-          <Pencil size={14} /> Cập nhật
+          Cập nhật
         </Button>
       </div>
 
@@ -122,9 +101,9 @@ export default function MedicalRecord({
       {/* Tabs */}
       <div className="mr-tabs-wrapper" style={{ borderColor: BRAND.line }}>
         {[
-          { key: "info", label: "Thông tin khám", icon: FileText },
-          { key: "diagnosis", label: `Chẩn đoán (${diagnoses.filter((d) => d.medicalRecordId === record.medicalRecordId).length})`, icon: ClipboardList },
-          { key: "prescription", label: `Đơn thuốc (${recordPrescriptions.length})`, icon: Pill },
+          { key: "info", label: "Thông tin khám" },
+          { key: "diagnosis", label: `Chẩn đoán (${diagnoses.filter((d) => d.medicalRecordId === record.medicalRecordId).length})` },
+          { key: "prescription", label: `Đơn thuốc (${recordPrescriptions.length})` },
         ].map((t) => (
           <button
             key={t.key}
@@ -132,7 +111,7 @@ export default function MedicalRecord({
             className="mr-tab-btn"
             style={{ color: tab === t.key ? BRAND.blue : BRAND.sub }}
           >
-            <t.icon size={14} /> {t.label}
+            {t.label}
             {tab === t.key && <span className="mr-tab-indicator" style={{ backgroundColor: BRAND.blue }} />}
           </button>
         ))}
@@ -163,12 +142,12 @@ export default function MedicalRecord({
                 Các đơn thuốc đã kê cho lần khám này.
               </p>
               <Button size="sm" onClick={() => onOpenPrescriptionForm(record)}>
-                <ClipboardPlus size={15} /> Kê đơn thuốc
+                Kê đơn thuốc
               </Button>
             </div>
 
             {recordPrescriptions.length === 0 ? (
-              <EmptyState icon={Pill} title="Chưa có đơn thuốc nào" hint="Kê đơn thuốc mới cho bệnh nhân dựa trên chẩn đoán." />
+              <EmptyState title="Chưa có đơn thuốc nào" hint="Kê đơn thuốc mới cho bệnh nhân dựa trên chẩn đoán." />
             ) : (
               <table className="mr-table">
                 <thead>
@@ -189,7 +168,7 @@ export default function MedicalRecord({
                       <td style={{ color: BRAND.sub }}>{p.itemCount}</td>
                       <td className="mr-table-cell-right">
                         <Button size="sm" variant="outline" onClick={() => onOpenPrescriptionDetail(p.prescriptionId)}>
-                          Xem chi tiết <ChevronRight size={14} />
+                          Xem chi tiết 
                         </Button>
                       </td>
                     </tr>
@@ -229,7 +208,6 @@ export function NewRecordModal({ open, onClose, onCreate, defaultAppointmentId }
       open={open}
       onClose={onClose}
       title="Tạo bệnh án mới"
-      icon={ClipboardPlus}
       wide
       footer={
         <>
@@ -246,13 +224,13 @@ export function NewRecordModal({ open, onClose, onCreate, defaultAppointmentId }
               })
             }
           >
-            <Save size={15} /> Lưu bệnh án
+            Lưu bệnh án
           </Button>
         </>
       }
     >
       <div className="mr-modal-info-box" style={{ backgroundColor: BRAND.blueSoft, color: BRAND.blueDeep }}>
-        <Info size={15} className="mr-modal-info-icon" />
+        
         Nhập mã lịch hẹn có thật. Thông tin bệnh nhân và bác sĩ được lấy từ lịch hẹn trong cơ sở dữ liệu.
       </div>
       <div className="mr-modal-grid">
@@ -276,7 +254,7 @@ function EditRecordModal({ open, record, onClose, onSave }) {
   if (!form) return null;
 
   return (
-    <Modal open={open} onClose={onClose} title="Cập nhật bệnh án" icon={Pencil} wide footer={<><Button variant="ghost" onClick={onClose}>Hủy</Button><Button onClick={() => onSave(form)}><Save size={15} /> Lưu thay đổi</Button></>}>
+    <Modal open={open} onClose={onClose} title="Cập nhật bệnh án" wide footer={<><Button variant="ghost" onClick={onClose}>Hủy</Button><Button onClick={() => onSave(form)}>Lưu thay đổi</Button></>}>
       <div className="mr-modal-grid">
         <Field label="Triệu chứng"><TextArea rows={3} value={form.symptoms} onChange={(e) => setForm({ ...form, symptoms: e.target.value })} /></Field>
         <Field label="Khám lâm sàng"><TextArea rows={3} value={form.examination} onChange={(e) => setForm({ ...form, examination: e.target.value })} /></Field>

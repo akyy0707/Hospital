@@ -18,6 +18,9 @@ public partial class BillingService
     /// <summary>Tiền tố trong QR mã thanh toán để phân biệt với QR check-in.</summary>
     public const string PaymentCodeQrPrefix = "HEALHUB-PAY:";
 
+    /// <summary>Tiền tố QR nhận thuốc. Dùng chung mã với thanh toán của lượt khám, khác tiền tố để phân biệt quầy.</summary>
+    public const string PickupCodeQrPrefix = "HEALHUB-RX:";
+
     private const string BankTransferMethod = "BANK_TRANSFER";
     private const string PaymentCodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private const int PaymentCodeLength = 10;
@@ -80,6 +83,67 @@ public partial class BillingService
             EncounterId = encounter.EncounterId,
             PaymentCode = encounter.PaymentCode
         };
+    }
+
+    // =====================================================
+    // MÃ NHẬN THUỐC (SAU KHI THANH TOÁN)
+    // =====================================================
+
+    /// <summary>
+    /// Trạng thái nhận thuốc của lượt khám cho bệnh nhân đang đăng nhập.
+    /// Chỉ trả mã khi hóa đơn đã thanh toán và còn thuốc chưa nhận.
+    /// </summary>
+    public async Task<MedicinePickupResponse?> GetMedicinePickupAsync(int userId, int encounterId)
+    {
+        var encounter = await _context.Encounters
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.EncounterId == encounterId && x.Patient.UserId == userId);
+        if (encounter == null)
+            return null;
+
+        var (prescribed, dispensed) = await GetMedicineProgressAsync(encounter.EncounterId, encounter.AppointmentId);
+        var response = new MedicinePickupResponse
+        {
+            EncounterId = encounter.EncounterId,
+            PrescribedQuantity = prescribed,
+            DispensedQuantity = dispensed
+        };
+
+        if (prescribed == 0)
+            return response;
+
+        if (dispensed >= prescribed)
+        {
+            response.Status = "Collected";
+            return response;
+        }
+
+        var invoiceStatus = await _context.Invoices
+            .Where(x => x.EncounterId == encounter.EncounterId)
+            .Select(x => x.Status)
+            .FirstOrDefaultAsync();
+        if (!IsSettledForDispensing(invoiceStatus))
+        {
+            response.Status = "Unpaid";
+            return response;
+        }
+
+        var code = await GetOrCreatePaymentCodeAsync(userId, encounter.EncounterId);
+        response.Status = "Ready";
+        response.PickupCode = code?.PaymentCode;
+        return response;
+    }
+
+    /// <summary>Tổng số lượng thuốc đã kê và đã cấp (chỉ tính lần cấp Completed) của lượt khám.</summary>
+    private async Task<(int Prescribed, int Dispensed)> GetMedicineProgressAsync(int encounterId, int appointmentId)
+    {
+        var items = PrescriptionItemsOf(encounterId, appointmentId);
+        var prescribed = await items.SumAsync(x => (int?)x.Quantity) ?? 0;
+        var dispensed = await _context.DispensationItems
+            .Where(x => x.Dispensation.Status == "Completed" &&
+                        items.Select(i => i.PrescriptionItemId).Contains(x.PrescriptionItemId))
+            .SumAsync(x => (int?)x.QuantityDispensed) ?? 0;
+        return (prescribed, dispensed);
     }
 
     // =====================================================
@@ -382,6 +446,7 @@ public partial class BillingService
             : null;
     }
 
+    /// <summary>Chuẩn hóa mã thanh toán / mã nhận thuốc (chấp nhận nội dung QR có tiền tố).</summary>
     public static string? NormalizePaymentCode(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw))
@@ -390,6 +455,8 @@ public partial class BillingService
         var value = raw.Trim();
         if (value.StartsWith(PaymentCodeQrPrefix, StringComparison.OrdinalIgnoreCase))
             value = value[PaymentCodeQrPrefix.Length..];
+        else if (value.StartsWith(PickupCodeQrPrefix, StringComparison.OrdinalIgnoreCase))
+            value = value[PickupCodeQrPrefix.Length..];
 
         value = Regex.Replace(value.ToUpperInvariant(), "[^A-Z0-9]", string.Empty);
         return value.Length == PaymentCodeLength ? value : null;

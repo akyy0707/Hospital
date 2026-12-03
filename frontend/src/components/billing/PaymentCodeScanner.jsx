@@ -4,19 +4,26 @@ import { Camera, Search, X } from "lucide-react";
 import "./billing-payment.css";
 
 /**
- * Thu ngân quét QR mã thanh toán của bệnh nhân bằng camera hoặc nhập tay.
- * onSubmit(code) nhận nội dung QR thô; backend tự bỏ tiền tố HEALHUB-PAY:.
+ * Quét QR mã của bệnh nhân bằng camera hoặc nhập tay.
+ * Dùng cho thu ngân (mã thanh toán, HEALHUB-PAY:) và nhà thuốc (mã nhận thuốc, HEALHUB-RX:).
+ * onSubmit(code) nhận nội dung QR thô; backend tự bỏ tiền tố.
  */
-export default function PaymentCodeScanner({ onSubmit, busy }) {
+export default function PaymentCodeScanner({
+  onSubmit,
+  busy,
+  readerId = "cashier-payment-reader",
+  label = "Mã thanh toán",
+  placeholder = "Nhập mã thanh toán (10 ký tự)",
+}) {
     const [code, setCode] = useState("");
     const [scanning, setScanning] = useState(false);
+    const inputId = `${readerId}-input`;
 
     useEffect(() => {
         if (!scanning) return undefined;
-
         let handled = false;
         const scanner = new Html5QrcodeScanner(
-            "cashier-payment-reader",
+            readerId,
             { fps: 10, qrbox: { width: 240, height: 240 } },
             false,
         );
@@ -26,16 +33,15 @@ export default function PaymentCodeScanner({ onSubmit, busy }) {
                 handled = true;
                 scanner.clear().catch(() => {});
                 setScanning(false);
-                setCode(decodedText.replace(/^HEALHUB-PAY:/i, ""));
+                setCode(decodedText.replace(/^HEALHUB-(PAY|RX):/i, ""));
                 onSubmit(decodedText);
             },
             () => {},
         );
-
         return () => {
             scanner.clear().catch(() => {});
         };
-    }, [scanning, onSubmit]);
+    }, [scanning, onSubmit, readerId]);
 
     const submit = (event) => {
         event.preventDefault();
@@ -45,12 +51,12 @@ export default function PaymentCodeScanner({ onSubmit, busy }) {
     return (
         <div className="pay-scanner">
             <form className="pay-scanner__form" onSubmit={submit}>
-                <label htmlFor="payment-code-input" className="visually-hidden">Mã thanh toán</label>
+                <label htmlFor={inputId} className="visually-hidden">{label}</label>
                 <input
-                    id="payment-code-input"
+                    id={inputId}
                     value={code}
                     onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    placeholder="Nhập mã thanh toán (10 ký tự)"
+                    placeholder={placeholder}
                     maxLength={40}
                     autoComplete="off"
                 />
@@ -67,7 +73,7 @@ export default function PaymentCodeScanner({ onSubmit, busy }) {
                     {scanning ? "Tắt camera" : "Quét QR"}
                 </button>
             </form>
-            {scanning && <div id="cashier-payment-reader" className="pay-scanner__reader" />}
+            {scanning && <div id={readerId} className="pay-scanner__reader" />}
         </div>
     );
 }

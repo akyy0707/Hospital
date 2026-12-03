@@ -19,13 +19,67 @@ public class PharmacyService
         _notifications = notifications;
     }
 
-    public async Task<List<PharmacyPrescriptionDto>> GetQueueAsync()
+    public Task<List<PharmacyPrescriptionDto>> GetQueueAsync() => BuildQueueAsync(null);
+
+    /// <summary>
+    /// Nhà thuốc quét QR nhận thuốc của bệnh nhân (HEALHUB-RX:mã, nhập tay mã cũng được).
+    /// Trả các đơn còn thuốc chưa cấp của đúng lượt khám đó.
+    /// </summary>
+    public async Task<PharmacyPickupDto?> LookupPickupAsync(string? rawCode)
     {
-        var prescriptions = await _context.Prescriptions
+        var code = backend.Services.Billing.BillingService.NormalizePaymentCode(rawCode);
+        if (code == null)
+            return null;
+
+        var encounter = await _context.Encounters
+            .AsNoTracking()
+            .Include(e => e.Patient).ThenInclude(p => p.User)
+            .Include(e => e.Appointment)
+            .FirstOrDefaultAsync(e => e.PaymentCode == code);
+        if (encounter == null)
+            return null;
+
+        var prescriptions = await BuildQueueAsync(encounter.EncounterId);
+        var hasPrescription = await _context.Prescriptions.AnyAsync(p => p.EncounterId == encounter.EncounterId);
+        var invoiceStatus = await _context.Invoices
+            .Where(i => i.EncounterId == encounter.EncounterId)
+            .Select(i => i.Status)
+            .FirstOrDefaultAsync();
+        var paymentStatus = invoiceStatus == null
+            ? "NoInvoice"
+            : backend.Services.Billing.BillingService.IsSettledForDispensing(invoiceStatus) ? "Paid" : "Unpaid";
+
+        string? message = null;
+        if (!hasPrescription)
+            message = "Lượt khám này không có đơn thuốc.";
+        else if (prescriptions.Count == 0)
+            message = "Bệnh nhân đã nhận đủ thuốc của lượt khám này.";
+        else if (paymentStatus != "Paid")
+            message = "Hóa đơn chưa thanh toán. Mời bệnh nhân ra quầy thu ngân trước.";
+
+        return new PharmacyPickupDto
+        {
+            EncounterId = encounter.EncounterId,
+            PatientName = encounter.Patient.User.FullName,
+            AppointmentCode = encounter.Appointment.AppointmentCode,
+            PaymentStatus = paymentStatus,
+            Message = message,
+            Prescriptions = prescriptions
+        };
+    }
+
+    /// <summary>Đơn còn thuốc chưa cấp; encounterId = null lấy toàn bộ hàng đợi.</summary>
+    private async Task<List<PharmacyPrescriptionDto>> BuildQueueAsync(int? encounterId)
+    {
+        var query = _context.Prescriptions
             .Include(p => p.Patient).ThenInclude(p => p.User)
             .Include(p => p.PrescriptionItems).ThenInclude(i => i.Medicine)
             .Include(p => p.Dispensations).ThenInclude(d => d.Items)
-            .Where(p => p.EncounterId != null)
+            .Where(p => p.EncounterId != null);
+        if (encounterId.HasValue)
+            query = query.Where(p => p.EncounterId == encounterId.Value);
+
+        var prescriptions = await query
             .OrderBy(p => p.PrescriptionDate)
             .ToListAsync();
 

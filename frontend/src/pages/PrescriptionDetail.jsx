@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Pencil, Trash2, Plus, Pill } from "lucide-react";
 import { BRAND } from "../theme";
-import { Button, IconButton, Field, TextInput, Select, Modal } from "../components/ui";
+import { Button, Field, TextInput, Select, Modal } from "../components/ui";
 import { formatDate } from "../utils/format";
 import './PrescriptionDetail.css'; // Thêm import CSS
 
@@ -19,7 +18,6 @@ export default function PrescriptionDetail({ prescription, medicines, busy, onCl
       open
       onClose={onClose}
       title={`Chi tiết đơn thuốc ${prescription.prescriptionCode}`}
-      icon={Pill}
       wide
       footer={<Button variant="ghost" onClick={onClose}>Đóng</Button>}
     >
@@ -76,8 +74,10 @@ export default function PrescriptionDetail({ prescription, medicines, busy, onCl
                     <td className="pd-td pd-py3" style={{ color: BRAND.sub }}>{it.frequency || "—"}</td>
                     <td className="pd-td pd-py3" style={{ color: BRAND.sub }}>{it.duration || "—"}</td>
                     <td className="pd-td pd-py3 pd-right">
-                      <IconButton icon={Pencil} tone="blue" onClick={() => { setEditingItemId(it.prescriptionItemId); setEditForm(it); }} />
-                      <IconButton icon={Trash2} tone="red" disabled={busy} onClick={() => onRemoveItem(it.prescriptionItemId)} />
+                      <span className="pd-row-actions">
+                        <Button size="sm" variant="outline" onClick={() => { setEditingItemId(it.prescriptionItemId); setEditForm(it); }}>Sửa</Button>
+                        <Button size="sm" variant="dangerOutline" disabled={busy} onClick={() => onRemoveItem(it.prescriptionItemId)}>Xóa</Button>
+                      </span>
                     </td>
                   </>
                 )}
@@ -115,7 +115,7 @@ export default function PrescriptionDetail({ prescription, medicines, busy, onCl
         </div>
       ) : (
         <Button size="sm" variant="outline" className="pd-add-btn-trigger" disabled={availableToAdd.length === 0} onClick={() => setAddingItem(true)}>
-          <Plus size={14} /> Thêm thuốc vào đơn
+          Thêm thuốc vào đơn
         </Button>
       )}
     </Modal>

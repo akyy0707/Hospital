@@ -21,6 +21,16 @@ public class PharmacyController : ControllerBase
     [HttpGet("prescriptions")]
     public async Task<IActionResult> GetQueue() => Ok(await _service.GetQueueAsync());
 
+    // Quét QR nhận thuốc của bệnh nhân (HEALHUB-RX:<mã>) hoặc nhập tay mã 10 ký tự.
+    [HttpGet("pickup")]
+    public async Task<IActionResult> LookupPickup([FromQuery] string? code)
+    {
+        var result = await _service.LookupPickupAsync(code);
+        return result == null
+            ? NotFound(new { message = "Không tìm thấy mã nhận thuốc." })
+            : Ok(result);
+    }
+
     [HttpGet("batches/{medicineId:int}")]
     public async Task<IActionResult> GetFefoBatches(int medicineId)
         => Ok(await _service.GetFefoBatchesAsync(medicineId));

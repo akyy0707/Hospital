@@ -107,7 +107,7 @@ When `Seed__Enabled=true`, the backend creates **one account per role** from `Se
 1. The patient books → checks in (QR or reception desk) → the doctor examines, orders tests, prescribes → the doctor **closes the encounter**.
 2. The patient opens **Invoices** and shows the **payment code** to the cashier. The invoice contains service fees and prescribed medicines (visits without a prescription only have service fees).
 3. The patient pays **cash** or by **bank-transfer QR** (confirmed automatically by the SePay webhook, or manually by the cashier).
-4. Once paid, the patient collects medicines at the **pharmacy**. Unpaid prescriptions cannot be dispensed. If the pharmacy dispenses less (for example out of stock), the cashier refunds the difference.
+4. Once paid, the patient's **Invoices** page shows a **medicine pickup QR** (`HEALHUB-RX:<code>`). At the **pharmacy**, the pharmacist scans it (`GET /api/pharmacist/pickup?code=`) to open that visit's prescriptions and dispense. Unpaid prescriptions cannot be dispensed. If the pharmacy dispenses less (for example out of stock), the cashier refunds the difference.
 
 Details per role: [docs/WORKFLOWS.en.md](docs/WORKFLOWS.en.md).
 

@@ -26,8 +26,9 @@ export function Button({ children, variant = "primary", size = "md", className =
     danger: { backgroundColor: BRAND.red, color: "#fff" },
     ghost: { backgroundColor: "#fff", color: BRAND.ink },
     outline: { backgroundColor: "#fff", color: BRAND.blue, borderColor: BRAND.blue },
+    dangerOutline: { backgroundColor: "#fff", color: BRAND.red, borderColor: BRAND.red },
   };
-  const kind = variant === "ghost" ? "ghost" : variant === "outline" ? "outline" : "solid";
+  const kind = variant === "ghost" ? "ghost" : variant === "outline" || variant === "dangerOutline" ? "outline" : "solid";
   return (
     <button
       type={type}
@@ -105,9 +106,11 @@ export function Modal({ open, onClose, title, icon: Icon, children, footer, wide
 export function EmptyState({ icon: Icon, title, hint, action }) {
   return (
     <div className="ui-empty" style={{ borderColor: BRAND.line }}>
-      <span className="ui-empty__icon" style={{ backgroundColor: BRAND.blueSoft, color: BRAND.blue }}>
-        <Icon size={26} />
-      </span>
+      {Icon && (
+        <span className="ui-empty__icon" style={{ backgroundColor: BRAND.blueSoft, color: BRAND.blue }}>
+          <Icon size={26} />
+        </span>
+      )}
       <p className="ui-empty__title" style={{ color: BRAND.ink }}>
         {title}
       </p>

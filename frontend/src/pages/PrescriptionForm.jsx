@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Plus, Trash2, ClipboardPlus, Save } from "lucide-react";
 import { BRAND } from "../theme";
-import { Button, IconButton, Field, TextInput, TextArea, Select, Modal } from "../components/ui";
+import { Button, Field, TextInput, TextArea, Select, Modal } from "../components/ui";
 import { formatDate } from "../utils/format";
 import './PrescriptionForm.css'; // Thêm import CSS
 
@@ -31,7 +30,6 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
       open={open}
       onClose={onClose}
       title="Kê đơn thuốc"
-      icon={ClipboardPlus}
       wide
       footer={
         <>
@@ -45,7 +43,7 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
               })
             }
           >
-            <Save size={15} /> {busy ? "Đang lưu..." : "Lưu đơn thuốc"}
+            {busy ? "Đang lưu..." : "Lưu đơn thuốc"}
           </Button>
         </>
       }
@@ -70,7 +68,7 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
       <div className="pf-list-header">
         <p className="pf-list-title" style={{ color: BRAND.ink }}>Danh sách thuốc</p>
         <Button size="sm" variant="outline" onClick={() => setItems((prev) => [...prev, blankItem()])}>
-          <Plus size={14} /> Thêm dòng thuốc
+          Thêm dòng thuốc
         </Button>
       </div>
 
@@ -91,7 +89,7 @@ export default function PrescriptionForm({ open, medicines, records, prefillReco
               <div className="pf-col-2"><Field label="Tần suất"><TextInput value={it.frequency} onChange={(e) => updateItem(idx, { frequency: e.target.value })} placeholder="2 lần/ngày" /></Field></div>
               <div className="pf-col-1"><Field label="Số ngày"><TextInput value={it.duration} onChange={(e) => updateItem(idx, { duration: e.target.value })} placeholder="5" /></Field></div>
               <div className="pf-col-1 pf-delete-wrapper">
-                <IconButton icon={Trash2} tone="red" onClick={() => removeRow(idx)} disabled={items.length === 1} />
+                <Button size="sm" variant="dangerOutline" onClick={() => removeRow(idx)} disabled={items.length === 1}>Xóa</Button>
               </div>
               <div className="pf-col-12">
                 <TextInput value={it.instruction} onChange={(e) => updateItem(idx, { instruction: e.target.value })} placeholder="Ghi chú cách dùng (VD: uống sau ăn)" />
