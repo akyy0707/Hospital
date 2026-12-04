@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: healhub-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Jwt__Key
+        sync: false
+      - key: Jwt__Issuer
+        value: HealHub
+      - key: Jwt__Audience
+        value: HealHub
+      - key: Jwt__ExpireMinutes
+        value: "60"
+      - key: Jwt__PreviousKeys__0
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        sync: false
+      - key: Sepay__BankCode
+        value: ""
+      - key: Sepay__AccountNumber
+        value: ""
+      - key: Sepay__AccountName
+        value: ""
+      - key: Sepay__WebhookApiKey
+        sync: false
+      - key: Seed__Enabled
+        value: "true"
+      - key: Seed__SampleData
+        value: "false"
+      - key: Seed__Admin__Username
+        sync: false
+      - key: Seed__Admin__Email
+        sync: false
+      - key: Seed__Admin__FullName
+        value: HealHub Admin
+      - key: Seed__Admin__Password
+        sync: false
