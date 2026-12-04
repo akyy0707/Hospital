@@ -32,6 +32,12 @@ vi.mock("../services/billingService", () => ({
   default: { getMyInvoices: vi.fn(), getPaymentConfig: vi.fn(), getMyMedicinePickup: vi.fn(), getMyPaymentCode: vi.fn(), getMyBankTransfer: vi.fn() },
 }));
 vi.mock("../services/patientService", () => ({ default: { getMyEncounters: vi.fn() } }));
+vi.mock("../services/staffScheduleService", () => ({
+  default: {
+    getMine: vi.fn(), register: vi.fn(), cancelMine: vi.fn(), getAll: vi.fn(), getAssignees: vi.fn(),
+    assign: vi.fn(), update: vi.fn(), approve: vi.fn(), reject: vi.fn(), delete: vi.fn(),
+  },
+}));
 // Tab tài khoản nhân viên và doanh thu đã có từ trước; ở đây chỉ kiểm tra việc hiện/ẩn tab theo quyền.
 vi.mock("./staff/hr/StaffAccountsTab", () => ({ default: () => <p>Danh sách nhân viên</p> }));
 vi.mock("./staff/accounting/RevenueTab", () => ({ default: () => <p>Doanh thu hóa đơn</p> }));
@@ -41,6 +47,7 @@ const { default: payrollService } = await import("../services/payrollService");
 const { default: financeService } = await import("../services/financeService");
 const { default: billingService } = await import("../services/billingService");
 const { default: patientService } = await import("../services/patientService");
+const { default: staffScheduleService } = await import("../services/staffScheduleService");
 const { default: RolesPage } = await import("./admin/RolesPage");
 const { default: PayrollTab } = await import("./staff/hr/PayrollTab");
 const { default: ExpensesTab } = await import("./staff/accounting/ExpensesTab");
@@ -48,6 +55,8 @@ const { default: FinanceSummaryTab } = await import("./staff/accounting/FinanceS
 const { default: HrPage } = await import("./staff/HrPage");
 const { default: AccountingPage } = await import("./staff/AccountingPage");
 const { default: PatientInvoicesPage } = await import("./patient/PatientInvoicesPage");
+const { default: StaffSchedulesPage } = await import("./staff/StaffSchedulesPage");
+const { default: SalaryProfilesTab } = await import("./staff/hr/SalaryProfilesTab");
 
 const inRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
@@ -153,6 +162,33 @@ const draftPeriod = {
   items: [{ payrollItemId: 9, userId: 2, fullName: "Điều dưỡng A", roles: ["NURSE"], baseSalary: 8_000_000, allowance: 500_000, workDays: 26, bonus: 0, deduction: 0, grossPay: 8_500_000, netPay: 8_500_000 }],
 };
 
+describe("SalaryProfilesTab", () => {
+  it("lọc hồ sơ theo vai trò và phân trang danh sách", async () => {
+    const doctors = Array.from({ length: 11 }, (_, index) => ({
+      userId: index + 1,
+      fullName: `Bác sĩ ${String(index + 1).padStart(2, "0")}`,
+      username: `doctor-${index + 1}`,
+      roles: ["DOCTOR"],
+      isActive: true,
+      hasProfile: true,
+      baseSalary: 10_000_000,
+      allowance: 0,
+    }));
+    payrollService.getSalaries.mockResolvedValue([
+      { userId: 99, fullName: "Điều dưỡng A", username: "nurse-a", roles: ["NURSE"], isActive: true, hasProfile: true, baseSalary: 8_000_000, allowance: 0 },
+      ...doctors,
+    ]);
+
+    render(<SalaryProfilesTab />);
+    expect(await screen.findByText("Bác sĩ 01")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Lọc hồ sơ lương theo vai trò"), "DOCTOR");
+    expect(screen.getByText("Bác sĩ 10")).toBeInTheDocument();
+    expect(screen.queryByText("Bác sĩ 11")).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Phân trang hồ sơ lương" })).getByRole("button", { name: "Sau" }));
+    expect(screen.getByText("Bác sĩ 11")).toBeInTheDocument();
+  });
+});
+
 describe("PayrollTab", () => {
   beforeEach(() => {
     payrollService.getPeriods.mockResolvedValue([draftPeriod]);
@@ -189,6 +225,26 @@ describe("PayrollTab", () => {
     expect(await screen.findByText("Bảng lương tháng 12/2026", { exact: false })).toBeInTheDocument();
     expect(screen.queryByLabelText("Ngày công của Điều dưỡng A")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Duyệt" })).not.toBeInTheDocument();
+  });
+
+  it("lọc bảng lương theo vai trò và phân trang nhân viên", async () => {
+    const items = Array.from({ length: 11 }, (_, index) => ({
+      ...draftPeriod.items[0],
+      payrollItemId: index + 10,
+      userId: index + 10,
+      fullName: `Điều dưỡng ${String(index + 1).padStart(2, "0")}`,
+      roles: ["NURSE"],
+    }));
+    const largePeriod = { ...draftPeriod, employeeCount: items.length, items };
+    payrollService.getPeriods.mockResolvedValue([largePeriod]);
+    payrollService.getPeriod.mockResolvedValue(largePeriod);
+
+    render(<PayrollTab />);
+    expect(await screen.findByText("Điều dưỡng 01")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Lọc bảng lương theo vai trò"), "NURSE");
+    expect(screen.queryByText("Điều dưỡng 11")).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Phân trang nhân viên trong bảng lương" })).getByRole("button", { name: "Sau" }));
+    expect(screen.getByText("Điều dưỡng 11")).toBeInTheDocument();
   });
 
   it("bảng lương đã duyệt thì đánh dấu đã chi", async () => {
@@ -282,10 +338,59 @@ describe("trang nhân sự và kế toán hiện tab theo quyền", () => {
     financeService.getExpenses.mockResolvedValue([]);
   });
 
+  describe("StaffSchedulesPage", () => {
+    beforeEach(() => {
+      signIn({ role: "NURSE" });
+      staffScheduleService.getMine.mockResolvedValue([{
+        staffShiftScheduleId: 7,
+        staffUserId: 12,
+        staffName: "Điều dưỡng A",
+        username: "nurse-a",
+        roles: ["NURSE"],
+        workDate: "2027-01-15",
+        startTime: "08:00:00",
+        endTime: "16:00:00",
+        workArea: "Khoa Nội - khu A",
+        taskDetails: "Theo dõi sinh hiệu",
+        status: "Approved",
+      }]);
+    });
+
+    it("cho điều dưỡng đăng ký và xem được khu vực cùng chi tiết công việc đã phân công", async () => {
+      inRouter(<StaffSchedulesPage />);
+      expect(await screen.findByText("Khoa Nội - khu A")).toBeInTheDocument();
+      expect(screen.getByText("Theo dõi sinh hiệu")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Gửi đăng ký" })).toBeInTheDocument();
+    });
+
+    it("sắp xếp lịch theo ngày và phân trang danh sách", async () => {
+      staffScheduleService.getMine.mockResolvedValue(Array.from({ length: 11 }, (_, index) => ({
+        staffShiftScheduleId: index + 1,
+        staffUserId: 12,
+        staffName: "Điều dưỡng A",
+        username: "nurse-a",
+        roles: ["NURSE"],
+        workDate: `2027-01-${String(index + 1).padStart(2, "0")}`,
+        startTime: "08:00:00",
+        endTime: "16:00:00",
+        workArea: `Khu ${String(index + 1).padStart(2, "0")}`,
+        status: "Approved",
+      })));
+
+      inRouter(<StaffSchedulesPage />);
+      expect(await screen.findByText("Khu 01")).toBeInTheDocument();
+      expect(screen.queryByText("Khu 11")).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Sau" }));
+      expect(screen.getByText("Khu 11")).toBeInTheDocument();
+      await userEvent.selectOptions(screen.getByLabelText("Sắp xếp ngày"), "desc");
+      expect(screen.getByText("Khu 11")).toBeInTheDocument();
+    });
+  });
+
   it("trưởng phòng nhân sự thấy nhân viên, hồ sơ lương và bảng lương", () => {
     signIn({ role: "HR_MANAGER" });
     inRouter(<HrPage />);
-    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Nhân viên", "Hồ sơ lương", "Bảng lương"]);
+    expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Nhân viên", "Lịch bác sĩ", "Lịch trực", "Hồ sơ lương", "Bảng lương"]);
     expect(screen.getByText("Danh sách nhân viên")).toBeInTheDocument();
   });
 

@@ -70,6 +70,7 @@ import NursePage from "./pages/staff/NursePage";
 import TechnicianPage from "./pages/staff/TechnicianPage";
 import AccountingPage from "./pages/staff/AccountingPage";
 import HrPage from "./pages/staff/HrPage";
+import StaffSchedulesPage from "./pages/staff/StaffSchedulesPage";
 
 // =====================================================
 // APPOINTMENTS
@@ -266,9 +267,19 @@ function App() {
           <Route
             path="/hr"
             element={
-              <RequirePermission permissions={[P.STAFF_MANAGE, P.PAYROLL_MANAGE]}>
+              <RequirePermission permissions={[P.STAFF_MANAGE, P.PAYROLL_MANAGE, P.STAFF_SCHEDULES_MANAGE, P.DOCTOR_SCHEDULES_MANAGE]}>
                 <MainLayout>
                   <HrPage />
+                </MainLayout>
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/staff-schedules"
+            element={
+              <RequirePermission permissions={[P.STAFF_SCHEDULES_ACCESS, P.STAFF_SCHEDULES_MANAGE]}>
+                <MainLayout>
+                  <div className="container py-4"><StaffSchedulesPage /></div>
                 </MainLayout>
               </RequirePermission>
             }

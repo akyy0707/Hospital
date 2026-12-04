@@ -166,7 +166,7 @@ public class RoleServiceTests
         using var db = new TestDb();
         await RoleService.EnsureDefaultPermissionsAsync(db.Context);
         var hr = db.RoleId("HR_MANAGER");
-        Assert.Equal(2, await db.Context.RolePermissions.CountAsync(x => x.RoleId == hr));
+        Assert.Equal(5, await db.Context.RolePermissions.CountAsync(x => x.RoleId == hr));
 
         await db.Roles.UpdateAsync(hr, Request("HR_MANAGER", false, Permissions.StaffManage));
         await RoleService.EnsureDefaultPermissionsAsync(db.Context);

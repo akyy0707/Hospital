@@ -24,6 +24,7 @@ public class HospitalDbContext : DbContext
     public DbSet<Service> Services => Set<Service>();
 
     public DbSet<DoctorSchedule> DoctorSchedules => Set<DoctorSchedule>();
+    public DbSet<StaffShiftSchedule> StaffShiftSchedules => Set<StaffShiftSchedule>();
     public DbSet<AppointmentSlot> AppointmentSlots => Set<AppointmentSlot>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
@@ -350,6 +351,21 @@ public class HospitalDbContext : DbContext
             entity.HasOne(x => x.Doctor)
                 .WithMany(x => x.DoctorSchedules)
                 .HasForeignKey(x => x.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<StaffShiftSchedule>(entity =>
+        {
+            entity.HasKey(x => x.StaffShiftScheduleId);
+            entity.HasIndex(x => new { x.StaffUserId, x.WorkDate });
+            entity.Property(x => x.WorkArea).HasMaxLength(150);
+            entity.Property(x => x.TaskDetails).HasMaxLength(1000);
+            entity.Property(x => x.StaffNote).HasMaxLength(500);
+            entity.Property(x => x.HrNote).HasMaxLength(500);
+            entity.Property(x => x.Status).HasMaxLength(20).IsRequired();
+            entity.HasOne(x => x.StaffUser)
+                .WithMany()
+                .HasForeignKey(x => x.StaffUserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

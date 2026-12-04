@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import appointmentService from "../../services/appointmentService";
 import medicalModuleService from "../../services/medicalModuleService";
+import PageTabs from "../../components/PageTabs";
+import StaffSchedulesPage from "./StaffSchedulesPage";
 
 const ITEM_STATUS = {
     Pending: "Đang chờ",
@@ -94,7 +96,7 @@ function EncounterRow({ encounter }) {
     );
 }
 
-export default function NursePage() {
+function NurseQueueTab() {
     const [encounters, setEncounters] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -119,10 +121,6 @@ export default function NursePage() {
 
     return (
         <div className="container py-4">
-            <div className="mb-4">
-                <h1 className="h3 fw-bold mb-1">Khu vực điều dưỡng</h1>
-                <p className="text-secondary mb-0">Bệnh nhân đã check-in đang chờ khám và các chỉ định cần thực hiện.</p>
-            </div>
             {error && <div className="alert alert-danger">{error}</div>}
             {loading ? (
                 <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>
@@ -133,6 +131,24 @@ export default function NursePage() {
                     <EncounterRow key={encounter.encounterId} encounter={encounter} />
                 ))
             )}
+        </div>
+    );
+}
+
+export default function NursePage() {
+    return (
+        <div className="container py-4">
+            <div className="mb-4">
+                <h1 className="h3 fw-bold mb-1">Khu vực điều dưỡng</h1>
+                <p className="text-secondary mb-0">Hàng đợi bệnh nhân, đăng ký lịch trực và xem khu vực được phân công.</p>
+            </div>
+            <PageTabs
+                ariaLabel="Chức năng điều dưỡng"
+                tabs={[
+                    { key: "queue", label: "Hàng đợi", render: () => <NurseQueueTab /> },
+                    { key: "schedules", label: "Lịch trực", render: () => <StaffSchedulesPage /> },
+                ]}
+            />
         </div>
     );
 }

@@ -1821,6 +1821,54 @@ namespace backend.Migrations
                     b.ToTable("ServiceOrderItems");
                 });
 
+            modelBuilder.Entity("backend.Models.StaffShiftSchedule", b =>
+                {
+                    b.Property<int>("StaffShiftScheduleId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("StaffShiftScheduleId"));
+
+                    b.Property<TimeSpan>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("HrNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("StaffNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("StaffUserId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeSpan>("StartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TaskDetails")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("WorkArea")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<DateOnly>("WorkDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("StaffShiftScheduleId");
+
+                    b.HasIndex("StaffUserId", "WorkDate");
+
+                    b.ToTable("StaffShiftSchedules");
+                });
+
             modelBuilder.Entity("backend.Models.StockTransaction", b =>
                 {
                     b.Property<int>("StockTransactionId")
@@ -2629,6 +2677,17 @@ namespace backend.Migrations
                         .IsRequired();
 
                     b.Navigation("ServiceOrder");
+                });
+
+            modelBuilder.Entity("backend.Models.StaffShiftSchedule", b =>
+                {
+                    b.HasOne("backend.Models.User", "StaffUser")
+                        .WithMany()
+                        .HasForeignKey("StaffUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("StaffUser");
                 });
 
             modelBuilder.Entity("backend.Models.StockTransaction", b =>
