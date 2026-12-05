@@ -8,8 +8,6 @@ import Pagination from "../../components/Pagination";
 import doctorService from "../../services/doctorService";
 import departmentService from "../../services/departmentService";
 
-const PAGE_SIZE = 10;
-
 function Doctors() {
     const navigate = useNavigate();
 
@@ -22,6 +20,7 @@ function Doctors() {
 
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
 
     const loadData = useCallback(async () => {
         try {
@@ -53,11 +52,11 @@ function Doctors() {
     }, [loadData]);
 
 
-    const totalPages = Math.ceil(doctors.length / PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(doctors.length / pageSize));
     const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
     const pageDoctors = doctors.slice(
-        (displayPage - 1) * PAGE_SIZE,
-        displayPage * PAGE_SIZE
+        (displayPage - 1) * pageSize,
+        displayPage * pageSize
     );
 
     const handleSubmit = async (data) => {
@@ -132,7 +131,7 @@ function Doctors() {
                     <>
                         <DoctorTable
                             doctors={pageDoctors}
-                            indexOffset={(displayPage - 1) * PAGE_SIZE}
+                            indexOffset={(displayPage - 1) * pageSize}
                             onEdit={setEditingDoctor}
                             onDelete={handleDelete}
                             onView={(id) =>
@@ -140,12 +139,12 @@ function Doctors() {
                             }
                         />
                         <Pagination
-                            currentPage={displayPage}
-                            pageSize={PAGE_SIZE}
                             totalItems={doctors.length}
+                            page={displayPage}
+                            pageSize={pageSize}
                             onPageChange={setCurrentPage}
-                            ariaLabel="Phân trang bác sĩ"
-                            itemLabel="bác sĩ"
+                            onPageSizeChange={setPageSize}
+                            label="bác sĩ"
                         />
                     </>
                 )}

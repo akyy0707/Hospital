@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { Routes, Route, MemoryRouter } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import AppSelect from "./AppSelect";
+import Pagination from "./Pagination";
 import { Badge, Button, EmptyState, Field, InfoBlock, Modal, Select, TextInput, Toast } from "./ui";
 import RequirePermission from "./RequirePermission";
 import PageTabs from "./PageTabs";
@@ -47,6 +48,31 @@ describe("AppSelect", () => {
   it("className áp cho khung ngoài", () => {
     const { container } = renderSelect({ className: "w-auto" });
     expect(container.firstChild).toHaveClass("w-auto");
+  });
+});
+
+describe("Pagination", () => {
+  it("uses the current page and page size to navigate and update the range", async () => {
+    const onPageChange = vi.fn();
+    const onPageSizeChange = vi.fn();
+    render(
+      <Pagination
+        totalItems={21}
+        page={2}
+        pageSize={10}
+        onPageChange={onPageChange}
+        onPageSizeChange={onPageSizeChange}
+        label="người dùng"
+      />,
+    );
+
+    expect(screen.getByText("11–20 / 21")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Sau" }));
+    expect(onPageChange).toHaveBeenCalledWith(3);
+
+    await userEvent.selectOptions(screen.getByLabelText("Dòng/trang"), "25");
+    expect(onPageSizeChange).toHaveBeenCalledWith(25);
+    expect(onPageChange).toHaveBeenCalledWith(1);
   });
 });
 

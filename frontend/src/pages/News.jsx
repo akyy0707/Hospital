@@ -23,6 +23,7 @@ function News() {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -107,11 +108,11 @@ function News() {
             return matchSearch && matchCategory;
         });
     }, [news, search, category]);
-    const totalPages = Math.ceil(filteredNews.length / PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(filteredNews.length / pageSize));
     const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
     const pageNews = filteredNews.slice(
-        (displayPage - 1) * PAGE_SIZE,
-        displayPage * PAGE_SIZE
+        (displayPage - 1) * pageSize,
+        displayPage * pageSize
     );
 
     // =========================
@@ -441,19 +442,20 @@ function News() {
                     )}
                 {!loading && filteredNews.length > 0 && (
                     <Pagination
-                        currentPage={displayPage}
-                        pageSize={PAGE_SIZE}
                         totalItems={filteredNews.length}
+                        page={displayPage}
+                        pageSize={pageSize}
                         onPageChange={setCurrentPage}
-                        ariaLabel="Phân trang tin tức"
-                        itemLabel="tin tức"
+                        onPageSizeChange={setPageSize}
+                        pageSizeOptions={[6, 12, 24]}
+                        label="tin tức"
                     />
                 )}
             </main>
 
             {/* ================= ADD MODAL ================= */}
             {showAddModal && (
-                <div className="custom-modal">
+                <div className="custom-modal admin-content-form">
                     <div
                         className="modal-backdrop-custom"
                         onClick={() =>
@@ -461,9 +463,9 @@ function News() {
                         }
                     ></div>
 
-                    <div className="custom-modal-dialog modal-lg">
+                    <div className="custom-modal-dialog modal-lg admin-content-form__dialog">
                         <form
-                            className="custom-modal-content"
+                            className="custom-modal-content admin-content-form__panel"
                             onSubmit={handleSubmit}
                         >
                             <div className="modal-header">

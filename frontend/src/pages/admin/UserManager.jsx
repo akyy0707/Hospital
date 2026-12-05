@@ -37,6 +37,7 @@ function UserManager() {
 
     const [search, setSearch] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
 
     const [loading, setLoading] = useState(true);
 
@@ -398,11 +399,11 @@ function UserManager() {
             );
         }
     );
-    const totalPages = Math.ceil(filteredUsers.length / PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(filteredUsers.length / pageSize));
     const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
     const pageUsers = filteredUsers.slice(
-        (displayPage - 1) * PAGE_SIZE,
-        displayPage * PAGE_SIZE
+        (displayPage - 1) * pageSize,
+        displayPage * pageSize
     );
 
     return (
@@ -695,12 +696,12 @@ function UserManager() {
                     {!loading && filteredUsers.length > 0 && (
                         <div className="px-4 pb-4">
                             <Pagination
-                                currentPage={displayPage}
-                                pageSize={PAGE_SIZE}
                                 totalItems={filteredUsers.length}
+                                page={displayPage}
+                                pageSize={pageSize}
                                 onPageChange={setCurrentPage}
-                                ariaLabel="Phân trang người dùng"
-                                itemLabel="người dùng"
+                                onPageSizeChange={setPageSize}
+                                label="người dùng"
                             />
                         </div>
                     )}

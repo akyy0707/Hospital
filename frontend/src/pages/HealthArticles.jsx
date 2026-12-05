@@ -17,6 +17,7 @@ function HealthArticles() {
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -98,11 +99,11 @@ function HealthArticles() {
             return matchSearch && matchCategory;
         });
     }, [articles, search, category]);
-    const totalPages = Math.ceil(filteredArticles.length / PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(filteredArticles.length / pageSize));
     const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
     const pageArticles = filteredArticles.slice(
-        (displayPage - 1) * PAGE_SIZE,
-        displayPage * PAGE_SIZE
+        (displayPage - 1) * pageSize,
+        displayPage * pageSize
     );
 
     // =========================
@@ -420,27 +421,28 @@ function HealthArticles() {
                 )}
                 {!loading && filteredArticles.length > 0 && (
                     <Pagination
-                        currentPage={displayPage}
-                        pageSize={PAGE_SIZE}
                         totalItems={filteredArticles.length}
+                        page={displayPage}
+                        pageSize={pageSize}
                         onPageChange={setCurrentPage}
-                        ariaLabel="Phân trang bài viết sức khỏe"
-                        itemLabel="bài viết"
+                        onPageSizeChange={setPageSize}
+                        pageSizeOptions={[6, 12, 24]}
+                        label="bài viết sức khỏe"
                     />
                 )}
             </main>
 
             {/* ADD MODAL */}
             {showAddModal && (
-                <div className="custom-modal">
+                <div className="custom-modal admin-content-form">
                     <div
                         className="modal-backdrop-custom"
                         onClick={() => setShowAddModal(false)}
                     ></div>
 
-                    <div className="custom-modal-dialog modal-lg">
+                    <div className="custom-modal-dialog modal-lg admin-content-form__dialog">
                         <form
-                            className="custom-modal-content"
+                            className="custom-modal-content admin-content-form__panel"
                             onSubmit={handleSubmit}
                         >
                             <div className="modal-header">

@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import appointmentSlotService from "../../services/appointmentSlotService";
 import doctorScheduleService from "../../services/doctorScheduleService";
 import AppSelect from "../../components/AppSelect";
+import Pagination from "../../components/Pagination";
 
 const PAGE_SIZE = 10;
 
@@ -56,6 +57,7 @@ function AppointmentSlotsPage() {
     const [schedules, setSchedules] = useState([]);
     const [selectedDoctorId, setSelectedDoctorId] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
     const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
     const [form, setForm] = useState(emptyForm);
     const [editingSlotId, setEditingSlotId] = useState(null);
@@ -106,12 +108,6 @@ function AppointmentSlotsPage() {
     const filteredSlots = slots.filter((slot) =>
         !selectedDoctorId || String(slot.doctorId) === selectedDoctorId
     );
-    const totalPages = Math.ceil(filteredSlots.length / PAGE_SIZE);
-    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
-    const pageSlots = filteredSlots.slice(
-        (displayPage - 1) * PAGE_SIZE,
-        displayPage * PAGE_SIZE
-    );
     const weekDates = weekDays.map((day, index) => {
         const date = new Date(weekStart);
         date.setDate(weekStart.getDate() + index);
@@ -129,12 +125,19 @@ function AppointmentSlotsPage() {
             first.slotDate.localeCompare(second.slotDate) ||
             first.startTime.localeCompare(second.startTime)
         );
+    const totalPages = Math.max(1, Math.ceil(visibleSlots.length / pageSize));
+    const displayPage = Math.min(currentPage, totalPages);
+    const pageSlots = visibleSlots.slice(
+        (displayPage - 1) * pageSize,
+        displayPage * pageSize
+    );
     const moveWeek = (offset) => {
         setWeekStart((current) => {
             const next = new Date(current);
             next.setDate(next.getDate() + offset * 7);
             return next;
         });
+        setCurrentPage(1);
     };
 
     const handleScheduleChange = (event) => {
@@ -393,8 +396,8 @@ function AppointmentSlotsPage() {
                     <div className="card-header bg-white py-3"><h2 className="h5 fw-bold mb-0">Danh sách slot trong tuần ({weekRangeLabel})</h2></div>
                     {loading ? (
                         <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>
-                    ) : filteredSlots.length === 0 ? (
-                        <p className="text-center text-secondary py-5 mb-0">Chưa có appointment slot.</p>
+                    ) : visibleSlots.length === 0 ? (
+                        <p className="text-center text-secondary py-5 mb-0">Không có appointment slot trong tuần này.</p>
                     ) : (
                         <>
                             <div className="table-responsive">
@@ -419,38 +422,16 @@ function AppointmentSlotsPage() {
                                     </tbody>
                                 </table>
                             </div>
-                            <nav className="border-top p-3" aria-label="Phân trang appointment slot">
-                                <ul className="pagination pagination-sm justify-content-end align-items-center mb-0">
-                                    <li className={`page-item ${displayPage === 1 ? "disabled" : ""}`}>
-                                        <button
-                                            type="button"
-                                            className="page-link"
-                                            onClick={() => setCurrentPage(Math.max(1, displayPage - 1))}
-                                            disabled={displayPage === 1}
-                                        >
-                                            Trước
-                                        </button>
-                                    </li>
-                                    <li className="page-item disabled" aria-current="page">
-                                        <span className="page-link">
-                                            Trang {displayPage} / {totalPages}
-                                        </span>
-                                    </li>
-                                    <li className={`page-item ${displayPage === totalPages ? "disabled" : ""}`}>
-                                        <button
-                                            type="button"
-                                            className="page-link"
-                                            onClick={() => setCurrentPage(Math.min(totalPages, displayPage + 1))}
-                                            disabled={displayPage === totalPages}
-                                        >
-                                            Sau
-                                        </button>
-                                    </li>
-                                </ul>
-                                <p className="small text-secondary text-end mb-0 mt-2">
-                                    Hiển thị {Math.min((displayPage - 1) * PAGE_SIZE + 1, filteredSlots.length)}–{Math.min(displayPage * PAGE_SIZE, filteredSlots.length)} trên {filteredSlots.length} slot
-                                </p>
-                            </nav>
+                            <div className="border-top p-3">
+                                <Pagination
+                                    totalItems={visibleSlots.length}
+                                    page={displayPage}
+                                    pageSize={pageSize}
+                                    onPageChange={setCurrentPage}
+                                    onPageSizeChange={setPageSize}
+                                    label="appointment slot trong tuần"
+                                />
+                            </div>
                         </>
                     )}
                 </section>

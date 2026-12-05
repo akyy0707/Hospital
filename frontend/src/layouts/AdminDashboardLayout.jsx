@@ -5,6 +5,7 @@ import AdminSidebar from "../components/admin/AdminSidebar";
 import AdminHeader from "../components/admin/AdminHeader";
 
 import "../styles/admin/admin-layout.css";
+import "../styles/admin/admin-content-form.css";
 
 function AdminDashboardLayout({ children }) {
     const [isSidebarOpen, setIsSidebarOpen] =

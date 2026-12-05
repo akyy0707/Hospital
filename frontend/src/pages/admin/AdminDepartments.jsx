@@ -14,6 +14,7 @@ function AdminDepartments() {
     const [editingDepartment, setEditingDepartment] = useState(null);
     const [loading, setLoading] = useState(true);
     const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(PAGE_SIZE);
     const [error, setError] = useState("");
 
     const loadDepartments = useCallback(async () => {
@@ -39,11 +40,11 @@ function AdminDepartments() {
     }, [loadDepartments]);
 
 
-    const totalPages = Math.ceil(departments.length / PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(departments.length / pageSize));
     const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
     const pageDepartments = departments.slice(
-        (displayPage - 1) * PAGE_SIZE,
-        displayPage * PAGE_SIZE
+        (displayPage - 1) * pageSize,
+        displayPage * pageSize
     );
 
     const handleSubmit = async (data) => {
@@ -122,18 +123,18 @@ function AdminDepartments() {
                 <>
                     <DepartmentTable
                         departments={pageDepartments}
-                        indexOffset={(displayPage - 1) * PAGE_SIZE}
+                        indexOffset={(displayPage - 1) * pageSize}
                         onEdit={setEditingDepartment}
                         onDelete={handleDelete}
                         onView={(id) => navigate(`/admin/departments/${id}`)}
                     />
                     <Pagination
-                        currentPage={displayPage}
-                        pageSize={PAGE_SIZE}
                         totalItems={departments.length}
+                        page={displayPage}
+                        pageSize={pageSize}
                         onPageChange={setCurrentPage}
-                        ariaLabel="Phân trang chuyên khoa"
-                        itemLabel="chuyên khoa"
+                        onPageSizeChange={setPageSize}
+                        label="chuyên khoa"
                     />
                 </>
             )}

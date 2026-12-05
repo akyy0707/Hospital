@@ -24,7 +24,7 @@ const menuItems = [
     { name: "Tổng quan", path: "/admin", icon: LayoutDashboard, permissions: [P.USERS_MANAGE] },
     { name: "Người dùng", path: "/admin/users", icon: Users, permissions: [P.USERS_MANAGE] },
     { name: "Phân quyền", path: "/admin/roles", icon: ShieldCheck, permissions: [P.ROLES_MANAGE] },
-    { name: "Nhân sự & lương", path: "/hr", icon: BriefcaseBusiness, permissions: [P.STAFF_MANAGE, P.PAYROLL_MANAGE] },
+    { name: "Nhân sự & lương", path: "/hr", icon: BriefcaseBusiness, permissions: [P.STAFF_MANAGE, P.PAYROLL_MANAGE, P.STAFF_SCHEDULES_MANAGE, P.DOCTOR_SCHEDULES_MANAGE] },
     { name: "Kế toán thu/chi", path: "/accounting", icon: Wallet, permissions: [P.REPORTS_FINANCE, P.EXPENSES_MANAGE] },
     { name: "Tin tức", path: "/news", icon: Newspaper, permissions: [P.CONTENT_MANAGE] },
     { name: "Bài viết sức khỏe", path: "/health-articles", icon: HeartPulse, permissions: [P.CONTENT_MANAGE] },
