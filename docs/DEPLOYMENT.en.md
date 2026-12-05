@@ -26,6 +26,27 @@ Browser ──HTTP(S)──> frontend (nginx :80)
 | `docker-compose.yml` | The `db`, `backend` and `frontend` services |
 | `.env.example` (repo root) | Template for docker compose configuration |
 
+## Quick deploy: Render + Vercel
+
+The sample configurations are in `deploy/render.yaml`, `deploy/vercel.json`, and `deploy/docker-compose.prod.yml`. The backend requires SQL Server, so provide an external SQL Server reachable from Render; the Blueprint does not create a database.
+
+1. Create a Vercel project from the repository, set **Root Directory** to `frontend`, and note its assigned domain. Vercel reads `frontend/vercel.json` from the project root; the copy in `deploy/` is kept as a matching reference.
+2. Create a Render Blueprint from the same repository and select `deploy/render.yaml`. Enter the SQL Server connection string, a `Jwt__Key` (at least 32 characters), the Vercel domain for `Cors__AllowedOrigins__0`, and the admin seed details. `Seed__Enabled` is on to create the initial admin account; turn it off in Render after signing in and changing the password.
+3. Add `VITE_API_URL=https://<service-name>.onrender.com/api` to the Vercel Production environment, then redeploy.
+4. Set Render's `Cors__AllowedOrigins__0` to the exact Vercel origin (for example `https://healhub.vercel.app`, without a trailing slash), then check `https://<service-name>.onrender.com/health`.
+
+Render Free may spin down an idle service, and its filesystem is not persistent across deploys. Store uploaded images externally or configure a suitable persistent disk; keep SQL Server data in a database service with its own backups.
+
+### Self-host with Docker Compose production
+
+Create a root `.env` from the sample, set `MSSQL_SA_PASSWORD`, `Jwt__Key`, and the required seed/CORS settings, then run:
+
+```powershell
+docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
+```
+
+On a server, set published `BACKEND_IMAGE` and `FRONTEND_IMAGE` values in `.env`, then run `docker compose --env-file .env -f deploy/docker-compose.prod.yml pull` and `up -d`. SQL Server defaults to `Express` in this production config; only the frontend publishes a host port, and database/uploads are stored in named volumes.
+
 ## 1. Run with Docker on a local machine
 
 Requires Docker Desktop (or Docker Engine) with Compose v2.

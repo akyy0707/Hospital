@@ -2,12 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import payrollService from "../../../services/payrollService";
 import { getApiErrorMessage } from "../../../services/api";
 import { formatMoney } from "../../../utils/format";
+import Pagination from "../../../components/Pagination";
 
 /** Hồ sơ lương: lương cơ bản và phụ cấp cố định của từng nhân viên (kể cả bác sĩ). */
 export default function SalaryProfilesTab() {
   const [rows, setRows] = useState([]);
   const [edits, setEdits] = useState({});
   const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("All");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -58,8 +63,14 @@ export default function SalaryProfilesTab() {
   };
 
   const keyword = search.trim().toLowerCase();
+  const roleOptions = [...new Set(rows.flatMap((row) => row.roles || []))].sort();
   const visible = rows.filter((row) =>
-    !keyword || row.fullName.toLowerCase().includes(keyword) || row.username.toLowerCase().includes(keyword));
+    (!keyword || row.fullName.toLowerCase().includes(keyword) || row.username.toLowerCase().includes(keyword)) &&
+    (roleFilter === "All" || (row.roles || []).includes(roleFilter)) &&
+    (statusFilter === "All" || (statusFilter === "Active" ? row.isActive : !row.isActive)));
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageRows = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const missing = rows.filter((row) => !row.hasProfile && row.isActive).length;
 
   return (
@@ -73,8 +84,21 @@ export default function SalaryProfilesTab() {
               {missing > 0 && <> Còn <strong>{missing}</strong> nhân viên chưa khai báo lương.</>}
             </p>
           </div>
-          <input className="form-control w-auto" placeholder="Tìm nhân viên" aria-label="Tìm nhân viên"
-            value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div className="d-flex flex-wrap gap-2">
+            <input className="form-control w-auto" placeholder="Tìm nhân viên" aria-label="Tìm nhân viên"
+              value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+            <select className="form-select w-auto" aria-label="Lọc hồ sơ lương theo vai trò"
+              value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
+              <option value="All">Tất cả vai trò</option>
+              {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
+            </select>
+            <select className="form-select w-auto" aria-label="Lọc hồ sơ lương theo trạng thái"
+              value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+              <option value="All">Tất cả trạng thái</option>
+              <option value="Active">Đang hoạt động</option>
+              <option value="Inactive">Đã khóa</option>
+            </select>
+          </div>
         </div>
         {notice && <div className={`alert alert-${notice.type}`}>{notice.message}</div>}
         {loading ? (
@@ -88,7 +112,7 @@ export default function SalaryProfilesTab() {
               <tbody>
                 {visible.length === 0 ? (
                   <tr><td colSpan="5" className="text-center text-secondary py-4">Không có nhân viên.</td></tr>
-                ) : visible.map((row) => (
+                ) : pageRows.map((row) => (
                   <tr key={row.userId} className={row.isActive ? "" : "text-secondary"}>
                     <td>
                       <strong>{row.fullName}</strong>
@@ -117,6 +141,16 @@ export default function SalaryProfilesTab() {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && (
+          <Pagination
+            totalItems={visible.length}
+            page={currentPage}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={setPageSize}
+            label="hồ sơ lương"
+          />
         )}
       </div>
     </section>

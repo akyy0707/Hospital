@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import payrollService, { PAYROLL_STATUS_LABEL, computePay } from "../../../services/payrollService";
 import { getApiErrorMessage } from "../../../services/api";
 import { formatMoney } from "../../../utils/format";
+import Pagination from "../../../components/Pagination";
 
 const STATUS_CLASS = { Draft: "text-bg-warning", Approved: "text-bg-primary", Paid: "text-bg-success" };
 
@@ -15,6 +16,12 @@ export default function PayrollTab() {
   const [period, setPeriod] = useState(null);
   const [form, setForm] = useState({ ...defaultMonth(), standardWorkDays: 26 });
   const [edits, setEdits] = useState({});
+  const [employeeSearch, setEmployeeSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [periodPage, setPeriodPage] = useState(1);
+  const [periodPageSize, setPeriodPageSize] = useState(5);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState(null);
@@ -27,6 +34,7 @@ export default function PayrollTab() {
 
   const openPeriod = useCallback(async (periodId) => {
     setEdits({});
+    setPage(1);
     setPeriod(await payrollService.getPeriod(periodId));
   }, []);
 
@@ -53,6 +61,8 @@ export default function PayrollTab() {
       if (result?.payrollPeriodId) {
         setEdits({});
         setPeriod(result);
+        setPage(1);
+        setPeriodPage(1);
       }
       setNotice({ type: "success", message });
       return result;
@@ -108,6 +118,19 @@ export default function PayrollTab() {
     }
   };
 
+  const periodCount = Math.max(1, Math.ceil(periods.length / periodPageSize));
+  const currentPeriodPage = Math.min(periodPage, periodCount);
+  const periodRows = periods.slice((currentPeriodPage - 1) * periodPageSize, currentPeriodPage * periodPageSize);
+  const items = period?.items || [];
+  const keyword = employeeSearch.trim().toLowerCase();
+  const roleOptions = [...new Set(items.flatMap((item) => item.roles || []))].sort();
+  const filteredItems = items.filter((item) =>
+    (!keyword || item.fullName.toLowerCase().includes(keyword)) &&
+    (roleFilter === "All" || (item.roles || []).includes(roleFilter)));
+  const itemPageCount = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const currentItemPage = Math.min(page, itemPageCount);
+  const pageItems = filteredItems.slice((currentItemPage - 1) * pageSize, currentItemPage * pageSize);
+
   if (loading) {
     return <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>;
   }
@@ -140,7 +163,7 @@ export default function PayrollTab() {
         </form>
         <div className="list-group" aria-label="Các bảng lương">
           {periods.length === 0 && <p className="text-secondary small">Chưa có bảng lương nào.</p>}
-          {periods.map((p) => (
+          {periodRows.map((p) => (
             <button key={p.payrollPeriodId} type="button"
               className={`list-group-item list-group-item-action ${period?.payrollPeriodId === p.payrollPeriodId ? "active" : ""}`}
               onClick={() => openPeriod(p.payrollPeriodId)}>
@@ -151,6 +174,15 @@ export default function PayrollTab() {
               <small>{p.employeeCount} người · {formatMoney(p.totalNet)}</small>
             </button>
           ))}
+          <Pagination
+            totalItems={periods.length}
+            page={currentPeriodPage}
+            pageSize={periodPageSize}
+            pageSizeOptions={[5, 10, 25]}
+            onPageChange={setPeriodPage}
+            onPageSizeChange={setPeriodPageSize}
+            label="các bảng lương"
+          />
         </div>
       </div>
 
@@ -201,6 +233,28 @@ export default function PayrollTab() {
                 </div>
               </div>
 
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                <input
+                  className="form-control w-auto"
+                  placeholder="Tìm nhân viên"
+                  aria-label="Tìm nhân viên trong bảng lương"
+                  value={employeeSearch}
+                  onChange={(event) => { setEmployeeSearch(event.target.value); setPage(1); }}
+                />
+                <select
+                  className="form-select w-auto"
+                  aria-label="Lọc bảng lương theo vai trò"
+                  value={roleFilter}
+                  onChange={(event) => { setRoleFilter(event.target.value); setPage(1); }}
+                >
+                  <option value="All">Tất cả vai trò</option>
+                  {roleOptions.map((role) => <option key={role} value={role}>{role}</option>)}
+                </select>
+                <span className="small text-secondary align-self-center">
+                  Hiển thị {filteredItems.length} / {items.length} nhân viên
+                </span>
+              </div>
+
               <div className="table-responsive">
                 <table className="table table-sm align-middle">
                   <thead className="table-light">
@@ -211,7 +265,7 @@ export default function PayrollTab() {
                     </tr>
                   </thead>
                   <tbody>
-                    {period.items.map((item) => {
+                    {pageItems.map((item) => {
                       const dirty = edits[item.payrollItemId] !== undefined;
                       const preview = computePay({
                         baseSalary: item.baseSalary,
@@ -257,7 +311,7 @@ export default function PayrollTab() {
                   </tbody>
                   <tfoot>
                     <tr className="fw-bold">
-                      <td colSpan="5">Tổng ({period.employeeCount} người)</td>
+                      <td colSpan="5">Tổng cả kỳ ({period.employeeCount} người)</td>
                       <td className="text-end">{formatMoney(period.totalDeduction)}</td>
                       <td className="text-end">{formatMoney(period.totalNet)}</td>
                       {isDraft && <td />}
@@ -265,6 +319,14 @@ export default function PayrollTab() {
                   </tfoot>
                 </table>
               </div>
+              <Pagination
+                totalItems={filteredItems.length}
+                page={currentItemPage}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+                label="nhân viên trong bảng lương"
+              />
             </div>
           </section>
         )}

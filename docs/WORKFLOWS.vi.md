@@ -86,6 +86,15 @@ Trạng thái chính:
 
 - Tạo tài khoản, khóa/mở khóa, đổi vai trò cho: lễ tân, điều dưỡng, kỹ thuật viên, dược sĩ, thu ngân, kế toán.
 - Không thao tác được tài khoản quản trị, bác sĩ, bệnh nhân hay trưởng phòng nhân sự khác (server chặn, trả 403).
+- Danh sách nhân sự và hồ sơ lương lọc được theo vai trò/trạng thái; bảng lương lọc theo tên/vai trò. Các danh sách có phân trang.
+- Quản lý đăng ký lịch khám định kỳ của bác sĩ (duyệt/từ chối, sửa, hủy hoặc xóa); lịch trực nhân viên có thể được phân công theo ngày, giờ, khu vực và chi tiết công việc.
+- Lịch bác sĩ có lọc bác sĩ/trạng thái, sắp xếp theo thứ trong tuần và phân trang. Trang **Lịch trực** lọc theo nhân viên, vai trò, trạng thái, khoảng ngày; sắp xếp theo ngày và phân trang.
+- Xem, sửa, xóa, duyệt/từ chối đăng ký ca; phân công hoặc thay đổi ngày, giờ, khu vực và chi tiết công việc cho nhân viên trong trang **Lịch trực**.
+
+## Nhân viên và bác sĩ – `/staff-schedules`
+
+- Bác sĩ, điều dưỡng và nhân viên hỗ trợ đăng ký ca làm; đăng ký chờ phòng nhân sự duyệt.
+- Sau khi duyệt, nhân viên xem được ngày/giờ, khu vực hoặc khoa, chi tiết công việc và ghi chú phân công. Nhân viên chỉ xem và hủy đăng ký đang chờ của chính mình.
 
 ## Quản trị (`ADMIN`) – `/admin`
 

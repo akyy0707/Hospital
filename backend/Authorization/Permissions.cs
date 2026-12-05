@@ -38,6 +38,9 @@ public static class Permissions
     // Nhân sự
     public const string StaffManage = "staff.manage";
     public const string PayrollManage = "payroll.manage";
+    public const string StaffSchedulesAccess = "staff-schedules.access";
+    public const string StaffSchedulesManage = "staff-schedules.manage";
+    public const string DoctorSchedulesManage = "doctor-schedules.manage";
 
     // Tài chính
     public const string BillingView = "billing.view";
@@ -89,7 +92,7 @@ public static class Permissions
         new(CatalogManage, GAdmin, "Quản lý khoa, bác sĩ",
             "Thêm, sửa, xóa khoa và hồ sơ bác sĩ.", []),
         new(SchedulesManage, GAdmin, "Quản lý lịch làm việc",
-            "Duyệt, từ chối lịch bác sĩ và quản lý slot khám.", []),
+            "Quản lý slot khám được tạo từ lịch bác sĩ.", []),
         new(ContentManage, GAdmin, "Đăng tin tức, bài viết",
             "Viết, sửa, xóa tin tức và bài viết sức khỏe, xem bản nháp.", []),
         new(NotificationsSend, GAdmin, "Gửi thông báo",
@@ -99,6 +102,12 @@ public static class Permissions
             "Tạo, khóa/mở và đổi vai trò cho nhân viên thuộc các vai trò do phòng nhân sự quản lý.", ["HR_MANAGER"]),
         new(PayrollManage, GHr, "Tính lương",
             "Hồ sơ lương, lập bảng lương tháng, duyệt và chi trả.", ["HR_MANAGER"]),
+        new(StaffSchedulesAccess, GHr, "Đăng ký và xem lịch trực",
+            "Nhân viên đăng ký ca làm và xem phân công khu vực, công việc.", ["HR_MANAGER", "DOCTOR", "NURSE", "RECEPTIONIST", "TECHNICIAN", "PHARMACIST", "CASHIER", "ACCOUNTANT"]),
+        new(StaffSchedulesManage, GHr, "Quản lý lịch trực nhân viên",
+            "Phòng nhân sự xem, duyệt, điều chỉnh, xóa và phân công ca làm cho nhân viên.", ["HR_MANAGER"]),
+        new(DoctorSchedulesManage, GHr, "Quản lý lịch đăng ký của bác sĩ",
+            "Phòng nhân sự xem, duyệt, từ chối, sửa và xóa lịch khám định kỳ do bác sĩ đăng ký.", ["HR_MANAGER"]),
 
         new(BillingView, GFinance, "Xem hóa đơn",
             "Xem danh sách và chi tiết hóa đơn.", ["CASHIER", "ACCOUNTANT"]),

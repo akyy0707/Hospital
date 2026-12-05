@@ -68,6 +68,8 @@ public class PermissionCatalogTests
     [InlineData(Permissions.ReportsFinance)]
     [InlineData(Permissions.ExpensesManage)]
     [InlineData(Permissions.ClinicalReadAll)]
+    [InlineData(Permissions.StaffSchedulesManage)]
+    [InlineData(Permissions.DoctorSchedulesManage)]
     public void Admin_has_every_administrative_permission(string permission)
     {
         Assert.Contains(permission, Permissions.AdminPermissions);
@@ -84,6 +86,11 @@ public class PermissionCatalogTests
     [Theory]
     [InlineData("HR_MANAGER", Permissions.StaffManage, true)]
     [InlineData("HR_MANAGER", Permissions.PayrollManage, true)]
+    [InlineData("HR_MANAGER", Permissions.StaffSchedulesManage, true)]
+    [InlineData("HR_MANAGER", Permissions.DoctorSchedulesManage, true)]
+    [InlineData("NURSE", Permissions.StaffSchedulesAccess, true)]
+    [InlineData("DOCTOR", Permissions.StaffSchedulesAccess, true)]
+    [InlineData("PATIENT", Permissions.StaffSchedulesAccess, false)]
     [InlineData("HR_MANAGER", Permissions.ReportsFinance, false)]
     [InlineData("ACCOUNTANT", Permissions.ReportsFinance, true)]
     [InlineData("ACCOUNTANT", Permissions.ExpensesManage, true)]

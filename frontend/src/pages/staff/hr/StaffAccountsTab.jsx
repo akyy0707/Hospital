@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Lock, Unlock, UserPlus } from "lucide-react";
 import departmentHeadService from "../../../services/departmentHeadService";
 import AppSelect from "../../../components/AppSelect";
+import Pagination from "../../../components/Pagination";
 
 const ROLE_LABEL = {
     RECEPTIONIST: "Lễ tân",
@@ -21,6 +22,10 @@ export default function StaffAccountsTab() {
     const [form, setForm] = useState(emptyForm);
     const [showForm, setShowForm] = useState(false);
     const [search, setSearch] = useState("");
+    const [roleFilter, setRoleFilter] = useState("All");
+    const [statusFilter, setStatusFilter] = useState("All");
+    const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
     const [busyId, setBusyId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -71,10 +76,15 @@ export default function StaffAccountsTab() {
 
     const keyword = search.trim().toLowerCase();
     const visible = staff.filter((user) =>
-        !keyword ||
-        user.fullName.toLowerCase().includes(keyword) ||
-        user.username.toLowerCase().includes(keyword) ||
-        user.email.toLowerCase().includes(keyword));
+        (!keyword ||
+            user.fullName.toLowerCase().includes(keyword) ||
+            user.username.toLowerCase().includes(keyword) ||
+            user.email.toLowerCase().includes(keyword)) &&
+        (roleFilter === "All" || (user.roles || []).includes(roleFilter)) &&
+        (statusFilter === "All" || (statusFilter === "Active" ? user.isActive : !user.isActive)));
+    const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+    const currentPage = Math.min(page, totalPages);
+    const pageRows = visible.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     return (
         <div>
@@ -117,7 +127,18 @@ export default function StaffAccountsTab() {
 
             <section className="card border-0 shadow-sm">
                 <div className="card-body">
-                    <input className="form-control mb-3" placeholder="Tìm theo tên, tên đăng nhập, email" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Tìm nhân viên" />
+                    <div className="d-flex flex-wrap gap-2 mb-3">
+                        <input className="form-control w-auto" placeholder="Tìm theo tên, tên đăng nhập, email" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Tìm nhân viên" />
+                        <select className="form-select w-auto" aria-label="Lọc nhân viên theo vai trò" value={roleFilter} onChange={(e) => { setRoleFilter(e.target.value); setPage(1); }}>
+                            <option value="All">Tất cả vai trò</option>
+                            {roles.map((role) => <option key={role} value={role}>{ROLE_LABEL[role] || role}</option>)}
+                        </select>
+                        <select className="form-select w-auto" aria-label="Lọc nhân viên theo trạng thái" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+                            <option value="All">Tất cả trạng thái</option>
+                            <option value="Active">Đang hoạt động</option>
+                            <option value="Inactive">Đã khóa</option>
+                        </select>
+                    </div>
                     {loading ? (
                         <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>
                     ) : (
@@ -127,8 +148,8 @@ export default function StaffAccountsTab() {
                                 <tbody>
                                     {visible.length === 0 ? (
                                         <tr><td colSpan="5" className="text-center text-secondary py-4">Không có nhân viên.</td></tr>
-                                    ) : visible.map((user) => {
-                                        const role = user.roles[0];
+                                    ) : pageRows.map((user) => {
+                                        const role = user.roles?.[0] || "";
                                         return (
                                             <tr key={user.userId}>
                                                 <td><strong>{user.fullName}</strong><div className="small text-secondary">{user.username}</div></td>
@@ -174,6 +195,16 @@ export default function StaffAccountsTab() {
                                 </tbody>
                             </table>
                         </div>
+                    )}
+                    {!loading && (
+                        <Pagination
+                            totalItems={visible.length}
+                            page={currentPage}
+                            pageSize={pageSize}
+                            onPageChange={setPage}
+                            onPageSizeChange={setPageSize}
+                            label="nhân viên"
+                        />
                     )}
                 </div>
             </section>

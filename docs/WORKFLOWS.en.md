@@ -86,6 +86,15 @@ Main states:
 
 - Create accounts, lock/unlock and change roles for: receptionists, nurses, technicians, pharmacists, cashiers, accountants.
 - Cannot touch administrator, doctor, patient or other HR manager accounts (enforced by the server, returns 403).
+- Staff and salary-profile lists can be filtered by role/status; payroll rows by employee name/role. Lists are paginated.
+- Manage doctors' recurring clinic schedule requests (approve/reject, edit, cancel, or delete); staff shifts can be assigned by date, time, work area, and task details.
+- Doctor schedules can be filtered by doctor/status, sorted by weekday, and paginated. The **Staff schedules** tab filters by employee, role, status, and date range; it sorts by date and is paginated.
+- Review, edit, delete, approve/reject shift requests, and assign or change staff member, date, time, work area, and task details in the **Staff schedules** tab.
+
+## Staff and doctors – `/staff-schedules`
+
+- Doctors, nurses, and support staff can request shifts; requests remain pending until HR approves them.
+- After approval, staff can view their date/time, assigned area or department, task details, and HR notes. Staff can only view their own schedules and cancel their own pending requests.
 
 ## Administrator (`ADMIN`) – `/admin`
 

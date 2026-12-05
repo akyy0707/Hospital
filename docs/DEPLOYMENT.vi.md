@@ -26,6 +26,27 @@ Trình duyệt ──HTTP(S)──> frontend (nginx :80)
 | `docker-compose.yml` | Ba dịch vụ `db`, `backend`, `frontend` |
 | `.env.example` (thư mục gốc) | Mẫu cấu hình cho docker compose |
 
+## Deploy nhanh: Render + Vercel
+
+Các cấu hình mẫu nằm trong `deploy/render.yaml`, `deploy/vercel.json` và `deploy/docker-compose.prod.yml`. Backend dùng SQL Server, vì vậy Render cần một SQL Server bên ngoài có thể truy cập; blueprint không tạo database.
+
+1. Tạo project Vercel từ repository, đặt **Root Directory** là `frontend` và ghi lại domain được cấp. Vercel đọc cấu hình `frontend/vercel.json` tại thư mục gốc project; file trong `deploy/` là bản tham chiếu đồng bộ.
+2. Tạo Blueprint trên Render từ cùng repository và chọn file cấu hình `deploy/render.yaml`. Nhập connection string SQL Server, `Jwt__Key` (ít nhất 32 ký tự), domain Vercel vào `Cors__AllowedOrigins__0`, và thông tin admin seed. `Seed__Enabled` đang bật để tạo tài khoản admin lần đầu; sau khi đăng nhập và đổi mật khẩu, tắt biến này trên Render.
+3. Trong Vercel, thêm biến môi trường `VITE_API_URL=https://<ten-service>.onrender.com/api` cho Production rồi deploy lại.
+4. Cập nhật `Cors__AllowedOrigins__0` trên Render thành origin Vercel chính xác (ví dụ `https://healhub.vercel.app`, không có dấu `/` cuối), rồi kiểm tra `https://<ten-service>.onrender.com/health`.
+
+Render Free có thể đưa service vào trạng thái ngủ khi không có truy cập và filesystem không lưu bền qua lần deploy. Ảnh tải lên cần lưu trữ ngoài hoặc cấu hình persistent disk phù hợp; dữ liệu SQL Server phải dùng dịch vụ database có backup riêng.
+
+### Tự host bằng Docker Compose production
+
+Tạo `.env` ở thư mục gốc từ mẫu, đặt `MSSQL_SA_PASSWORD`, `Jwt__Key` và các cấu hình seed/CORS cần thiết, sau đó chạy:
+
+```powershell
+docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build
+```
+
+Trên server dùng image đã publish, đặt `BACKEND_IMAGE` và `FRONTEND_IMAGE` trong `.env`, rồi chạy `docker compose --env-file .env -f deploy/docker-compose.prod.yml pull` và `up -d`. SQL Server dùng `Express` mặc định trong cấu hình production; chỉ frontend mở cổng ra host và dữ liệu database/ảnh được giữ trong named volumes.
+
 ## 1. Chạy bằng Docker trên máy cá nhân
 
 Yêu cầu: Docker Desktop (hoặc Docker Engine) có Compose v2.

@@ -20,21 +20,21 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> GetAll()
     {
         return Ok(await _service.GetAllAsync());
     }
 
     [HttpGet("pending")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> GetPending()
     {
         return Ok(await _service.GetPendingAsync());
     }
 
     [HttpGet("{id:int}")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> GetById(int id)
     {
         var result = await _service.GetByIdAsync(id);
@@ -49,7 +49,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpGet("doctor/{doctorId:int}")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> GetByDoctor(
         int doctorId)
     {
@@ -114,7 +114,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}/approve")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> Approve(int id)
     {
         try
@@ -131,7 +131,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}/reject")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> Reject(
         int id,
         [FromBody] RejectDoctorScheduleDto dto)
@@ -150,7 +150,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}/cancel")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> Cancel(int id)
     {
         var result = await _service.CancelAsync(id);
@@ -160,7 +160,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPost]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> Create(
         CreateDoctorScheduleDto dto)
     {
@@ -183,7 +183,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> Update(
         int id,
         UpdateDoctorScheduleDto dto)
@@ -211,7 +211,7 @@ public class DoctorSchedulesController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
-    [HasPermission(Permissions.SchedulesManage)]
+    [HasPermission(Permissions.DoctorSchedulesManage)]
     public async Task<IActionResult> Delete(int id)
     {
         try

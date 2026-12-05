@@ -20,6 +20,7 @@ using backend.Services.AppointmentService;
 using backend.Services.ServiceService;
 using backend.Services.EncounterService;
 using backend.Services.Billing;
+using backend.Services.StaffScheduleService;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -240,6 +241,7 @@ builder.Services.AddScoped<HealthArticleService>();
 builder.Services.AddScoped<
     IDoctorScheduleService,
     DoctorScheduleService>();
+builder.Services.AddScoped<IStaffScheduleService, StaffScheduleService>();
 
 
 // CORS cho frontend chạy bằng Live Server
