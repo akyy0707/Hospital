@@ -12,6 +12,10 @@ public class AppointmentSlotDto
 
     public string DoctorCode { get; set; } = string.Empty;
 
+    public int DepartmentId { get; set; }
+
+    public string DepartmentName { get; set; } = string.Empty;
+
     public DateTime SlotDate { get; set; }
 
     public TimeSpan StartTime { get; set; }

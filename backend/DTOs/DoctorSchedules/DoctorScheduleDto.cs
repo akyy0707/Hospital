@@ -27,4 +27,8 @@ public class DoctorScheduleDto
     public string DoctorName { get; set; } = string.Empty;
 
     public string DoctorCode { get; set; } = string.Empty;
+
+    public int DepartmentId { get; set; }
+
+    public string DepartmentName { get; set; } = string.Empty;
 }

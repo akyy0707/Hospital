@@ -26,6 +26,9 @@ public class AppointmentSlotService : IAppointmentSlotService
             .Include(slot => slot.Schedule)
                 .ThenInclude(schedule => schedule.Doctor)
                     .ThenInclude(doctor => doctor.User)
+            .Include(slot => slot.Schedule)
+                .ThenInclude(schedule => schedule.Doctor)
+                    .ThenInclude(doctor => doctor.Department)
             .AsNoTracking()
             .OrderBy(slot => slot.SlotDate)
             .ThenBy(slot => slot.StartTime)
@@ -40,6 +43,9 @@ public class AppointmentSlotService : IAppointmentSlotService
             .Include(item => item.Schedule)
                 .ThenInclude(schedule => schedule.Doctor)
                     .ThenInclude(doctor => doctor.User)
+            .Include(item => item.Schedule)
+                .ThenInclude(schedule => schedule.Doctor)
+                    .ThenInclude(doctor => doctor.Department)
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.SlotId == id);
 
@@ -221,13 +227,17 @@ public class AppointmentSlotService : IAppointmentSlotService
 
     private static AppointmentSlotDto Map(AppointmentSlot slot)
     {
+        var doctor = slot.Schedule?.Doctor;
+
         return new AppointmentSlotDto
         {
             SlotId = slot.SlotId,
             ScheduleId = slot.ScheduleId,
-            DoctorId = slot.Schedule.DoctorId,
-            DoctorName = slot.Schedule.Doctor.User.FullName,
-            DoctorCode = slot.Schedule.Doctor.DoctorCode,
+            DoctorId = slot.Schedule?.DoctorId ?? doctor?.DoctorId ?? 0,
+            DoctorName = doctor?.User?.FullName ?? string.Empty,
+            DoctorCode = doctor?.DoctorCode ?? string.Empty,
+            DepartmentId = doctor?.DepartmentId ?? 0,
+            DepartmentName = doctor?.Department?.DepartmentName ?? string.Empty,
             SlotDate = slot.SlotDate,
             StartTime = slot.StartTime,
             EndTime = slot.EndTime,

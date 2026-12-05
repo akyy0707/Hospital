@@ -56,6 +56,11 @@ function AppointmentSlotsPage() {
     const [slots, setSlots] = useState([]);
     const [schedules, setSchedules] = useState([]);
     const [selectedDoctorId, setSelectedDoctorId] = useState("");
+    const [selectedDepartmentId, setSelectedDepartmentId] = useState("");
+    const [selectedShift, setSelectedShift] = useState("All");
+    const [calendarView, setCalendarView] = useState("day");
+    const [detailDay, setDetailDay] = useState(null);
+    const [expandedDoctors, setExpandedDoctors] = useState({});
     const [currentPage, setCurrentPage] = useState(1);
     const [pageSize, setPageSize] = useState(PAGE_SIZE);
     const [weekStart, setWeekStart] = useState(() => getMonday(new Date()));
@@ -101,13 +106,32 @@ function AppointmentSlotsPage() {
                     doctorId: schedule.doctorId,
                     doctorName: schedule.doctorName,
                     doctorCode: schedule.doctorCode,
+                    departmentId: schedule.departmentId,
+                    departmentName: schedule.departmentName,
                 },
             ])
         ).values()
     ).sort((first, second) => first.doctorName.localeCompare(second.doctorName));
-    const filteredSlots = slots.filter((slot) =>
-        !selectedDoctorId || String(slot.doctorId) === selectedDoctorId
-    );
+    const departments = Array.from(
+        new Map(
+            doctors
+                .filter((doctor) => doctor.departmentId)
+                .map((doctor) => [
+                    doctor.departmentId,
+                    {
+                        departmentId: doctor.departmentId,
+                        departmentName: doctor.departmentName,
+                    },
+                ])
+        ).values()
+    ).sort((first, second) => first.departmentName.localeCompare(second.departmentName));
+    const filteredSlots = slots.filter((slot) => {
+        if (selectedDoctorId && String(slot.doctorId) !== selectedDoctorId) return false;
+        if (selectedDepartmentId && String(slot.departmentId) !== selectedDepartmentId) return false;
+        if (selectedShift === "Morning" && Number(slot.startTime.slice(0, 2)) >= 12) return false;
+        if (selectedShift === "Afternoon" && Number(slot.startTime.slice(0, 2)) < 12) return false;
+        return true;
+    });
     const weekDates = weekDays.map((day, index) => {
         const date = new Date(weekStart);
         date.setDate(weekStart.getDate() + index);
@@ -229,118 +253,267 @@ function AppointmentSlotsPage() {
                 {error && <div className="alert alert-danger">{error}</div>}
 
                 <section className="card border-0 shadow-sm mb-4">
-                    <div className="card-header bg-white py-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
-                        <div>
-                            <h2 className="h5 fw-bold mb-1">Thời khóa biểu lịch khám</h2>
-                            <p className="small text-secondary mb-0">
-                                Tuần đang xem: {weekRangeLabel}
-                            </p>
-                        </div>
-                        <div className="d-flex flex-wrap align-items-end gap-2">
-                            <div className="btn-group" role="group" aria-label="Chọn tuần">
-                                <button type="button" className="btn btn-outline-secondary" onClick={() => moveWeek(-1)}>
-                                    Tuần trước
-                                </button>
-                                <button type="button" className="btn btn-outline-primary" onClick={() => setWeekStart(getMonday(new Date()))}>
-                                    Tuần này
-                                </button>
-                                <button type="button" className="btn btn-outline-secondary" onClick={() => moveWeek(1)}>
-                                    Tuần sau
-                                </button>
+                    <div className="card-header bg-white py-3">
+                        <div className="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                            <div>
+                                <h2 className="h5 fw-bold mb-1">Thời khóa biểu lịch khám</h2>
+                                <p className="small text-secondary mb-0">Tuần đang xem: {weekRangeLabel}</p>
                             </div>
-                            <label className="form-label small fw-semibold mb-1" htmlFor="weeklyDoctor">
-                                Chọn bác sĩ
-                            </label>
-                            <AppSelect
-                                id="weeklyDoctor"
-                                value={selectedDoctorId}
-                                onChange={(event) => {
-                                    setSelectedDoctorId(event.target.value);
-                                    setCurrentPage(1);
-                                }}
-                            >
-                                <option value="">Tất cả bác sĩ</option>
-                                {doctors.map((doctor) => (
-                                    <option key={doctor.doctorId} value={doctor.doctorId}>
-                                        {doctor.doctorName} · {doctor.doctorCode}
-                                    </option>
-                                ))}
-                            </AppSelect>
+                            <div className="d-flex flex-wrap align-items-center gap-2">
+                                <div className="btn-group" role="group" aria-label="Chọn tuần">
+                                    <button type="button" className="btn btn-outline-secondary" onClick={() => moveWeek(-1)}>Tuần trước</button>
+                                    <button type="button" className="btn btn-outline-primary" onClick={() => setWeekStart(getMonday(new Date()))}>Tuần này</button>
+                                    <button type="button" className="btn btn-outline-secondary" onClick={() => moveWeek(1)}>Tuần sau</button>
+                                </div>
+                                <div className="btn-group" role="group" aria-label="Chế độ xem">
+                                    <button type="button" className={`btn btn-sm ${calendarView === "day" ? "btn-primary" : "btn-outline-primary"}`} onClick={() => setCalendarView("day")}>Theo ngày</button>
+                                    <button type="button" className={`btn btn-sm ${calendarView === "doctor" ? "btn-primary" : "btn-outline-primary"}`} onClick={() => setCalendarView("doctor")}>Theo bác sĩ</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="d-flex flex-wrap align-items-end gap-2 mt-3 pt-3 border-top">
+                            <div>
+                                <label className="form-label small fw-semibold mb-1" htmlFor="weeklyDepartment">Khoa</label>
+                                <AppSelect
+                                    id="weeklyDepartment"
+                                    compact
+                                    value={selectedDepartmentId}
+                                    onChange={(event) => {
+                                        setSelectedDepartmentId(event.target.value);
+                                        setSelectedDoctorId("");
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <option value="">Tất cả khoa</option>
+                                    {departments.map((department) => (
+                                        <option key={department.departmentId} value={department.departmentId}>
+                                            {department.departmentName}
+                                        </option>
+                                    ))}
+                                </AppSelect>
+                            </div>
+                            <div>
+                                <label className="form-label small fw-semibold mb-1" htmlFor="weeklyDoctor">Bác sĩ</label>
+                                <AppSelect
+                                    id="weeklyDoctor"
+                                    compact
+                                    value={selectedDoctorId}
+                                    onChange={(event) => {
+                                        setSelectedDoctorId(event.target.value);
+                                        setCurrentPage(1);
+                                    }}
+                                >
+                                    <option value="">Tất cả bác sĩ</option>
+                                    {doctors
+                                        .filter((doctor) => !selectedDepartmentId || String(doctor.departmentId) === selectedDepartmentId)
+                                        .map((doctor) => (
+                                            <option key={doctor.doctorId} value={doctor.doctorId}>
+                                                {doctor.doctorName} · {doctor.doctorCode}
+                                            </option>
+                                        ))}
+                                </AppSelect>
+                            </div>
+                            <div>
+                                <span className="form-label small fw-semibold mb-1 d-block">Ca khám</span>
+                                <div className="btn-group" role="group" aria-label="Lọc ca khám">
+                                    {[
+                                        ["All", "Cả ngày"],
+                                        ["Morning", "Buổi sáng"],
+                                        ["Afternoon", "Buổi chiều"],
+                                    ].map(([value, label]) => (
+                                        <button
+                                            key={value}
+                                            type="button"
+                                            className={`btn btn-sm ${selectedShift === value ? "btn-primary" : "btn-outline-primary"}`}
+                                            onClick={() => setSelectedShift(value)}
+                                        >
+                                            {label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
                     </div>
+
                     {loading ? (
                         <div className="text-center py-5">
                             <div className="spinner-border text-primary" role="status" />
                         </div>
                     ) : (
                         <div className="card-body">
-                            <div className="table-responsive">
-                                <div
-                                    className="d-grid gap-2"
-                                    style={{ gridTemplateColumns: "repeat(7, minmax(135px, 1fr))" }}
-                                >
-                                    {weekDates.map((day) => {
-                                        const daySlots = visibleSlots.filter(
-                                            (slot) => slot.slotDate.slice(0, 10) === day.dateKey
-                                        );
-
-                                        return (
-                                            <div
-                                                key={day.dateKey}
-                                                className="border rounded bg-light p-2"
-                                                style={{ minHeight: 150 }}
-                                            >
-                                                <h3 className="h6 fw-bold text-center py-2 mb-2 border-bottom">
-                                                    {day.label}
-                                                    <span className="d-block small fw-normal text-secondary">
-                                                        {formatSlotDate(day.dateKey)}
-                                                    </span>
-                                                </h3>
-                                                {daySlots.length === 0 ? (
-                                                    <p className="small text-secondary text-center mt-4">
-                                                        Không có slot
-                                                    </p>
-                                                ) : (
-                                                    <div className="d-grid gap-2">
-                                                        {daySlots.map((slot) => (
-                                                            <article
-                                                                key={slot.slotId}
-                                                                className="bg-white border rounded p-2"
-                                                            >
-                                                                <div className="small fw-semibold text-primary">
-                                                                    {formatSlotDate(slot.slotDate.slice(0, 10))}
-                                                                </div>
-                                                                {!selectedDoctorId && (
-                                                                    <div className="small text-secondary">
-                                                                        {slot.doctorName}
-                                                                    </div>
-                                                                )}
-                                                                <div className="fw-semibold">
-                                                                    {slot.startTime.slice(0, 5)} - {slot.endTime.slice(0, 5)}
-                                                                </div>
-                                                                <div className="small text-secondary">
-                                                                    {slot.bookedCount}/{slot.maxPatients} bệnh nhân
-                                                                </div>
-                                                                <span className={`badge mt-1 ${slot.status === "Available" ? "bg-success-subtle text-success" : slot.status === "Full" ? "bg-warning-subtle text-warning-emphasis" : "bg-secondary-subtle text-secondary"}`}>
-                                                                    {slotStatusLabels[slot.status] || slot.status}
-                                                                </span>
-                                                            </article>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </div>
-                            {visibleSlots.length === 0 && (
-                                <p className="text-secondary text-center mt-3 mb-0">
-                                    Không có slot trong tuần này cho bác sĩ đã chọn.
+                            {visibleSlots.length === 0 ? (
+                                <p className="text-secondary text-center py-5 mb-0">
+                                    Không có slot trong tuần này với bộ lọc đang chọn.
                                 </p>
+                            ) : calendarView === "day" ? (
+                                <div className="table-responsive">
+                                    <div className="d-grid gap-2" style={{ gridTemplateColumns: "repeat(7, minmax(145px, 1fr))" }}>
+                                        {weekDates.map((day) => {
+                                            const daySlots = visibleSlots.filter(
+                                                (slot) => slot.slotDate.slice(0, 10) === day.dateKey
+                                            );
+                                            const uniqueDoctors = new Set(daySlots.map((slot) => slot.doctorId)).size;
+                                            const availableCapacity = daySlots.reduce(
+                                                (total, slot) => total + Math.max(slot.maxPatients - slot.bookedCount, 0),
+                                                0
+                                            );
+
+                                            return (
+                                                <button
+                                                    type="button"
+                                                    key={day.dateKey}
+                                                    className="border rounded bg-light p-2 text-start"
+                                                    style={{ minHeight: 150, borderWidth: 1 }}
+                                                    onClick={() => daySlots.length > 0 && setDetailDay({ dateKey: day.dateKey, label: day.label, slots: daySlots })}
+                                                >
+                                                    <div className="h6 fw-bold text-center py-2 mb-2 border-bottom">
+                                                        {day.label}
+                                                        <span className="d-block small fw-normal text-secondary">{formatSlotDate(day.dateKey)}</span>
+                                                    </div>
+                                                    {daySlots.length === 0 ? (
+                                                        <p className="small text-secondary text-center mt-4 mb-0">Không có slot</p>
+                                                    ) : (
+                                                        <div className="d-grid gap-2">
+                                                            <div className="rounded bg-white border p-2">
+                                                                <div className="fw-bold text-primary">{uniqueDoctors} bác sĩ</div>
+                                                                <div className="small text-secondary">{daySlots.length} khung giờ</div>
+                                                                <div className="small text-success mt-1">Còn {availableCapacity} lượt đặt</div>
+                                                            </div>
+                                                            {Array.from(new Map(daySlots.map((slot) => [
+                                                                `${slot.startTime}-${slot.endTime}`,
+                                                                slot,
+                                                            ])).values()).slice(0, 2).map((slot) => (
+                                                                <div key={slot.slotId} className="small text-secondary px-1">
+                                                                    <span className="fw-semibold text-dark">{slot.startTime.slice(0, 5)}-{slot.endTime.slice(0, 5)}</span>
+                                                                    <span className="ms-1">({daySlots.filter((item) => item.startTime === slot.startTime && item.endTime === slot.endTime).length} slot)</span>
+                                                                </div>
+                                                            ))}
+                                                            {daySlots.length > 2 && (
+                                                                <div className="small text-primary px-1 fw-semibold">Xem chi tiết →</div>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="accordion">
+                                    {Array.from(new Map(visibleSlots.map((slot) => [
+                                        slot.doctorId,
+                                        {
+                                            doctorId: slot.doctorId,
+                                            doctorName: slot.doctorName,
+                                            doctorCode: slot.doctorCode,
+                                            departmentName: slot.departmentName,
+                                            slots: visibleSlots.filter((item) => item.doctorId === slot.doctorId),
+                                        },
+                                    ])).values()).sort((first, second) => first.doctorName.localeCompare(second.doctorName)).map((doctor) => (
+                                        <div className="accordion-item" key={doctor.doctorId}>
+                                            <h3 className="accordion-header">
+                                                <button
+                                                    type="button"
+                                                    className={`accordion-button ${expandedDoctors[doctor.doctorId] ? "" : "collapsed"}`}
+                                                    onClick={() => setExpandedDoctors((current) => ({ ...current, [doctor.doctorId]: !current[doctor.doctorId] }))}
+                                                >
+                                                    <span className="fw-bold">{doctor.doctorName}</span>
+                                                    <span className="badge text-bg-light ms-2">{doctor.doctorCode}</span>
+                                                    {doctor.departmentName && <span className="small text-secondary ms-2">{doctor.departmentName}</span>}
+                                                    <span className="ms-auto me-2 small text-primary">{doctor.slots.length} lịch trong tuần</span>
+                                                </button>
+                                            </h3>
+                                            {expandedDoctors[doctor.doctorId] && (
+                                                <div className="accordion-collapse show">
+                                                    <div className="accordion-body p-2">
+                                                        <div className="table-responsive">
+                                                            <table className="table table-sm align-middle mb-0">
+                                                                <tbody>
+                                                                    {doctor.slots.map((slot) => (
+                                                                        <tr key={slot.slotId}>
+                                                                            <td className="ps-2">{new Date(slot.slotDate).toLocaleDateString("vi-VN")}</td>
+                                                                            <td>{slot.startTime.slice(0, 5)} - {slot.endTime.slice(0, 5)}</td>
+                                                                            <td>{slot.bookedCount}/{slot.maxPatients} bệnh nhân</td>
+                                                                            <td>
+                                                                                <span className={`badge ${slot.status === "Available" ? "bg-success-subtle text-success" : slot.status === "Full" ? "bg-warning-subtle text-warning-emphasis" : "bg-secondary-subtle text-secondary"}`}>
+                                                                                    {slotStatusLabels[slot.status] || slot.status}
+                                                                                </span>
+                                                                            </td>
+                                                                            <td className="text-end">
+                                                                                <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => handleEdit(slot)}>Sửa</button>
+                                                                            </td>
+                                                                        </tr>
+                                                                    ))}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
                             )}
                         </div>
                     )}
                 </section>
+
+                {detailDay && (
+                    <div
+                        className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+                        style={{ background: "rgba(20, 31, 54, 0.55)", zIndex: 1055 }}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`Chi tiết lịch ngày ${detailDay.label}`}
+                        onMouseDown={(event) => {
+                            if (event.target === event.currentTarget) setDetailDay(null);
+                        }}
+                    >
+                        <div className="card border-0 shadow-lg w-100" style={{ maxWidth: 760, maxHeight: "80vh" }}>
+                            <div className="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                                <div>
+                                    <h2 className="h5 fw-bold mb-1">{detailDay.label}, {formatSlotDate(detailDay.dateKey)}</h2>
+                                    <p className="small text-secondary mb-0">{detailDay.slots.length} slot khám</p>
+                                </div>
+                                <button type="button" className="btn-close" aria-label="Đóng" onClick={() => setDetailDay(null)} />
+                            </div>
+                            <div className="card-body overflow-auto p-0">
+                                <table className="table table-hover align-middle mb-0">
+                                    <thead className="table-light">
+                                        <tr>
+                                            <th className="ps-3">Bác sĩ</th>
+                                            <th>Khung giờ</th>
+                                            <th>Lượt đặt</th>
+                                            <th>Trạng thái</th>
+                                            <th className="text-end pe-3">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {detailDay.slots.map((slot) => (
+                                            <tr key={slot.slotId}>
+                                                <td className="ps-3">
+                                                    <div className="fw-semibold">{slot.doctorName}</div>
+                                                    <div className="small text-secondary">{slot.doctorCode} · {slot.departmentName}</div>
+                                                </td>
+                                                <td>{slot.startTime.slice(0, 5)} - {slot.endTime.slice(0, 5)}</td>
+                                                <td>{slot.bookedCount}/{slot.maxPatients}</td>
+                                                <td>
+                                                    <span className={`badge ${slot.status === "Available" ? "bg-success-subtle text-success" : slot.status === "Full" ? "bg-warning-subtle text-warning-emphasis" : "bg-secondary-subtle text-secondary"}`}>
+                                                        {slotStatusLabels[slot.status] || slot.status}
+                                                    </span>
+                                                </td>
+                                                <td className="text-end pe-3">
+                                                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={() => { setDetailDay(null); handleEdit(slot); }}>Sửa</button>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <form className="card border-0 shadow-sm mb-4" onSubmit={handleSubmit}>
                     <div className="card-body p-4">
