@@ -19,8 +19,6 @@ services:
         value: HealHub
       - key: Jwt__ExpireMinutes
         value: "60"
-      - key: Jwt__PreviousKeys__0
-        sync: false
       - key: Cors__AllowedOrigins__0
         sync: false
       - key: Sepay__BankCode
@@ -30,13 +28,13 @@ services:
       - key: Sepay__AccountName
         value: ""
       - key: Sepay__WebhookApiKey
-        sync: false
+        value: ""
       - key: Seed__Enabled
         value: "true"
       - key: Seed__SampleData
         value: "false"
       - key: Seed__Admin__Username
-        sync: false
+        value: admin
       - key: Seed__Admin__Email
         sync: false
       - key: Seed__Admin__FullName
