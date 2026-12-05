@@ -16,6 +16,9 @@ import adminService from "../../services/adminService";
 
 import "../../styles/admin/user-manager.css";
 import AppSelect from "../../components/AppSelect";
+import Pagination from "../../components/Pagination";
+
+const PAGE_SIZE = 10;
 
 const emptyForm = {
     username: "",
@@ -33,6 +36,7 @@ function UserManager() {
     const [users, setUsers] = useState([]);
 
     const [search, setSearch] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
 
     const [loading, setLoading] = useState(true);
 
@@ -394,6 +398,12 @@ function UserManager() {
             );
         }
     );
+    const totalPages = Math.ceil(filteredUsers.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageUsers = filteredUsers.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
 
     return (
         <div className="user-manager">
@@ -479,11 +489,10 @@ function UserManager() {
                             placeholder="Tìm theo tên, tên đăng nhập hoặc email..."
                             aria-label="Tìm người dùng"
                             value={search}
-                            onChange={(e) =>
-                                setSearch(
-                                    e.target.value
-                                )
-                            }
+                            onChange={(e) => {
+                                setSearch(e.target.value);
+                                setCurrentPage(1);
+                            }}
                         />
                     </label>
                 </div>
@@ -525,7 +534,7 @@ function UserManager() {
                                             </td>
                                         </tr>
                                     ) : (
-                                        filteredUsers.map(
+                                        pageUsers.map(
                                             (user) => {
 
                                                 const role =
@@ -683,6 +692,18 @@ function UserManager() {
                         </div>
                     )}
 
+                    {!loading && filteredUsers.length > 0 && (
+                        <div className="px-4 pb-4">
+                            <Pagination
+                                currentPage={displayPage}
+                                pageSize={PAGE_SIZE}
+                                totalItems={filteredUsers.length}
+                                onPageChange={setCurrentPage}
+                                ariaLabel="Phân trang người dùng"
+                                itemLabel="người dùng"
+                            />
+                        </div>
+                    )}
                 </div>
 
             {/* =========================

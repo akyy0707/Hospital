@@ -1,5 +1,6 @@
 function DoctorTable({
     doctors,
+    indexOffset = 0,
     onEdit,
     onDelete,
     onView,
@@ -42,7 +43,7 @@ function DoctorTable({
                                 <tr key={doctor.doctorId}>
 
                                     <td className="px-4">
-                                        {index + 1}
+                                        {indexOffset + index + 1}
                                     </td>
 
                                     <td>

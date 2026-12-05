@@ -2,11 +2,14 @@ import { useEffect, useState, useCallback } from "react";
 
 import ScheduleForm from "../../components/schedules/ScheduleForm";
 import ScheduleTable from "../../components/schedules/ScheduleTable";
+import Pagination from "../../components/Pagination";
 
 import doctorService from "../../services/doctorService";
 import doctorScheduleService from "../../services/doctorScheduleService";
 import AppSelect from "../../components/AppSelect";
 import Pagination from "../../components/Pagination";
+
+const PAGE_SIZE = 10;
 
 function DoctorSchedules() {
     const [doctors, setDoctors] = useState([]);
@@ -20,9 +23,13 @@ function DoctorSchedules() {
 
     const [loading, setLoading] = useState(true);
     const [statusFilter, setStatusFilter] = useState("All");
+<<<<<<< HEAD
+    const [currentPage, setCurrentPage] = useState(1);
+=======
     const [daySort, setDaySort] = useState("asc");
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
+>>>>>>> 1d7d84e2b3fe1261683c47a34ca359186bf80873
     const [rejectingSchedule, setRejectingSchedule] = useState(null);
     const [rejectionReason, setRejectionReason] = useState("");
     const [error, setError] = useState("");
@@ -131,6 +138,17 @@ function DoctorSchedules() {
         }
     };
 
+<<<<<<< HEAD
+    const filteredSchedules = schedules.filter((schedule) =>
+        statusFilter === "All" || schedule.status === statusFilter
+    );
+    const totalPages = Math.ceil(filteredSchedules.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageSchedules = filteredSchedules.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
+=======
     const filteredSchedules = schedules
         .filter((schedule) => statusFilter === "All" || schedule.status === statusFilter)
         .sort((a, b) => {
@@ -140,6 +158,7 @@ function DoctorSchedules() {
     const totalPages = Math.max(1, Math.ceil(filteredSchedules.length / pageSize));
     const currentPage = Math.min(page, totalPages);
     const pageSchedules = filteredSchedules.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+>>>>>>> 1d7d84e2b3fe1261683c47a34ca359186bf80873
     return (
         <main className="container-fluid bg-light py-4">
 
@@ -169,10 +188,19 @@ function DoctorSchedules() {
 
                         <AppSelect
                             value={selectedDoctorId}
+<<<<<<< HEAD
+                            onChange={(e) =>
+                                {
+                                    setSelectedDoctorId(e.target.value);
+                                    setCurrentPage(1);
+                                }
+                            }
+=======
                             onChange={(e) => {
                                 setSelectedDoctorId(e.target.value);
                                 setPage(1);
                             }}
+>>>>>>> 1d7d84e2b3fe1261683c47a34ca359186bf80873
                         >
 
                             <option value="">
@@ -226,7 +254,11 @@ function DoctorSchedules() {
                             className={`btn btn-sm ${statusFilter === status ? "btn-primary" : "btn-outline-secondary"}`}
                             onClick={() => {
                                 setStatusFilter(status);
+<<<<<<< HEAD
+                                setCurrentPage(1);
+=======
                                 setPage(1);
+>>>>>>> 1d7d84e2b3fe1261683c47a34ca359186bf80873
                             }}
                         >
                             {label}
@@ -253,6 +285,26 @@ function DoctorSchedules() {
 
                     </div>
                 ) : (
+<<<<<<< HEAD
+                    <>
+                        <ScheduleTable
+                            schedules={pageSchedules}
+                            indexOffset={(displayPage - 1) * PAGE_SIZE}
+                            onEdit={setEditingSchedule}
+                            onApprove={handleApprove}
+                            onReject={setRejectingSchedule}
+                            onCancel={handleCancel}
+                        />
+                        <Pagination
+                            currentPage={displayPage}
+                            pageSize={PAGE_SIZE}
+                            totalItems={filteredSchedules.length}
+                            onPageChange={setCurrentPage}
+                            ariaLabel="Phân trang lịch khám"
+                            itemLabel="lịch khám"
+                        />
+                    </>
+=======
                     <ScheduleTable
                         schedules={pageSchedules}
                         onEdit={setEditingSchedule}
@@ -260,6 +312,7 @@ function DoctorSchedules() {
                         onReject={setRejectingSchedule}
                         onCancel={handleCancel}
                     />
+>>>>>>> 1d7d84e2b3fe1261683c47a34ca359186bf80873
                 )}
                 {!loading && (
                     <Pagination
