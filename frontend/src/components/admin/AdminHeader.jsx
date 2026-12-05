@@ -4,7 +4,6 @@ import {
     LayoutDashboard,
     LogOut,
     Menu,
-    Search,
     Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -76,27 +75,14 @@ function AdminHeader({ onMenuClick }) {
     }
 
     return (
-        <header className="admin-header bg-white px-4 py-3 d-flex align-items-center justify-content-between border-bottom sticky-top z-3">
-            <div className="d-flex align-items-center gap-3 w-50">
-                <button
-                    className="btn btn-light d-lg-none p-2 border-0"
-                    onClick={onMenuClick}
-                    aria-label="Mở menu điều hướng"
-                >
-                    <Menu size={24} />
-                </button>
-
-                <div className="position-relative w-100 d-none d-md-block">
-                    <div className="search-icon-wrapper">
-                        <Search size={18} />
-                    </div>
-                    <input
-                        type="text"
-                        className="form-control rounded-pill search-bar"
-                        placeholder="Tìm kiếm bệnh nhân, bác sĩ..."
-                    />
-                </div>
-            </div>
+        <header className="admin-header bg-white px-4 py-3 d-flex align-items-center justify-content-end border-bottom sticky-top z-3">
+            <button
+                className="btn btn-light d-lg-none p-2 border-0"
+                onClick={onMenuClick}
+                aria-label="Mở menu điều hướng"
+            >
+                <Menu size={24} />
+            </button>
 
             <div className="d-flex align-items-center gap-3 gap-md-4">
                 <NotificationBell />

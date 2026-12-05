@@ -257,15 +257,16 @@
 
 .notification-form-footer button {
     display: inline-flex;
-    min-height: 42px;
+    min-height: 46px;
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
     gap: 8px;
     padding: 0 17px;
     border: 0;
-    border-radius: 11px;
+    border-radius: 12px;
     background: var(--notification-primary);
+    box-shadow: 0 8px 18px rgba(23, 107, 135, 0.18);
     color: #fff;
     font-size: 13px;
     font-weight: 700;
@@ -276,6 +277,7 @@
 .notification-form-footer button:hover:not(:disabled) {
     transform: translateY(-1px);
     background: #10566f;
+    box-shadow: 0 10px 22px rgba(23, 107, 135, 0.24);
 }
 
 .notification-form-footer button:disabled {

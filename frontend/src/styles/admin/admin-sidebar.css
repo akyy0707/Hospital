@@ -8,6 +8,10 @@
     left: 0;
     width: 260px;
     height: 100vh;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    scrollbar-width: thin;
 
     background-color: #1e293b;
 
@@ -16,10 +20,27 @@
     transition: all 0.3s ease-in-out;
 }
 
+.sidebar-wrapper::-webkit-scrollbar {
+    width: 6px;
+}
+
+.sidebar-wrapper::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-wrapper::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background-color: rgba(148, 163, 184, 0.4);
+}
+
+.sidebar-wrapper::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(203, 213, 225, 0.7);
+}
+
 .nav-link-custom {
     color: rgba(255, 255, 255, 0.7);
 
-    border-radius: 0.5rem;
+    border-radius: 12px;
 
     margin-bottom: 0.5rem;
 

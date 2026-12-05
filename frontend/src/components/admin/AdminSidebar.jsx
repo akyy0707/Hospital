@@ -4,7 +4,6 @@ import {
     Stethoscope,
     CalendarDays,
     CreditCard,
-    Settings,
     Activity,
     X,
     Building2,
@@ -35,7 +34,6 @@ const menuItems = [
     { name: "Lịch khám", path: "/admin/schedules", icon: CalendarDays, permissions: [P.SCHEDULES_MANAGE] },
     { name: "AppointmentSlot", path: "/admin/appointment-slots", icon: Clock3, permissions: [P.SCHEDULES_MANAGE] },
     { name: "Viện phí", path: "/admin/payments", icon: CreditCard, permissions: [P.BILLING_COLLECT] },
-    { name: "Cài đặt", path: "/admin/settings", icon: Settings, permissions: [P.USERS_MANAGE] },
 ];
 
 function AdminSidebar({
@@ -63,7 +61,7 @@ function AdminSidebar({
                         </div>
 
                         <h4 className="mb-0 fw-bold fs-5">
-                            MediCare
+                            HealHub
                             <span className="text-primary">
                                 .
                             </span>
@@ -106,18 +104,6 @@ function AdminSidebar({
                         );
                     })}
                 </ul>
-
-                <div className="mt-auto pt-4">
-                    <div className="p-3 bg-white bg-opacity-10 rounded-4 text-center">
-                        <p className="fs-6 mb-2">
-                            Cần hỗ trợ kỹ thuật?
-                        </p>
-
-                        <button className="btn btn-primary btn-sm w-100 rounded-pill fw-medium">
-                            Liên hệ IT
-                        </button>
-                    </div>
-                </div>
             </aside>
         </>
     );
