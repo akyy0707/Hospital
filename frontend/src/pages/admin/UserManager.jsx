@@ -52,6 +52,9 @@ function UserManager() {
     const [saving, setSaving] = useState(false);
 
     const [formError, setFormError] = useState("");
+    const visibleRoleOptions = roleOptions.filter(
+        (role) => role.roleName !== "DOCTOR" || (editingUser && formData.role === "DOCTOR")
+    );
 
     // =========================
     // LOAD USERS
@@ -901,12 +904,18 @@ function UserManager() {
                                             }
                                         >
                                             {roleOptions.length === 0 && <option value={formData.role}>{getRoleName(formData.role)}</option>}
-                                            {roleOptions.map((role) => (
+                                            {visibleRoleOptions.map((role) => (
                                                 <option key={role.roleId} value={role.roleName}>
                                                     {getRoleName(role.roleName, role.description)}
                                                 </option>
                                             ))}
                                         </AppSelect>
+
+                                        {!editingUser && (
+                                            <small className="form-text text-muted">
+                                                Tạo tài khoản bác sĩ tại mục Bác sĩ để hệ thống tạo kèm hồ sơ bác sĩ.
+                                            </small>
+                                        )}
 
                                         <div
                                             className={`selected-role ${getRoleClass(
