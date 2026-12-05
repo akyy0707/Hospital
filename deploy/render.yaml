@@ -20,7 +20,7 @@ services:
       - key: Jwt__ExpireMinutes
         value: "60"
       - key: Cors__AllowedOrigins__0
-        sync: false
+        value: https://hospital-gules-pi.vercel.app
       - key: Sepay__BankCode
         value: ""
       - key: Sepay__AccountNumber
