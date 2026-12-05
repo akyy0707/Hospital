@@ -1,5 +1,6 @@
 function DepartmentTable({
     departments,
+    indexOffset = 0,
     onEdit,
     onDelete,
     onView,
@@ -34,7 +35,7 @@ function DepartmentTable({
                                 departments.map((department, index) => (
                                     <tr key={department.departmentId}>
                                         <td className="px-4">
-                                            {index + 1}
+                                            {indexOffset + index + 1}
                                         </td>
 
                                         <td>

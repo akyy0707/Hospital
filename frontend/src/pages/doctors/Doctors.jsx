@@ -3,9 +3,12 @@ import { useNavigate } from "react-router-dom";
 
 import DoctorForm from "../../components/doctors/DoctorForm";
 import DoctorTable from "../../components/doctors/DoctorTable";
+import Pagination from "../../components/Pagination";
 
 import doctorService from "../../services/doctorService";
 import departmentService from "../../services/departmentService";
+
+const PAGE_SIZE = 10;
 
 function Doctors() {
     const navigate = useNavigate();
@@ -18,6 +21,7 @@ function Doctors() {
         useState(null);
 
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
 
     const loadData = useCallback(async () => {
         try {
@@ -48,6 +52,13 @@ function Doctors() {
         run();
     }, [loadData]);
 
+
+    const totalPages = Math.ceil(doctors.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageDoctors = doctors.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
 
     const handleSubmit = async (data) => {
         try {
@@ -118,14 +129,25 @@ function Doctors() {
                         <div className="spinner-border text-primary" />
                     </div>
                 ) : (
-                    <DoctorTable
-                        doctors={doctors}
-                        onEdit={setEditingDoctor}
-                        onDelete={handleDelete}
-                        onView={(id) =>
-                            navigate(`/admin/doctors/${id}`)
-                        }
-                    />
+                    <>
+                        <DoctorTable
+                            doctors={pageDoctors}
+                            indexOffset={(displayPage - 1) * PAGE_SIZE}
+                            onEdit={setEditingDoctor}
+                            onDelete={handleDelete}
+                            onView={(id) =>
+                                navigate(`/admin/doctors/${id}`)
+                            }
+                        />
+                        <Pagination
+                            currentPage={displayPage}
+                            pageSize={PAGE_SIZE}
+                            totalItems={doctors.length}
+                            onPageChange={setCurrentPage}
+                            ariaLabel="Phân trang bác sĩ"
+                            itemLabel="bác sĩ"
+                        />
+                    </>
                 )}
 
             </div>

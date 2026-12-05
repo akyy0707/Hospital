@@ -3,7 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./HealthArticles.css";
 import AppSelect from "../components/AppSelect";
+import Pagination from "../components/Pagination";
 import { PERMISSIONS, hasPermission } from "../utils/permissions";
+
+const PAGE_SIZE = 6;
 
 const categories = ["", "Tim mạch", "Dinh dưỡng", "Hô hấp", "Tiêu hóa"];
 
@@ -13,6 +16,7 @@ function HealthArticles() {
     const [articles, setArticles] = useState([]);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -94,6 +98,12 @@ function HealthArticles() {
             return matchSearch && matchCategory;
         });
     }, [articles, search, category]);
+    const totalPages = Math.ceil(filteredArticles.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageArticles = filteredArticles.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
 
     // =========================
     // FORM CHANGE
@@ -223,9 +233,10 @@ function HealthArticles() {
                                         className="form-control border-0"
                                         placeholder="Tìm bài viết..."
                                         value={search}
-                                        onChange={(e) =>
+                                        onChange={(e) => {
                                             setSearch(e.target.value)
-                                        }
+                                            setCurrentPage(1);
+                                        }}
                                     />
                                 </div>
                             </div>
@@ -278,7 +289,10 @@ function HealthArticles() {
                                     ? "btn-success"
                                     : "btn-outline-success"
                             }`}
-                            onClick={() => setCategory(item)}
+                            onClick={() => {
+                                setCategory(item);
+                                setCurrentPage(1);
+                            }}
                         >
                             {item || "Tất cả"}
                         </button>
@@ -325,7 +339,7 @@ function HealthArticles() {
                 {/* CARDS */}
                 {!loading && filteredArticles.length > 0 && (
                     <div className="row g-4">
-                        {filteredArticles.map((article) => (
+                        {pageArticles.map((article) => (
                             <div
                                 className="col-md-6 col-lg-4"
                                 key={article.articleId}
@@ -403,6 +417,16 @@ function HealthArticles() {
                             </div>
                         ))}
                     </div>
+                )}
+                {!loading && filteredArticles.length > 0 && (
+                    <Pagination
+                        currentPage={displayPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={filteredArticles.length}
+                        onPageChange={setCurrentPage}
+                        ariaLabel="Phân trang bài viết sức khỏe"
+                        itemLabel="bài viết"
+                    />
                 )}
             </main>
 

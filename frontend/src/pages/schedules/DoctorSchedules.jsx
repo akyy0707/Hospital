@@ -2,10 +2,13 @@ import { useEffect, useState, useCallback } from "react";
 
 import ScheduleForm from "../../components/schedules/ScheduleForm";
 import ScheduleTable from "../../components/schedules/ScheduleTable";
+import Pagination from "../../components/Pagination";
 
 import doctorService from "../../services/doctorService";
 import doctorScheduleService from "../../services/doctorScheduleService";
 import AppSelect from "../../components/AppSelect";
+
+const PAGE_SIZE = 10;
 
 function DoctorSchedules() {
     const [doctors, setDoctors] = useState([]);
@@ -19,6 +22,7 @@ function DoctorSchedules() {
 
     const [loading, setLoading] = useState(true);
     const [statusFilter, setStatusFilter] = useState("All");
+    const [currentPage, setCurrentPage] = useState(1);
     const [rejectingSchedule, setRejectingSchedule] = useState(null);
     const [rejectionReason, setRejectionReason] = useState("");
     const [error, setError] = useState("");
@@ -130,6 +134,12 @@ function DoctorSchedules() {
     const filteredSchedules = schedules.filter((schedule) =>
         statusFilter === "All" || schedule.status === statusFilter
     );
+    const totalPages = Math.ceil(filteredSchedules.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageSchedules = filteredSchedules.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
     return (
         <main className="container-fluid bg-light py-4">
 
@@ -160,9 +170,10 @@ function DoctorSchedules() {
                         <AppSelect
                             value={selectedDoctorId}
                             onChange={(e) =>
-                                setSelectedDoctorId(
-                                    e.target.value
-                                )
+                                {
+                                    setSelectedDoctorId(e.target.value);
+                                    setCurrentPage(1);
+                                }
                             }
                         >
 
@@ -200,7 +211,10 @@ function DoctorSchedules() {
                             key={status}
                             type="button"
                             className={`btn btn-sm ${statusFilter === status ? "btn-primary" : "btn-outline-secondary"}`}
-                            onClick={() => setStatusFilter(status)}
+                            onClick={() => {
+                                setStatusFilter(status);
+                                setCurrentPage(1);
+                            }}
                         >
                             {label}
                         </button>
@@ -226,13 +240,24 @@ function DoctorSchedules() {
 
                     </div>
                 ) : (
-                    <ScheduleTable
-                        schedules={filteredSchedules}
-                        onEdit={setEditingSchedule}
-                        onApprove={handleApprove}
-                        onReject={setRejectingSchedule}
-                        onCancel={handleCancel}
-                    />
+                    <>
+                        <ScheduleTable
+                            schedules={pageSchedules}
+                            indexOffset={(displayPage - 1) * PAGE_SIZE}
+                            onEdit={setEditingSchedule}
+                            onApprove={handleApprove}
+                            onReject={setRejectingSchedule}
+                            onCancel={handleCancel}
+                        />
+                        <Pagination
+                            currentPage={displayPage}
+                            pageSize={PAGE_SIZE}
+                            totalItems={filteredSchedules.length}
+                            onPageChange={setCurrentPage}
+                            ariaLabel="Phân trang lịch khám"
+                            itemLabel="lịch khám"
+                        />
+                    </>
                 )}
 
             </div>

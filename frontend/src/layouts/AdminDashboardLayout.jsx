@@ -6,7 +6,7 @@ import AdminHeader from "../components/admin/AdminHeader";
 
 import "../styles/admin/admin-layout.css";
 
-function AdminDashboardLayout() {
+function AdminDashboardLayout({ children }) {
     const [isSidebarOpen, setIsSidebarOpen] =
         useState(false);
 
@@ -35,7 +35,7 @@ function AdminDashboardLayout() {
                 />
 
                 <main className="admin-content">
-                    <Outlet />
+                    {children ?? <Outlet />}
                 </main>
             </div>
         </div>

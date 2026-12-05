@@ -3,13 +3,17 @@ import { useNavigate } from "react-router-dom";
 
 import DepartmentForm from "../../components/departments/DepartmentForm";
 import DepartmentTable from "../../components/departments/DepartmentTable";
+import Pagination from "../../components/Pagination";
 import departmentService from "../../services/departmentService";
+
+const PAGE_SIZE = 10;
 
 function AdminDepartments() {
     const navigate = useNavigate();
     const [departments, setDepartments] = useState([]);
     const [editingDepartment, setEditingDepartment] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [currentPage, setCurrentPage] = useState(1);
     const [error, setError] = useState("");
 
     const loadDepartments = useCallback(async () => {
@@ -34,6 +38,13 @@ function AdminDepartments() {
         run();
     }, [loadDepartments]);
 
+
+    const totalPages = Math.ceil(departments.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageDepartments = departments.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
 
     const handleSubmit = async (data) => {
         try {
@@ -108,12 +119,23 @@ function AdminDepartments() {
                     <div className="spinner-border text-primary" role="status" />
                 </div>
             ) : (
-                <DepartmentTable
-                    departments={departments}
-                    onEdit={setEditingDepartment}
-                    onDelete={handleDelete}
-                    onView={(id) => navigate(`/admin/departments/${id}`)}
-                />
+                <>
+                    <DepartmentTable
+                        departments={pageDepartments}
+                        indexOffset={(displayPage - 1) * PAGE_SIZE}
+                        onEdit={setEditingDepartment}
+                        onDelete={handleDelete}
+                        onView={(id) => navigate(`/admin/departments/${id}`)}
+                    />
+                    <Pagination
+                        currentPage={displayPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={departments.length}
+                        onPageChange={setCurrentPage}
+                        ariaLabel="Phân trang chuyên khoa"
+                        itemLabel="chuyên khoa"
+                    />
+                </>
             )}
         </>
     );

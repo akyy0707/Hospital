@@ -10,6 +10,7 @@ const dayNames = [
 
 function ScheduleTable({
     schedules,
+    indexOffset = 0,
     onEdit,
     onApprove,
     onReject,
@@ -55,7 +56,7 @@ function ScheduleTable({
                                 <tr key={schedule.scheduleId}>
 
                                     <td className="px-4">
-                                        {index + 1}
+                                        {indexOffset + index + 1}
                                     </td>
 
                                     <td>

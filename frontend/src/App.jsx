@@ -95,8 +95,16 @@ import DoctorDetail from "./pages/doctors/DoctorDetail";
 // =====================================================
 import DoctorSchedules from "./pages/schedules/DoctorSchedules";
 import RequirePermission from "./components/RequirePermission";
-import { PERMISSIONS as P, WORK_AREAS } from "./utils/permissions";
+import { PERMISSIONS as P, WORK_AREAS, hasPermission } from "./utils/permissions";
 import RolesPage from "./pages/admin/RolesPage";
+
+function ContentPageLayout({ children }) {
+  return hasPermission(P.CONTENT_MANAGE) ? (
+    <AdminDashboardLayout>{children}</AdminDashboardLayout>
+  ) : (
+    <MainLayout>{children}</MainLayout>
+  );
+}
 
 function RequireAuth({ children }) {
   const location = useLocation();
@@ -168,21 +176,13 @@ function App() {
           {/* Tin tức */}
           <Route
             path="/news"
-            element={
-              <MainLayout>
-                <News />
-              </MainLayout>
-            }
+            element={<ContentPageLayout><News /></ContentPageLayout>}
           />
 
           {/* Bài viết sức khỏe */}
           <Route
             path="/health-articles"
-            element={
-              <MainLayout>
-                <HealthArticles />
-              </MainLayout>
-            }
+            element={<ContentPageLayout><HealthArticles /></ContentPageLayout>}
           />
 
           {/* Medical records and medicines */}
@@ -257,9 +257,9 @@ function App() {
             path="/accounting"
             element={
               <RequirePermission permissions={[P.REPORTS_FINANCE, P.EXPENSES_MANAGE]}>
-                <MainLayout>
+                <AdminDashboardLayout>
                   <AccountingPage />
-                </MainLayout>
+                </AdminDashboardLayout>
               </RequirePermission>
             }
           />
@@ -267,9 +267,9 @@ function App() {
             path="/hr"
             element={
               <RequirePermission permissions={[P.STAFF_MANAGE, P.PAYROLL_MANAGE]}>
-                <MainLayout>
+                <AdminDashboardLayout>
                   <HrPage />
-                </MainLayout>
+                </AdminDashboardLayout>
               </RequirePermission>
             }
           />

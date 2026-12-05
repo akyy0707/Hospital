@@ -3,7 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./News.css";
 import AppSelect from "../components/AppSelect";
+import Pagination from "../components/Pagination";
 import { PERMISSIONS, hasPermission } from "../utils/permissions";
+
+const PAGE_SIZE = 6;
 
 const categories = [
     "",
@@ -19,6 +22,7 @@ function News() {
     const [news, setNews] = useState([]);
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("");
+    const [currentPage, setCurrentPage] = useState(1);
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -103,6 +107,12 @@ function News() {
             return matchSearch && matchCategory;
         });
     }, [news, search, category]);
+    const totalPages = Math.ceil(filteredNews.length / PAGE_SIZE);
+    const displayPage = Math.min(currentPage, Math.max(totalPages, 1));
+    const pageNews = filteredNews.slice(
+        (displayPage - 1) * PAGE_SIZE,
+        displayPage * PAGE_SIZE
+    );
 
     // =========================
     // FORM CHANGE
@@ -265,18 +275,20 @@ function News() {
                                 className="form-control"
                                 placeholder="Tìm kiếm tin tức..."
                                 value={search}
-                                onChange={(e) =>
+                                onChange={(e) => {
                                     setSearch(e.target.value)
-                                }
+                                    setCurrentPage(1);
+                                }}
                             />
                         </div>
 
                         <div className="col-md-3">
                             <AppSelect
                                 value={category}
-                                onChange={(e) =>
+                                onChange={(e) => {
                                     setCategory(e.target.value)
-                                }
+                                    setCurrentPage(1);
+                                }}
                             >
                                 {categories.map((item) => (
                                     <option
@@ -346,7 +358,7 @@ function News() {
                 {!loading &&
                     filteredNews.length > 0 && (
                         <div className="row g-4">
-                            {filteredNews.map((item) => (
+                            {pageNews.map((item) => (
                                 <div
                                     className="col-md-6 col-lg-4"
                                     key={item.newsId}
@@ -427,6 +439,16 @@ function News() {
                             ))}
                         </div>
                     )}
+                {!loading && filteredNews.length > 0 && (
+                    <Pagination
+                        currentPage={displayPage}
+                        pageSize={PAGE_SIZE}
+                        totalItems={filteredNews.length}
+                        onPageChange={setCurrentPage}
+                        ariaLabel="Phân trang tin tức"
+                        itemLabel="tin tức"
+                    />
+                )}
             </main>
 
             {/* ================= ADD MODAL ================= */}
