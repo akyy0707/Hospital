@@ -20,6 +20,32 @@ public class MedicalRecordsController : ControllerBase
         _access = access;
     }
 
+    [HttpGet("lookup")]
+    [HasPermission(Permissions.ClinicalReadAll, Permissions.DoctorWorkspace)]
+    public async Task<IActionResult> SearchLookup(
+        [FromQuery] string? type,
+        [FromQuery] string? name,
+        CancellationToken cancellationToken)
+    {
+        var normalizedName = name?.Trim();
+        if (string.IsNullOrEmpty(normalizedName) || normalizedName.Length < 2)
+            return BadRequest(new { message = "Nhập ít nhất 2 ký tự để tìm kiếm." });
+
+        var actor = await _access.GetActorAsync(User);
+        if (actor == null) return Unauthorized();
+
+        var matches = type?.Trim().ToLowerInvariant() switch
+        {
+            "patient" => await _service.SearchPatientsAsync(normalizedName, actor, cancellationToken),
+            "doctor" => await _service.SearchDoctorsAsync(normalizedName, actor, cancellationToken),
+            _ => null
+        };
+
+        return matches == null
+            ? BadRequest(new { message = "Loại tra cứu không hợp lệ." })
+            : Ok(matches);
+    }
+
     // POST api/medicalrecords
     // Chỉ bác sĩ của lịch hẹn mới được tạo bệnh án.
     [HttpPost]

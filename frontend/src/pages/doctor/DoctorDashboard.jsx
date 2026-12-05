@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowUpRight, CalendarDays, ClipboardList, UsersRound } from "lucide-react";
 import appointmentService from "../../services/appointmentService";
 import doctorService from "../../services/doctorService";
 
@@ -9,6 +10,16 @@ const getDateKey = (value) => {
 };
 
 const todayKey = getDateKey(new Date());
+
+const statusLabels = {
+    Pending: "Chờ xác nhận",
+    Confirmed: "Đã xác nhận",
+    CheckedIn: "Đã check-in",
+    Completed: "Hoàn thành",
+    Cancelled: "Đã hủy",
+};
+
+const getStatusLabel = (status) => statusLabels[status] || status;
 
 function DoctorDashboard() {
     const [profile, setProfile] = useState(null);
@@ -43,64 +54,93 @@ function DoctorDashboard() {
     );
 
     if (loading) {
-        return <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>;
+        return (
+            <div className="doctor-dashboard-loading" role="status" aria-label="Đang tải tổng quan">
+                <div className="spinner-border text-primary" />
+            </div>
+        );
     }
 
     return (
-        <>
-            <div className="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
-                <div>
-                    <p className="text-primary fw-semibold mb-1">KHU VỰC BÁC SĨ</p>
-                    <h1 className="h3 fw-bold mb-1">Xin chào, {profile?.fullName || "bác sĩ"}</h1>
-                    <p className="text-secondary mb-0">{profile?.specialization || "Theo dõi lịch khám và công việc của bạn."}</p>
+        <div className="doctor-dashboard">
+            <section className="doctor-welcome-panel">
+                <div className="doctor-welcome-copy">
+                    <span className="doctor-dashboard-eyebrow">KHU VỰC BÁC SĨ</span>
+                    <h1>Xin chào, {profile?.fullName || "bác sĩ"}</h1>
+                    <p>{profile?.specialization || "Theo dõi lịch khám và công việc của bạn."}</p>
+                    <span className="doctor-today-date">
+                        <CalendarDays size={15} />
+                        {new Date().toLocaleDateString("vi-VN", {
+                            weekday: "long",
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                        })}
+                    </span>
                 </div>
-                <Link to="/doctor/schedules" className="btn btn-primary">Đăng ký lịch làm việc</Link>
-            </div>
+                <Link to="/doctor/schedules" className="doctor-primary-action">
+                    <CalendarDays size={17} />
+                    Đăng ký lịch làm việc
+                </Link>
+                <div className="doctor-welcome-decoration" aria-hidden="true" />
+            </section>
 
-            {error && <div className="alert alert-danger">{error}</div>}
+            {error && <div className="alert alert-danger doctor-dashboard-error" role="alert">{error}</div>}
 
-            <div className="row g-3 mb-4">
-                <div className="col-sm-6 col-xl-4">
-                    <div className="bg-white border rounded p-4 h-100">
-                        <div className="text-secondary">Lịch khám hôm nay</div>
-                        <div className="display-6 fw-bold">{todaysAppointments.length}</div>
-                        <Link to="/doctor/appointments" className="small">Xem lịch hôm nay và lịch sắp tới</Link>
-                    </div>
-                </div>
-                <div className="col-sm-6 col-xl-4">
-                    <div className="bg-white border rounded p-4 h-100">
-                        <div className="text-secondary">Tất cả lịch hẹn</div>
-                        <div className="display-6 fw-bold">{appointments.length}</div>
-                        <Link to="/doctor/appointments" className="small">Mở danh sách lịch hẹn</Link>
-                    </div>
-                </div>
-                <div className="col-sm-6 col-xl-4">
-                    <div className="bg-white border rounded p-4 h-100">
-                        <div className="text-secondary">Bệnh nhân đã khám</div>
-                        <div className="display-6 fw-bold">{patientCount}</div>
-                        <Link to="/doctor/patients" className="small">Xem danh sách bệnh nhân</Link>
-                    </div>
-                </div>
-            </div>
+            <section className="doctor-stat-grid" aria-label="Thống kê công việc">
+                <article className="doctor-stat-card">
+                    <span className="doctor-stat-icon doctor-stat-icon--teal"><CalendarDays size={20} /></span>
+                    <span className="doctor-stat-label">Lịch khám hôm nay</span>
+                    <strong className="doctor-stat-value">{todaysAppointments.length}</strong>
+                    <Link to="/doctor/appointments" className="doctor-stat-link">
+                        Xem lịch hôm nay <ArrowUpRight size={15} />
+                    </Link>
+                </article>
+                <article className="doctor-stat-card">
+                    <span className="doctor-stat-icon doctor-stat-icon--blue"><ClipboardList size={20} /></span>
+                    <span className="doctor-stat-label">Tất cả lịch hẹn</span>
+                    <strong className="doctor-stat-value">{appointments.length}</strong>
+                    <Link to="/doctor/appointments" className="doctor-stat-link">
+                        Mở danh sách lịch <ArrowUpRight size={15} />
+                    </Link>
+                </article>
+                <article className="doctor-stat-card">
+                    <span className="doctor-stat-icon doctor-stat-icon--purple"><UsersRound size={20} /></span>
+                    <span className="doctor-stat-label">Bệnh nhân đã khám</span>
+                    <strong className="doctor-stat-value">{patientCount}</strong>
+                    <Link to="/doctor/patients" className="doctor-stat-link">
+                        Xem bệnh nhân <ArrowUpRight size={15} />
+                    </Link>
+                </article>
+            </section>
 
-            <section className="bg-white border rounded">
-                <div className="d-flex justify-content-between align-items-center p-3 border-bottom">
-                    <h2 className="h5 fw-bold mb-0">Lịch khám hôm nay</h2>
-                    <Link to="/doctor/appointments" className="small">Tất cả lịch hẹn</Link>
+            <section className="doctor-appointments-panel">
+                <div className="doctor-panel-heading">
+                    <div>
+                        <span className="doctor-panel-eyebrow">LỊCH TRÌNH</span>
+                        <h2>Lịch khám hôm nay</h2>
+                    </div>
+                    <Link to="/doctor/appointments" className="doctor-panel-link">
+                        Tất cả lịch hẹn <ArrowUpRight size={16} />
+                    </Link>
                 </div>
                 {todaysAppointments.length === 0 ? (
-                    <p className="text-secondary text-center py-5 mb-0">Hôm nay chưa có lịch khám.</p>
+                    <div className="doctor-empty-appointments">
+                        <span><CalendarDays size={22} /></span>
+                        <strong>Hôm nay chưa có lịch khám</strong>
+                        <p>Lịch hẹn mới sẽ xuất hiện tại đây.</p>
+                    </div>
                 ) : (
                     <div className="table-responsive">
-                        <table className="table align-middle mb-0">
-                            <thead className="table-light"><tr><th className="ps-3">Giờ</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>Trạng thái</th></tr></thead>
+                        <table className="table align-middle mb-0 doctor-appointments-table">
+                            <thead><tr><th>Giờ khám</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>Trạng thái</th></tr></thead>
                             <tbody>
                                 {todaysAppointments.map((appointment) => (
                                     <tr key={appointment.appointmentId}>
-                                        <td className="ps-3">{appointment.startTime.slice(0, 5)} - {appointment.endTime.slice(0, 5)}</td>
+                                        <td><span className="doctor-appointment-time">{appointment.startTime.slice(0, 5)} – {appointment.endTime.slice(0, 5)}</span></td>
                                         <td>{appointment.patientName}</td>
                                         <td>{appointment.serviceName || "Khám theo bác sĩ"}</td>
-                                        <td>{appointment.status}</td>
+                                        <td><span className={`doctor-status-badge doctor-status-badge--${appointment.status.toLowerCase()}`}>{getStatusLabel(appointment.status)}</span></td>
                                     </tr>
                                 ))}
                             </tbody>
@@ -108,7 +148,7 @@ function DoctorDashboard() {
                     </div>
                 )}
             </section>
-        </>
+        </div>
     );
 }
 

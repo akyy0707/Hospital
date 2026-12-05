@@ -14,6 +14,61 @@ public class MedicalRecordService
         _context = context;
     }
 
+    public async Task<List<MedicalRecordLookupDto>> SearchPatientsAsync(
+        string name,
+        ClinicalActor actor,
+        CancellationToken cancellationToken)
+    {
+        var patients = _context.Patients
+            .AsNoTracking()
+            .Where(patient => patient.User.FullName.Contains(name));
+
+        if (!actor.IsAdmin)
+        {
+            if (actor.DoctorId is not int doctorId)
+                return [];
+
+            patients = patients.Where(patient => _context.Appointments.Any(appointment =>
+                appointment.PatientId == patient.PatientId &&
+                appointment.DoctorId == doctorId &&
+                appointment.Status != "Cancelled"));
+        }
+
+        return await patients
+            .OrderBy(patient => patient.User.FullName)
+            .Take(20)
+            .Select(patient => new MedicalRecordLookupDto(
+                patient.PatientId,
+                patient.User.FullName))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<MedicalRecordLookupDto>> SearchDoctorsAsync(
+        string name,
+        ClinicalActor actor,
+        CancellationToken cancellationToken)
+    {
+        var doctors = _context.Doctors
+            .AsNoTracking()
+            .Where(doctor => doctor.User.FullName.Contains(name));
+
+        if (!actor.IsAdmin)
+        {
+            if (actor.DoctorId is not int doctorId)
+                return [];
+
+            doctors = doctors.Where(doctor => doctor.DoctorId == doctorId);
+        }
+
+        return await doctors
+            .OrderBy(doctor => doctor.User.FullName)
+            .Take(20)
+            .Select(doctor => new MedicalRecordLookupDto(
+                doctor.DoctorId,
+                doctor.User.FullName))
+            .ToListAsync(cancellationToken);
+    }
+
     // Tạo bệnh án từ 1 Appointment đã có (bệnh nhân đến khám)
     public async Task<(bool Success, string? Error, MedicalRecordDetailDto? Data)> CreateAsync(CreateMedicalRecordDto dto)
     {

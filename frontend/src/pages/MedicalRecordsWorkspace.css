@@ -98,6 +98,53 @@
 .medical-workspace__select {
   min-width: 190px;
 }
+
+.medical-workspace__lookup-name {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 240px;
+}
+
+.medical-workspace__lookup-matches {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #dce5ef;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.medical-workspace__lookup-matches button {
+  display: block;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #1f2937;
+  text-align: left;
+}
+
+.medical-workspace__lookup-matches button:hover,
+.medical-workspace__lookup-matches button:focus-visible {
+  outline: none;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.medical-workspace__lookup-empty {
+  margin: 0;
+  padding: 9px 10px;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
 .medical-workspace__lookup-form .ui-input,
 .medical-workspace__lookup-form .ui-btn {
   height: 40px;
@@ -161,5 +208,9 @@
 
   .medical-workspace__select {
     width: 100%;
+  }
+
+  .medical-workspace__lookup-name {
+    min-width: 0;
   }
 }

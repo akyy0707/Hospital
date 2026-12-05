@@ -219,7 +219,7 @@ export default function DoctorEncounterPage() {
                         </div>
                         <div className="d-flex gap-2">
                             <Link
-                                to={`/medical-record?patientId=${encounter.patientId}&appointmentId=${encounter.appointmentId}`}
+                                to={`/medical-record?patientId=${encounter.patientId}&appointmentId=${encounter.appointmentId}&name=${encodeURIComponent(encounter.patientName)}`}
                                 className="btn btn-outline-primary"
                             >
                                 Lập bệnh án / đơn thuốc

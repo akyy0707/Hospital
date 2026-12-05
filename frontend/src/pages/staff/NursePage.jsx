@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ClipboardCheck } from "lucide-react";
 import appointmentService from "../../services/appointmentService";
 import medicalModuleService from "../../services/medicalModuleService";
 import PageTabs from "../../components/PageTabs";
@@ -46,7 +47,7 @@ function EncounterRow({ encounter }) {
     };
 
     return (
-        <article className="border rounded p-3 mb-3 bg-white">
+        <article className="nurse-encounter-card">
             <div className="d-flex flex-wrap justify-content-between gap-2">
                 <div>
                     <strong>{encounter.patientName}</strong>
@@ -120,12 +121,16 @@ function NurseQueueTab() {
     }, []);
 
     return (
-        <div className="container py-4">
+        <div className="nurse-queue">
             {error && <div className="alert alert-danger">{error}</div>}
             {loading ? (
                 <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>
             ) : encounters.length === 0 ? (
-                <p className="text-secondary">Hiện không có bệnh nhân nào đang chờ.</p>
+                <div className="doctor-empty-appointments">
+                    <span><ClipboardCheck size={22} /></span>
+                    <strong>Hiện chưa có bệnh nhân đang chờ</strong>
+                    <p>Lượt khám mới sẽ xuất hiện tại đây.</p>
+                </div>
             ) : (
                 encounters.map((encounter) => (
                     <EncounterRow key={encounter.encounterId} encounter={encounter} />
@@ -137,11 +142,14 @@ function NurseQueueTab() {
 
 export default function NursePage() {
     return (
-        <div className="container py-4">
-            <div className="mb-4">
-                <h1 className="h3 fw-bold mb-1">Khu vực điều dưỡng</h1>
-                <p className="text-secondary mb-0">Hàng đợi bệnh nhân, đăng ký lịch trực và xem khu vực được phân công.</p>
-            </div>
+        <div className="staff-page-content">
+            <header className="doctor-subpage-heading">
+                <div>
+                    <span className="doctor-dashboard-eyebrow">KHU VỰC ĐIỀU DƯỠNG</span>
+                    <h1>Chăm sóc bệnh nhân</h1>
+                    <p>Hàng đợi bệnh nhân, đăng ký lịch trực và xem khu vực được phân công.</p>
+                </div>
+            </header>
             <PageTabs
                 ariaLabel="Chức năng điều dưỡng"
                 tabs={[

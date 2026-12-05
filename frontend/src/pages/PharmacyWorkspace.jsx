@@ -246,7 +246,7 @@ export default function PharmacyWorkspace() {
 
   return (
     <div className="pharmacy-page">
-      <div className="pharmacy-page__header">
+      <div className="pharmacy-page__header doctor-subpage-heading">
         <div>
           <p className="pharmacy-page__eyebrow">NHÀ THUỐC</p>
           <h1><Pill size={24} />Hàng đợi và kho lô</h1>

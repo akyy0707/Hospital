@@ -93,6 +93,8 @@ public class EndpointAuthorizationTests
     [InlineData(typeof(PayrollController), "MarkPaid", Permissions.PayrollManage)]
     [InlineData(typeof(ExpensesController), "Create", Permissions.ExpensesManage)]
     [InlineData(typeof(ReportsController), "GetFinance", Permissions.ReportsFinance)]
+    [InlineData(typeof(MedicalRecordsController), "SearchLookup", Permissions.ClinicalReadAll)]
+    [InlineData(typeof(MedicalRecordsController), "SearchLookup", Permissions.DoctorWorkspace)]
     [InlineData(typeof(HrController), "ChangeRole", Permissions.StaffManage)]
     [InlineData(typeof(StaffSchedulesController), "GetAll", Permissions.StaffSchedulesManage)]
     [InlineData(typeof(StaffSchedulesController), "Register", Permissions.StaffSchedulesAccess)]

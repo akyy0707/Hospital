@@ -11,7 +11,7 @@ const emptyResult = {
     fileUrl: "",
 };
 
-function DiagnosticQueue({ type }) {
+function DiagnosticQueue({ type, className = "" }) {
     const [tokenAvailable] = useState(() => Boolean(localStorage.getItem("token")));
     const [canProcess] = useState(() => hasPermission(PERMISSIONS.SERVICE_ORDERS_PROCESS));
     const [canEnterResult] = useState(() => hasPermission(PERMISSIONS.SERVICE_ORDERS_RESULTS));
@@ -106,7 +106,7 @@ function DiagnosticQueue({ type }) {
     };
 
     return (
-        <section className="container my-4" aria-label="Hàng đợi cận lâm sàng">
+        <section className={`container my-4 ${className}`.trim()} aria-label="Hàng đợi cận lâm sàng">
             <div className="card shadow-sm">
                 <div className="card-header d-flex justify-content-between align-items-center">
                     <h2 className="h5 mb-0">

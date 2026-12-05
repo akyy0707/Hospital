@@ -36,6 +36,11 @@ GET {{backend_HostAddress}}/api/encounters/1
 Authorization: Bearer {{patientToken}}
 Accept: application/json
 
+### Search patient or doctor names within the caller's clinical access scope
+GET {{backend_HostAddress}}/api/medicalrecords/lookup?type=patient&name=Nguyen
+Authorization: Bearer {{doctorToken}}
+Accept: application/json
+
 ### Refer an open, checked-in encounter to an active doctor in another department
 POST {{backend_HostAddress}}/api/encounters/1/referrals
 Authorization: Bearer {{doctorToken}}

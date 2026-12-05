@@ -73,14 +73,17 @@ export default function ReceptionPage() {
     const isToday = date === today();
 
     return (
-        <div className="container py-4">
-            <div className="mb-4">
-                <h1 className="h3 fw-bold mb-1">Quầy lễ tân</h1>
-                <p className="text-secondary mb-0">Xác nhận lịch hẹn và check-in bệnh nhân tại quầy.</p>
-            </div>
+        <div className="staff-page-content">
+            <header className="doctor-subpage-heading">
+                <div>
+                    <span className="doctor-dashboard-eyebrow">TIẾP ĐÓN BỆNH NHÂN</span>
+                    <h1>Quầy lễ tân</h1>
+                    <p>Xác nhận lịch hẹn và check-in bệnh nhân tại quầy.</p>
+                </div>
+            </header>
 
-            <div className="row g-2 mb-3">
-                <div className="col-sm-4 col-md-3">
+            <div className="doctor-filter-panel row g-3 mb-3">
+                <div className="col-sm-6 col-md-4">
                     <label className="form-label" htmlFor="reception-date">Ngày khám</label>
                     <input
                         id="reception-date"
@@ -93,7 +96,7 @@ export default function ReceptionPage() {
                         }}
                     />
                 </div>
-                <div className="col-sm-4 col-md-3">
+                <div className="col-sm-6 col-md-4">
                     <label className="form-label" htmlFor="reception-status">Trạng thái</label>
                     <AppSelect
                         id="reception-status"
@@ -114,15 +117,15 @@ export default function ReceptionPage() {
             {error && <div className="alert alert-danger">{error}</div>}
             {notice && <div className="alert alert-success">{notice}</div>}
 
-            <section className="bg-white border rounded">
+            <section className="doctor-data-panel">
                 {loading ? (
                     <div className="text-center py-5"><div className="spinner-border text-primary" role="status" /></div>
                 ) : appointments.length === 0 ? (
                     <p className="text-secondary text-center py-5 mb-0">Không có lịch hẹn.</p>
                 ) : (
                     <div className="table-responsive">
-                        <table className="table table-hover align-middle mb-0">
-                            <thead className="table-light">
+                        <table className="table table-hover align-middle mb-0 doctor-staff-table">
+                            <thead>
                                 <tr>
                                     <th className="ps-3">Giờ</th>
                                     <th>Mã lịch</th>

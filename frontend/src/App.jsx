@@ -29,6 +29,13 @@ import ResetPassword from "./pages/auth/ResetPassword";
 // =====================================================
 import AdminDashboardLayout from "./layouts/AdminDashboardLayout";
 import DoctorDashboardLayout from "./layouts/DoctorDashboardLayout";
+import StaffDashboardLayout from "./layouts/StaffDashboardLayout";
+import {
+  PHARMACY_NAVIGATION,
+  RECEPTION_NAVIGATION,
+  TECHNICIAN_NAVIGATION,
+  NURSE_NAVIGATION,
+} from "./layouts/staffWorkspaceNavigation";
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminDepartments from "./pages/admin/AdminDepartments";
@@ -102,6 +109,14 @@ import RolesPage from "./pages/admin/RolesPage";
 function ContentPageLayout({ children }) {
   return hasPermission(P.CONTENT_MANAGE) ? (
     <AdminDashboardLayout>{children}</AdminDashboardLayout>
+  ) : (
+    <MainLayout>{children}</MainLayout>
+  );
+}
+
+function MedicalRecordsPageLayout({ children }) {
+  return hasPermission(P.DOCTOR_WORKSPACE) ? (
+    <DoctorDashboardLayout>{children}</DoctorDashboardLayout>
   ) : (
     <MainLayout>{children}</MainLayout>
   );
@@ -192,9 +207,9 @@ function App() {
             element={
               <RequirePermission permissions={[P.CLINICAL_WRITE, P.CLINICAL_READ_ALL]}>
                 <div className="medical-module-shell">
-                  <MainLayout>
+                  <MedicalRecordsPageLayout>
                     <MedicalRecordsWorkspace />
-                  </MainLayout>
+                  </MedicalRecordsPageLayout>
                 </div>
               </RequirePermission>
             }
@@ -217,9 +232,14 @@ function App() {
             path="/pharmacy"
             element={
               <RequirePermission permissions={[P.PHARMACY_DISPENSE, P.PHARMACY_INVENTORY]}>
-                <MainLayout>
+                <StaffDashboardLayout
+                  roleLabel="CỔNG DƯỢC SĨ"
+                  workspaceTitle="Nhà thuốc bệnh viện"
+                  workspaceDescription="Quản lý đơn thuốc, cấp phát và tồn kho lô thuốc."
+                  navigation={PHARMACY_NAVIGATION}
+                >
                   <PharmacyWorkspace />
-                </MainLayout>
+                </StaffDashboardLayout>
               </RequirePermission>
             }
           />
@@ -228,9 +248,14 @@ function App() {
             path="/reception"
             element={
               <RequirePermission permissions={[P.APPOINTMENTS_MANAGE, P.ENCOUNTERS_CHECKIN]}>
-                <MainLayout>
+                <StaffDashboardLayout
+                  roleLabel="CỔNG LỄ TÂN"
+                  workspaceTitle="Tiếp đón bệnh nhân"
+                  workspaceDescription="Theo dõi lịch hẹn, xác nhận và check-in tại quầy."
+                  navigation={RECEPTION_NAVIGATION}
+                >
                   <ReceptionPage />
-                </MainLayout>
+                </StaffDashboardLayout>
               </RequirePermission>
             }
           />
@@ -238,9 +263,14 @@ function App() {
             path="/nurse"
             element={
               <RequirePermission permissions={[P.ENCOUNTERS_QUEUE]}>
-                <MainLayout>
+                <StaffDashboardLayout
+                  roleLabel="CỔNG ĐIỀU DƯỠNG"
+                  workspaceTitle="Chăm sóc bệnh nhân"
+                  workspaceDescription="Theo dõi hàng đợi, chỉ định và lịch trực."
+                  navigation={NURSE_NAVIGATION}
+                >
                   <NursePage />
-                </MainLayout>
+                </StaffDashboardLayout>
               </RequirePermission>
             }
           />
@@ -248,9 +278,14 @@ function App() {
             path="/technician"
             element={
               <RequirePermission permissions={[P.SERVICE_ORDERS_RESULTS]}>
-                <MainLayout>
+                <StaffDashboardLayout
+                  roleLabel="CỔNG KỸ THUẬT VIÊN"
+                  workspaceTitle="Cận lâm sàng"
+                  workspaceDescription="Tiếp nhận chỉ định và cập nhật kết quả xét nghiệm, chẩn đoán hình ảnh."
+                  navigation={TECHNICIAN_NAVIGATION}
+                >
                   <TechnicianPage />
-                </MainLayout>
+                </StaffDashboardLayout>
               </RequirePermission>
             }
           />

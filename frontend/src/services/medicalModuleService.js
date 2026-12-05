@@ -57,6 +57,11 @@ const medicalModuleService = {
     return request(`/MedicalRecords/doctor/${doctorId}`);
   },
 
+  searchMedicalRecordLookup(type, name) {
+    const params = new URLSearchParams({ type, name });
+    return request(`/MedicalRecords/lookup?${params}`);
+  },
+
   createMedicalRecord(data) {
     return request("/MedicalRecords", jsonRequest("POST", data));
   },

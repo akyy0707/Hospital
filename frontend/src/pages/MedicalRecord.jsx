@@ -17,8 +17,16 @@ export default function MedicalRecord({
   onCreateNewRecord,
   onSelectRecord,
 }) {
-  const [tab, setTab] = useState("info");
-  const [showEdit, setShowEdit] = useState(false);
+  const [tabState, setTabState] = useState({ medicalRecordId: null, tab: "info" });
+  const [editRecordId, setEditRecordId] = useState(null);
+  const tab = record && tabState.medicalRecordId === record.medicalRecordId
+    ? tabState.tab
+    : "info";
+  const showEdit = record?.medicalRecordId === editRecordId;
+  const selectTab = (nextTab) => setTabState({
+    medicalRecordId: record?.medicalRecordId,
+    tab: nextTab,
+  });
 
   if (!record) {
     return (
@@ -60,7 +68,7 @@ export default function MedicalRecord({
           </div>
           <div className="mr-header-tags" style={{ color: BRAND.sub }}>
             <span className="mr-header-tag">
-              {record.doctorName}{record.department ? ` · ${record.department}` : ""}
+              Bác sĩ: {record.doctorName}{record.department ? ` · ${record.department}` : ""}
             </span>
             <span className="mr-header-tag">
               {formatDate(record.visitDate)}
@@ -72,7 +80,7 @@ export default function MedicalRecord({
             )}
           </div>
         </div>
-        <Button variant="outline" size="sm" onClick={() => setShowEdit(true)}>
+        <Button variant="outline" size="sm" onClick={() => setEditRecordId(record.medicalRecordId)}>
           Cập nhật
         </Button>
       </div>
@@ -101,13 +109,13 @@ export default function MedicalRecord({
       {/* Tabs */}
       <div className="mr-tabs-wrapper" style={{ borderColor: BRAND.line }}>
         {[
-          { key: "info", label: "Thông tin khám" },
+          { key: "info", label: "Hồ sơ điều trị" },
           { key: "diagnosis", label: `Chẩn đoán (${diagnoses.filter((d) => d.medicalRecordId === record.medicalRecordId).length})` },
           { key: "prescription", label: `Đơn thuốc (${recordPrescriptions.length})` },
         ].map((t) => (
           <button
             key={t.key}
-            onClick={() => setTab(t.key)}
+            onClick={() => selectTab(t.key)}
             className="mr-tab-btn"
             style={{ color: tab === t.key ? BRAND.blue : BRAND.sub }}
           >
@@ -180,10 +188,10 @@ export default function MedicalRecord({
         )}
       </div>
 
-      <EditRecordModal key={`${record.medicalRecordId}-${showEdit}`} open={showEdit} record={record} onClose={() => setShowEdit(false)} onSave={async (dto) => {
+      <EditRecordModal key={`${record.medicalRecordId}-${showEdit}`} open={showEdit} record={record} onClose={() => setEditRecordId(null)} onSave={async (dto) => {
         try {
           await api.updateMedicalRecord(record.medicalRecordId, dto);
-          setShowEdit(false);
+          setEditRecordId(null);
           notify("success", "Đã cập nhật bệnh án.");
         } catch (error) {
           notify("error", error.message);
