@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./HealthArticles.css";
 import AppSelect from "../components/AppSelect";
+import ContentAdminTable from "../components/content/ContentAdminTable";
 import Pagination from "../components/Pagination";
 import { PERMISSIONS, hasPermission } from "../utils/permissions";
 
@@ -203,8 +204,112 @@ function HealthArticles() {
         return new Date(date).toLocaleDateString("vi-VN");
     };
 
+    const openCreateForm = () => {
+        setEditingArticleId(null);
+        setForm({
+            title: "",
+            category: "Tim mạch",
+            slug: "",
+            summary: "",
+            content: "",
+            thumbnailUrl: "",
+            isPublished: false
+        });
+        setShowAddModal(true);
+    };
+
     return (
         <>
+            {isAdmin ? (
+                <main className="container-fluid py-4">
+                    <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                        <div>
+                            <span className="small fw-bold text-uppercase text-primary">Quản trị nội dung</span>
+                            <h1 className="h3 fw-bold mb-1">Quản lý bài viết sức khỏe</h1>
+                            <p className="text-secondary mb-0">Tạo, cập nhật và quản lý trạng thái bài viết sức khỏe.</p>
+                        </div>
+                        <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+                            <i className="bi bi-plus-lg me-2" />
+                            Thêm bài viết
+                        </button>
+                    </div>
+
+                    <section className="card border-0 shadow-sm mb-4">
+                        <div className="card-body">
+                            <div className="row g-3">
+                                <div className="col-md-8">
+                                    <label className="form-label" htmlFor="adminArticleSearch">Tìm bài viết</label>
+                                    <input
+                                        id="adminArticleSearch"
+                                        type="search"
+                                        className="form-control"
+                                        placeholder="Tìm theo tiêu đề, tóm tắt hoặc nội dung..."
+                                        value={search}
+                                        onChange={(event) => {
+                                            setSearch(event.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
+                                </div>
+                                <div className="col-md-4">
+                                    <label className="form-label" htmlFor="adminArticleCategory">Danh mục</label>
+                                    <AppSelect
+                                        id="adminArticleCategory"
+                                        value={category}
+                                        onChange={(event) => {
+                                            setCategory(event.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        {categories.map((item) => (
+                                            <option key={item || "all"} value={item}>
+                                                {item || "Tất cả danh mục"}
+                                            </option>
+                                        ))}
+                                    </AppSelect>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {error && (
+                        <div className="alert alert-danger d-flex justify-content-between align-items-center">
+                            <span>{error}</span>
+                            <button type="button" className="btn btn-sm btn-outline-danger" onClick={loadArticles}>
+                                Thử lại
+                            </button>
+                        </div>
+                    )}
+
+                    {loading ? (
+                        <div className="text-center py-5">
+                            <div className="spinner-border text-primary" role="status" />
+                        </div>
+                    ) : (
+                        <>
+                            <ContentAdminTable
+                                items={pageArticles}
+                                totalItems={filteredArticles.length}
+                                title="Danh sách bài viết sức khỏe"
+                                icon="bi-heart-pulse"
+                                onView={(article) => handleViewArticle(article.articleId)}
+                                onEdit={editArticle}
+                                onDelete={(article) => deleteArticle(article.articleId)}
+                            />
+                            <Pagination
+                                totalItems={filteredArticles.length}
+                                page={displayPage}
+                                pageSize={pageSize}
+                                onPageChange={setCurrentPage}
+                                onPageSizeChange={setPageSize}
+                                pageSizeOptions={[6, 12, 24]}
+                                label="bài viết sức khỏe"
+                            />
+                        </>
+                    )}
+                </main>
+            ) : (
+                <>
             {/* HERO */}
             <section className="hero py-5">
                 <div className="container py-3">
@@ -260,19 +365,7 @@ function HealthArticles() {
                     {isAdmin && (
                         <button
                             className="btn btn-med rounded-pill px-4"
-                            onClick={() => {
-                                setEditingArticleId(null);
-                                setForm({
-                                    title: "",
-                                    category: "Tim mạch",
-                                    slug: "",
-                                    summary: "",
-                                    content: "",
-                                    thumbnailUrl: "",
-                                    isPublished: false
-                                });
-                                setShowAddModal(true);
-                            }}
+                            onClick={openCreateForm}
                         >
                             <i className="bi bi-plus-lg me-1"></i>
                             Thêm bài viết
@@ -431,6 +524,8 @@ function HealthArticles() {
                     />
                 )}
             </main>
+                </>
+            )}
 
             {/* ADD MODAL */}
             {showAddModal && (

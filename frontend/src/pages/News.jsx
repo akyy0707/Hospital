@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import contentService from "../services/contentService";
 import "./News.css";
 import AppSelect from "../components/AppSelect";
+import ContentAdminTable from "../components/content/ContentAdminTable";
 import Pagination from "../components/Pagination";
 import { PERMISSIONS, hasPermission } from "../utils/permissions";
 
@@ -212,8 +213,112 @@ function News() {
         return new Date(date).toLocaleDateString("vi-VN");
     };
 
+    const openCreateForm = () => {
+        setEditingNewsId(null);
+        setForm({
+            title: "",
+            slug: "",
+            summary: "",
+            content: "",
+            thumbnailUrl: "",
+            category: "Tin tức",
+            isPublished: false
+        });
+        setShowAddModal(true);
+    };
+
     return (
         <>
+            {isAdmin ? (
+                <main className="container-fluid py-4">
+                    <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                        <div>
+                            <span className="small fw-bold text-uppercase text-primary">Quản trị nội dung</span>
+                            <h1 className="h3 fw-bold mb-1">Quản lý tin tức</h1>
+                            <p className="text-secondary mb-0">Tạo, cập nhật và quản lý trạng thái tin tức bệnh viện.</p>
+                        </div>
+                        <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+                            <i className="bi bi-plus-lg me-2" />
+                            Thêm tin tức
+                        </button>
+                    </div>
+
+                    <section className="card border-0 shadow-sm mb-4">
+                        <div className="card-body">
+                            <div className="row g-3">
+                                <div className="col-md-8">
+                                    <label className="form-label" htmlFor="adminNewsSearch">Tìm tin tức</label>
+                                    <input
+                                        id="adminNewsSearch"
+                                        type="search"
+                                        className="form-control"
+                                        placeholder="Tìm theo tiêu đề, tóm tắt hoặc nội dung..."
+                                        value={search}
+                                        onChange={(event) => {
+                                            setSearch(event.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    />
+                                </div>
+                                <div className="col-md-4">
+                                    <label className="form-label" htmlFor="adminNewsCategory">Danh mục</label>
+                                    <AppSelect
+                                        id="adminNewsCategory"
+                                        value={category}
+                                        onChange={(event) => {
+                                            setCategory(event.target.value);
+                                            setCurrentPage(1);
+                                        }}
+                                    >
+                                        {categories.map((item) => (
+                                            <option key={item || "all"} value={item}>
+                                                {item || "Tất cả danh mục"}
+                                            </option>
+                                        ))}
+                                    </AppSelect>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {error && (
+                        <div className="alert alert-danger d-flex justify-content-between align-items-center">
+                            <span>{error}</span>
+                            <button type="button" className="btn btn-sm btn-outline-danger" onClick={loadNews}>
+                                Thử lại
+                            </button>
+                        </div>
+                    )}
+
+                    {loading ? (
+                        <div className="text-center py-5">
+                            <div className="spinner-border text-primary" role="status" />
+                        </div>
+                    ) : (
+                        <>
+                            <ContentAdminTable
+                                items={pageNews}
+                                totalItems={filteredNews.length}
+                                title="Danh sách tin tức"
+                                icon="bi-newspaper"
+                                onView={(item) => handleViewNews(item.newsId)}
+                                onEdit={editNews}
+                                onDelete={(item) => deleteNews(item.newsId)}
+                            />
+                            <Pagination
+                                totalItems={filteredNews.length}
+                                page={displayPage}
+                                pageSize={pageSize}
+                                onPageChange={setCurrentPage}
+                                onPageSizeChange={setPageSize}
+                                pageSizeOptions={[6, 12, 24]}
+                                label="tin tức"
+                            />
+                        </>
+                    )}
+                </main>
+            ) : (
+                <>
             {/* ================= HERO ================= */}
             <section className="hero py-5">
                 <div className="container py-3">
@@ -247,19 +352,7 @@ function News() {
                     {isAdmin && (
                         <button
                             className="btn btn-med rounded-pill px-4"
-                            onClick={() => {
-                                setEditingNewsId(null);
-                                setForm({
-                                    title: "",
-                                    slug: "",
-                                    summary: "",
-                                    content: "",
-                                    thumbnailUrl: "",
-                                    category: "Tin tức",
-                                    isPublished: false
-                                });
-                                setShowAddModal(true);
-                            }}
+                            onClick={openCreateForm}
                         >
                             <i className="bi bi-plus-lg me-1"></i>
                             Thêm tin tức
@@ -452,6 +545,8 @@ function News() {
                     />
                 )}
             </main>
+                </>
+            )}
 
             {/* ================= ADD MODAL ================= */}
             {showAddModal && (

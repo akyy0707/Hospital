@@ -1,0 +1,46 @@
+.content-admin-preview {
+    display: flex;
+    min-width: 250px;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.content-admin-thumbnail {
+    width: 3.5rem;
+    height: 2.75rem;
+    flex: 0 0 3.5rem;
+    border-radius: 0.5rem;
+    object-fit: cover;
+}
+
+.content-admin-thumbnail--empty {
+    display: grid;
+    place-items: center;
+    background: #e8f4f3;
+    color: #087f8c;
+    font-size: 1.15rem;
+}
+
+.content-admin-copy {
+    display: grid;
+    min-width: 0;
+    gap: 0.25rem;
+}
+
+.content-admin-copy strong,
+.content-admin-copy small {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+}
+
+.content-admin-copy strong {
+    color: #23384a;
+    -webkit-line-clamp: 1;
+}
+
+.content-admin-copy small {
+    max-width: 32rem;
+    color: #71818d;
+    -webkit-line-clamp: 2;
+}
