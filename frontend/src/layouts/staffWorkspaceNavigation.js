@@ -22,6 +22,7 @@ export const DOCTOR_NAVIGATION = [
     { label: "Bệnh nhân", path: "/doctor/patients", icon: Users },
     { label: "Quét QR khám", path: "/doctor/scan-qr", icon: ScanLine },
     { label: "Hồ sơ bệnh án", path: "/medical-record", icon: FileText },
+    { label: "Danh mục dịch vụ", path: "/services", icon: FlaskConical },
 ];
 
 export const PHARMACY_NAVIGATION = [

@@ -60,7 +60,7 @@ Edit the root `.env`. At minimum:
 - `MSSQL_SA_PASSWORD`: at least 8 characters with upper case, lower case, digits and symbols (SQL Server rejects weak passwords).
 - `Jwt__Key`: random string, at least 32 characters.
 - `Cors__AllowedOrigins__0=http://localhost:8080`.
-- `Seed__Enabled=true`, `Seed__SampleData=true`, plus the `Seed__<Role>__*` entries if you want an account for every role (copy them from `backend/.env.example`).
+- `Seed__Enabled=true`, `Seed__SampleData=true`, `Seed__Content=true`, plus the `Seed__<Role>__*` entries if you want an account for every role (copy them from `backend/.env.example`).
 
 ```powershell
 docker compose up -d --build
@@ -140,7 +140,7 @@ In the server `.env`:
 - `MSSQL_PID`: `Express` (free, 10 GB limit), or `Standard`/`Enterprise` with a license. The `Developer` edition must not be used in production.
 - `Cors__AllowedOrigins__0=https://<domain>`.
 - Real `Sepay__*` values if QR transfers are used.
-- First seed: `Seed__Enabled=true`, `Seed__SampleData=false`, only `Seed__Admin__*` with a strong password. After signing in and changing the password, set `Seed__Enabled=false` and run `docker compose up -d`.
+- First seed: `Seed__Enabled=true`, `Seed__SampleData=false`, `Seed__Content=true`, only `Seed__Admin__*` with a strong password. After signing in and changing the password, set `Seed__Enabled=false`; `Seed__Content=true` continues adding sample content on later deploys.
 
 First manual deployment (CD handles it afterwards):
 

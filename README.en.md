@@ -83,7 +83,8 @@ Keys use `__` instead of `:` (ASP.NET Core convention), e.g. `Jwt__Key` → `Jwt
 When `Seed__Enabled=true`, the backend creates **one account per role** from `Seed__<Role>__Username/Email/FullName/Password` (Admin, Doctor, Patient, Pharmacist, Cashier, Receptionist, Nurse, Technician, Accountant, HrManager). Roles without their own `Password` use `Seed__DefaultPassword`. Leave `Username` empty to skip a role.
 
 - Existing accounts **keep their password**; the seeder only adds missing roles and profiles.
-- `Seed__SampleData=true` adds 4 sample doctors with schedules, sample medicines with stock batches, the unpaid invoice `INV-DEMO-UNPAID-001`, 8 news posts (1 draft) and 8 health articles (`Data/DbSeeder.Content.cs`). Posts are added only when their slug is missing; a deleted sample post comes back on the next start while `Seed__SampleData` is on.
+- `Seed__SampleData=true` adds 4 sample doctors with schedules, sample medicines with stock batches, and the unpaid invoice `INV-DEMO-UNPAID-001`.
+- `Seed__Content=true` adds 8 news posts (1 draft) and 8 health articles on backend startup/deploy, even when `Seed__Enabled=false`. Only missing slugs are inserted; deleted sample content is added again on the next startup.
 - Departments and services are always seeded.
 - Production: change every seed password, then set `Seed__Enabled=false` after the first start.
 

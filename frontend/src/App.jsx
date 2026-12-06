@@ -39,6 +39,7 @@ import {
 
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminDepartments from "./pages/admin/AdminDepartments";
+import ServiceCatalogPage from "./pages/admin/ServiceCatalogPage";
 import AppointmentSlotsPage from "./pages/admin/AppointmentSlotsPage";
 import UserManager from "./pages/admin/UserManager";
 import AdminNotifications from "./pages/admin/AdminNotifications";
@@ -92,6 +93,7 @@ import AppointmentDetailPage from "./pages/appointment/AppointmentDetailPage";
 // =====================================================
 import Departments from "./pages/departments/Departments";
 import DepartmentDetail from "./pages/departments/DepartmentDetail";
+import ServicesPage from "./pages/ServicesPage";
 
 // =====================================================
 // DOCTOR
@@ -316,6 +318,26 @@ function App() {
                 <MainLayout>
                   <div className="container py-4"><StaffSchedulesPage /></div>
                 </MainLayout>
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/services"
+            element={
+              <RequirePermission permissions={[P.SERVICES_VIEW]}>
+                <MainLayout>
+                  <ServicesPage />
+                </MainLayout>
+              </RequirePermission>
+            }
+          />
+          <Route
+            path="/service-catalog/manage"
+            element={
+              <RequirePermission permissions={[P.SERVICES_MANAGE]}>
+                <AdminDashboardLayout>
+                  <ServiceCatalogPage />
+                </AdminDashboardLayout>
               </RequirePermission>
             }
           />

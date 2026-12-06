@@ -11,8 +11,16 @@ public class SeedOptions
     /// <summary>Bật seed tài khoản. Tắt ở production sau khi đã tạo tài khoản thật.</summary>
     public bool Enabled { get; set; }
 
-    /// <summary>Seed dữ liệu mẫu: 4 bác sĩ phụ, lịch làm việc, thuốc + lô thuốc, 1 hóa đơn chưa thanh toán.</summary>
+    /// <summary>Seed dữ liệu nghiệp vụ mẫu: bác sĩ phụ, lịch, thuốc + lô thuốc và hóa đơn thử.</summary>
     public bool SampleData { get; set; } = true;
+
+    /// <summary>
+    /// Seed tin tức và bài viết sức khỏe, độc lập với việc seed tài khoản.
+    /// Nếu không cấu hình, giữ hành vi cũ: chỉ seed cùng Seed:Enabled và Seed:SampleData.
+    /// </summary>
+    public bool? Content { get; set; }
+
+    public bool ShouldSeedContent => Content ?? (Enabled && SampleData);
 
     /// <summary>Mật khẩu dùng cho tài khoản không đặt Password riêng (và các bác sĩ mẫu).</summary>
     public string DefaultPassword { get; set; } = string.Empty;

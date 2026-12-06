@@ -70,6 +70,7 @@ public class PermissionCatalogTests
     [InlineData(Permissions.ClinicalReadAll)]
     [InlineData(Permissions.StaffSchedulesManage)]
     [InlineData(Permissions.DoctorSchedulesManage)]
+    [InlineData(Permissions.ServicesManage)]
     public void Admin_has_every_administrative_permission(string permission)
     {
         Assert.Contains(permission, Permissions.AdminPermissions);
@@ -95,14 +96,20 @@ public class PermissionCatalogTests
     [InlineData("ACCOUNTANT", Permissions.ReportsFinance, true)]
     [InlineData("ACCOUNTANT", Permissions.ExpensesManage, true)]
     [InlineData("ACCOUNTANT", Permissions.BillingView, true)]
+    [InlineData("ACCOUNTANT", Permissions.ServicesView, true)]
+    [InlineData("ACCOUNTANT", Permissions.ServicesManage, true)]
     [InlineData("ACCOUNTANT", Permissions.BillingCollect, false)]
     [InlineData("CASHIER", Permissions.BillingCollect, true)]
     [InlineData("CASHIER", Permissions.ReportsFinance, false)]
     [InlineData("DOCTOR", Permissions.ClinicalWrite, true)]
+    [InlineData("DOCTOR", Permissions.ServicesView, true)]
+    [InlineData("DOCTOR", Permissions.ServicesManage, false)]
     [InlineData("DOCTOR", Permissions.ServiceOrdersViewAll, false)]
     [InlineData("NURSE", Permissions.ServiceOrdersResults, false)]
     [InlineData("TECHNICIAN", Permissions.ServiceOrdersResults, true)]
     [InlineData("PATIENT", Permissions.PatientPortal, true)]
+    [InlineData("PATIENT", Permissions.ServicesView, true)]
+    [InlineData("PATIENT", Permissions.ServicesManage, false)]
     [InlineData("PATIENT", Permissions.ClinicalReadAll, false)]
     [InlineData("PHARMACIST", Permissions.PharmacyDispense, true)]
     [InlineData("RECEPTIONIST", Permissions.EncountersCheckIn, true)]

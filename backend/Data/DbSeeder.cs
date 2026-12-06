@@ -7,7 +7,8 @@ namespace backend.Data;
 /// Seed dữ liệu khởi tạo.
 /// - Luôn chạy: migration, danh mục khoa, danh mục dịch vụ (dữ liệu tham chiếu, không chứa tài khoản).
 /// - Khi Seed:Enabled: mỗi vai trò một tài khoản lấy từ cấu hình (backend/.env), kèm hồ sơ bác sĩ / bệnh nhân.
-/// - Khi thêm Seed:SampleData: bác sĩ mẫu, lịch làm việc, thuốc + lô, hóa đơn mẫu, tin tức và bài viết sức khỏe.
+/// - Khi thêm Seed:SampleData: bác sĩ mẫu, lịch làm việc, thuốc + lô và hóa đơn mẫu.
+/// - Seed:Content độc lập: bổ sung tin tức và bài viết sức khỏe khi backend khởi động.
 /// Tài khoản đã tồn tại không bị đổi mật khẩu; seeder chỉ bổ sung vai trò còn thiếu.
 /// </summary>
 public static partial class DbSeeder
@@ -40,46 +41,48 @@ public static partial class DbSeeder
         await SeedDepartmentsAsync(context);
         await SeedServicesAsync(context);
 
-        if (!options.Enabled)
-            return;
-
-        foreach (var (role, defaultFullName, account) in options.Accounts())
+        if (options.Enabled)
         {
-            if (!account.IsConfigured)
-                continue;
+            foreach (var (role, defaultFullName, account) in options.Accounts())
+            {
+                if (!account.IsConfigured)
+                    continue;
 
-            var user = await EnsureUserAsync(
-                context,
-                account.Username.Trim(),
-                account.ResolvedEmail,
-                string.IsNullOrWhiteSpace(account.FullName) ? defaultFullName : account.FullName.Trim(),
-                string.IsNullOrWhiteSpace(account.Phone) ? null : account.Phone.Trim(),
-                options.PasswordFor(account, role),
-                role == "PATIENT" ? "Male" : null);
-            await EnsureUserRoleAsync(context, user.UserId, role);
+                var user = await EnsureUserAsync(
+                    context,
+                    account.Username.Trim(),
+                    account.ResolvedEmail,
+                    string.IsNullOrWhiteSpace(account.FullName) ? defaultFullName : account.FullName.Trim(),
+                    string.IsNullOrWhiteSpace(account.Phone) ? null : account.Phone.Trim(),
+                    options.PasswordFor(account, role),
+                    role == "PATIENT" ? "Male" : null);
+                await EnsureUserRoleAsync(context, user.UserId, role);
 
-            if (role == "DOCTOR")
-                await EnsureDoctorProfileAsync(context, user, MainDoctorProfile);
-            else if (role == "PATIENT")
-                await EnsurePatientProfileAsync(context, user);
+                if (role == "DOCTOR")
+                    await EnsureDoctorProfileAsync(context, user, MainDoctorProfile);
+                else if (role == "PATIENT")
+                    await EnsurePatientProfileAsync(context, user);
+            }
         }
 
-        if (!options.SampleData)
-            return;
-
-        foreach (var sample in SampleDoctors)
+        if (options.Enabled && options.SampleData)
         {
-            var user = await EnsureUserAsync(
-                context, sample.Username, sample.Email, sample.FullName, sample.Phone,
-                options.PasswordFor(new SeedAccount(), "bác sĩ mẫu"), sample.Gender);
-            await EnsureUserRoleAsync(context, user.UserId, "DOCTOR");
-            await EnsureDoctorProfileAsync(context, user, sample);
+            foreach (var sample in SampleDoctors)
+            {
+                var user = await EnsureUserAsync(
+                    context, sample.Username, sample.Email, sample.FullName, sample.Phone,
+                    options.PasswordFor(new SeedAccount(), "bác sĩ mẫu"), sample.Gender);
+                await EnsureUserRoleAsync(context, user.UserId, "DOCTOR");
+                await EnsureDoctorProfileAsync(context, user, sample);
+            }
+
+            await SeedDoctorSchedulesAsync(context);
+            await SeedSampleMedicinesAsync(context, options);
+            await SeedDemoInvoiceAsync(context, options);
         }
 
-        await SeedDoctorSchedulesAsync(context);
-        await SeedSampleMedicinesAsync(context, options);
-        await SeedDemoInvoiceAsync(context, options);
-        await SeedContentAsync(context);
+        if (options.ShouldSeedContent)
+            await SeedContentAsync(context);
     }
 
     // =========================================================

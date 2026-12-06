@@ -14,6 +14,7 @@ import {
     Wallet,
     Newspaper,
     HeartPulse,
+    ClipboardList,
 } from "lucide-react";
 import { PERMISSIONS as P, hasAnyPermission } from "../../utils/permissions";
 
@@ -26,6 +27,7 @@ const menuItems = [
     { name: "Phân quyền", path: "/admin/roles", icon: ShieldCheck, permissions: [P.ROLES_MANAGE] },
     { name: "Nhân sự & lương", path: "/hr", icon: BriefcaseBusiness, permissions: [P.STAFF_MANAGE, P.PAYROLL_MANAGE, P.STAFF_SCHEDULES_MANAGE, P.DOCTOR_SCHEDULES_MANAGE] },
     { name: "Kế toán thu/chi", path: "/accounting", icon: Wallet, permissions: [P.REPORTS_FINANCE, P.EXPENSES_MANAGE] },
+    { name: "Dịch vụ khám", path: "/service-catalog/manage", icon: ClipboardList, permissions: [P.SERVICES_MANAGE] },
     { name: "Tin tức", path: "/news", icon: Newspaper, permissions: [P.CONTENT_MANAGE] },
     { name: "Bài viết sức khỏe", path: "/health-articles", icon: HeartPulse, permissions: [P.CONTENT_MANAGE] },
     { name: "Thông báo", path: "/admin/notifications", icon: Bell, permissions: [P.NOTIFICATIONS_SEND] },

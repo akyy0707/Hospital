@@ -31,6 +31,8 @@ public static class Permissions
     public const string UsersManage = "users.manage";
     public const string RolesManage = "roles.manage";
     public const string CatalogManage = "catalog.manage";
+    public const string ServicesView = "services.view";
+    public const string ServicesManage = "services.manage";
     public const string SchedulesManage = "schedules.manage";
     public const string ContentManage = "content.manage";
     public const string NotificationsSend = "notifications.send";
@@ -75,6 +77,7 @@ public static class Permissions
     public const string PatientPortal = "patient.portal";
 
     private const string GAdmin = "Quản trị hệ thống";
+    private const string GServices = "Danh mục dịch vụ khám";
     private const string GHr = "Nhân sự";
     private const string GFinance = "Tài chính - kế toán";
     private const string GFront = "Tiếp đón";
@@ -91,6 +94,10 @@ public static class Permissions
             "Tạo vai trò mới, chọn quyền cho từng vai trò.", []),
         new(CatalogManage, GAdmin, "Quản lý khoa, bác sĩ",
             "Thêm, sửa, xóa khoa và hồ sơ bác sĩ.", []),
+        new(ServicesView, GServices, "Xem dịch vụ khám",
+            "Xem danh sách dịch vụ khám đang cung cấp.", ["DOCTOR", "PATIENT", "ACCOUNTANT"]),
+        new(ServicesManage, GServices, "Quản lý dịch vụ khám",
+            "Thêm, sửa và ngừng cung cấp dịch vụ khám.", ["ACCOUNTANT"]),
         new(SchedulesManage, GAdmin, "Quản lý lịch làm việc",
             "Quản lý slot khám được tạo từ lịch bác sĩ.", []),
         new(ContentManage, GAdmin, "Đăng tin tức, bài viết",

@@ -6,6 +6,11 @@ const serviceService = {
         return response.data;
     },
 
+    getAllForManagement: async () => {
+        const response = await api.get("/Services/manage");
+        return response.data;
+    },
+
     getByDepartment: async (departmentId) => {
         const response = await api.get(
             `/Services/department/${departmentId}`
@@ -20,6 +25,20 @@ const serviceService = {
         );
 
         return response.data;
+    },
+
+    create: async (data) => {
+        const response = await api.post("/Services", data);
+        return response.data;
+    },
+
+    update: async (id, data) => {
+        const response = await api.put(`/Services/${id}`, data);
+        return response.data;
+    },
+
+    delete: async (id) => {
+        await api.delete(`/Services/${id}`);
     },
 };
 

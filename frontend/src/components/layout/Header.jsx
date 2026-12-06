@@ -76,6 +76,7 @@ function getAuth() {
         isLoggedIn: Boolean(token),
         isPatient: hasPermission(PERMISSIONS.PATIENT_PORTAL, user),
         isDoctor: hasPermission(PERMISSIONS.DOCTOR_WORKSPACE, user),
+        canViewServices: hasPermission(PERMISSIONS.SERVICES_VIEW, user),
         // Khu vực làm việc theo quyền (khu bác sĩ đã có nhóm liên kết riêng).
         workAreas: getWorkAreas(user).filter((area) => area.path !== "/doctor"),
         canManageUsers: hasPermission(PERMISSIONS.USERS_MANAGE, user),
@@ -230,6 +231,14 @@ export default function Header() {
                                     Bác sĩ
                                 </NavLink>
                             </li>
+
+                            {auth.canViewServices && (
+                                <li className="nav-item">
+                                    <NavLink to="/services" className={navClass}>
+                                        Dịch vụ khám
+                                    </NavLink>
+                                </li>
+                            )}
 
                             {/* =================================
                                 PATIENT

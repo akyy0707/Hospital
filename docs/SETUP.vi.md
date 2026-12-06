@@ -88,7 +88,8 @@ Mỗi vai trò có một tài khoản, lấy từ `backend/.env`:
 
 ```dotenv
 Seed__Enabled=true
-Seed__SampleData=true           # bác sĩ mẫu, lịch làm việc, thuốc + lô, hóa đơn mẫu, tin tức + bài viết sức khỏe
+Seed__SampleData=true           # bác sĩ mẫu, lịch làm việc, thuốc + lô, hóa đơn mẫu
+Seed__Content=true              # tin tức + bài viết sức khỏe, độc lập với Seed__Enabled
 Seed__DefaultPassword=ChangeMe@123
 Seed__Admin__Username=admin
 Seed__Admin__Email=admin@hospital.vn

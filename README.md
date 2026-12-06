@@ -37,7 +37,8 @@ cd frontend; npm ci; npm run dev
 Khi `Seed__Enabled=true`, backend tạo **mỗi vai trò một tài khoản** theo các biến `Seed__<Role>__Username/Email/FullName/Password` trong `.env` (Admin, Doctor, Patient, Pharmacist, Cashier, Receptionist, Nurse, Technician, Accountant, HrManager). Role nào không đặt `Password` riêng sẽ dùng `Seed__DefaultPassword`. Để trống `Username` để bỏ qua role đó.
 
 - Tài khoản đã tồn tại **giữ nguyên mật khẩu**; seeder chỉ bổ sung role và hồ sơ còn thiếu.
-- `Seed__SampleData=true` thêm 4 bác sĩ mẫu, lịch làm việc, thuốc mẫu có lô tồn kho, hóa đơn `INV-DEMO-UNPAID-001`, 8 tin tức (1 bản nháp) và 8 bài viết sức khỏe (`Data/DbSeeder.Content.cs`). Bài mẫu chỉ được thêm khi chưa có slug đó; bài mẫu đã xóa sẽ được thêm lại ở lần khởi động sau nếu vẫn bật `Seed__SampleData`.
+- `Seed__SampleData=true` thêm 4 bác sĩ mẫu, lịch làm việc, thuốc mẫu có lô tồn kho và hóa đơn `INV-DEMO-UNPAID-001`.
+- `Seed__Content=true` tự thêm 8 tin tức (1 bản nháp) và 8 bài viết sức khỏe khi backend khởi động/deploy, kể cả khi `Seed__Enabled=false`. Chỉ thêm bài có slug chưa tồn tại; nội dung mẫu đã xóa sẽ được thêm lại ở lần khởi động sau.
 - Production: đổi toàn bộ mật khẩu seed, sau lần chạy đầu đặt `Seed__Enabled=false`.
 
 ## 📌 Công nghệ sử dụng

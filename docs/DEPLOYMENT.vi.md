@@ -60,7 +60,7 @@ Sửa `.env` ở thư mục gốc. Tối thiểu cần:
 - `MSSQL_SA_PASSWORD`: tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (SQL Server từ chối mật khẩu yếu).
 - `Jwt__Key`: chuỗi ngẫu nhiên tối thiểu 32 ký tự.
 - `Cors__AllowedOrigins__0=http://localhost:8080`.
-- `Seed__Enabled=true`, `Seed__SampleData=true`, và các `Seed__<Role>__*` nếu muốn có tài khoản cho đủ vai trò (chép từ `backend/.env.example`).
+- `Seed__Enabled=true`, `Seed__SampleData=true`, `Seed__Content=true`, và các `Seed__<Role>__*` nếu muốn có tài khoản cho đủ vai trò (chép từ `backend/.env.example`).
 
 ```powershell
 docker compose up -d --build
@@ -140,7 +140,7 @@ Trong `.env` trên server:
 - `MSSQL_PID`: `Express` (miễn phí, giới hạn 10 GB), hoặc `Standard`/`Enterprise` nếu có license. Bản `Developer` không được dùng cho môi trường production.
 - `Cors__AllowedOrigins__0=https://<domain>`.
 - `Sepay__*` thật nếu dùng chuyển khoản QR.
-- Seed lần đầu: `Seed__Enabled=true`, `Seed__SampleData=false`, chỉ khai báo `Seed__Admin__*` với mật khẩu mạnh. Sau khi đăng nhập và đổi mật khẩu, đặt `Seed__Enabled=false` rồi chạy `docker compose up -d`.
+- Seed lần đầu: `Seed__Enabled=true`, `Seed__SampleData=false`, `Seed__Content=true`, chỉ khai báo `Seed__Admin__*` với mật khẩu mạnh. Sau khi đăng nhập và đổi mật khẩu, đặt `Seed__Enabled=false`; `Seed__Content=true` vẫn tự bổ sung nội dung mẫu ở các lần deploy sau.
 
 Triển khai tay lần đầu (sau đó CD tự làm):
 

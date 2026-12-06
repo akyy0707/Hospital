@@ -25,18 +25,25 @@ public static partial class DbSeeder
 
     private static async Task SeedContentAsync(HospitalDbContext context)
     {
+        var newsSlugs = await context.News.Select(x => x.Slug).ToListAsync();
+        var missingNews = SampleNews.Where(p => !newsSlugs.Contains(p.Slug)).ToArray();
+        var articleSlugs = await context.HealthArticles.Select(x => x.Slug).ToListAsync();
+        var missingArticles = SampleArticles.Where(p => !articleSlugs.Contains(p.Slug)).ToArray();
+        if (missingNews.Length == 0 && missingArticles.Length == 0)
+            return;
+
         var authorId = await context.UserRoles
             .Where(x => x.Role.RoleName == "ADMIN" && x.User.IsActive)
             .OrderBy(x => x.UserId)
             .Select(x => (int?)x.UserId)
             .FirstOrDefaultAsync();
         if (authorId == null)
-            return;
+            throw new InvalidOperationException(
+                "Không thể seed tin tức và bài viết mẫu vì không có tài khoản ADMIN đang hoạt động.");
 
         var now = DateTime.Now;
 
-        var newsSlugs = await context.News.Select(x => x.Slug).ToListAsync();
-        foreach (var post in SampleNews.Where(p => !newsSlugs.Contains(p.Slug)))
+        foreach (var post in missingNews)
         {
             var publishedAt = now.AddDays(-post.DaysAgo);
             context.News.Add(new News
@@ -53,8 +60,7 @@ public static partial class DbSeeder
             });
         }
 
-        var articleSlugs = await context.HealthArticles.Select(x => x.Slug).ToListAsync();
-        foreach (var post in SampleArticles.Where(p => !articleSlugs.Contains(p.Slug)))
+        foreach (var post in missingArticles)
         {
             var publishedAt = now.AddDays(-post.DaysAgo);
             context.HealthArticles.Add(new HealthArticle

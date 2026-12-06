@@ -33,6 +33,8 @@ services:
         value: "true"
       - key: Seed__SampleData
         value: "false"
+      - key: Seed__Content
+        value: "true"
       - key: Seed__Admin__Username
         value: admin
       - key: Seed__Admin__Email
