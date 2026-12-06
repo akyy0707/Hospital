@@ -52,6 +52,8 @@ function UserManager() {
     const [saving, setSaving] = useState(false);
 
     const [formError, setFormError] = useState("");
+    const [roleOptions, setRoleOptions] = useState([]);
+
     const visibleRoleOptions = roleOptions.filter(
         (role) => role.roleName !== "DOCTOR" || (editingUser && formData.role === "DOCTOR")
     );
@@ -89,7 +91,6 @@ function UserManager() {
     }, [loadUsers]);
 
     // Danh sách vai trò lấy từ backend (gồm vai trò tự tạo trên màn hình phân quyền).
-    const [roleOptions, setRoleOptions] = useState([]);
     useEffect(() => {
         let active = true;
         adminService.getRoles()

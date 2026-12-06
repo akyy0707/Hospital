@@ -11,6 +11,9 @@ vi.mock("../services/roleService", async (importOriginal) => {
     default: { getPermissionCatalog: vi.fn(), getRoles: vi.fn(), createRole: vi.fn(), updateRole: vi.fn(), deleteRole: vi.fn() },
   };
 });
+vi.mock("../services/adminService", () => ({
+  default: { getUsers: vi.fn(), getRoles: vi.fn() },
+}));
 vi.mock("../services/payrollService", async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -43,12 +46,14 @@ vi.mock("./staff/hr/StaffAccountsTab", () => ({ default: () => <p>Danh sách nh�
 vi.mock("./staff/accounting/RevenueTab", () => ({ default: () => <p>Doanh thu hóa đơn</p> }));
 
 const { default: roleService } = await import("../services/roleService");
+const { default: adminService } = await import("../services/adminService");
 const { default: payrollService } = await import("../services/payrollService");
 const { default: financeService } = await import("../services/financeService");
 const { default: billingService } = await import("../services/billingService");
 const { default: patientService } = await import("../services/patientService");
 const { default: staffScheduleService } = await import("../services/staffScheduleService");
 const { default: RolesPage } = await import("./admin/RolesPage");
+const { default: UserManager } = await import("./admin/UserManager");
 const { default: PayrollTab } = await import("./staff/hr/PayrollTab");
 const { default: ExpensesTab } = await import("./staff/accounting/ExpensesTab");
 const { default: FinanceSummaryTab } = await import("./staff/accounting/FinanceSummaryTab");
@@ -59,6 +64,18 @@ const { default: StaffSchedulesPage } = await import("./staff/StaffSchedulesPage
 const { default: SalaryProfilesTab } = await import("./staff/hr/SalaryProfilesTab");
 
 const inRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+describe("UserManager", () => {
+  it("renders the user page and loads the available roles", async () => {
+    adminService.getUsers.mockResolvedValue([]);
+    adminService.getRoles.mockResolvedValue([{ roleName: "PATIENT", description: "Bệnh nhân" }]);
+
+    inRouter(<UserManager />);
+
+    expect(await screen.findByRole("heading", { name: "Quản lý người dùng" })).toBeInTheDocument();
+    await waitFor(() => expect(adminService.getRoles).toHaveBeenCalled());
+  });
+});
 
 // =========================================================
 // Phân quyền
