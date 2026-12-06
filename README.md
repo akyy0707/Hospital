@@ -168,7 +168,7 @@ Data/
 ```
 
 ---
-
+.
 # 🔧 2. Kiểm tra .NET SDK
 
 Project sử dụng **.NET 10**.
