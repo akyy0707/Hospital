@@ -58,7 +58,7 @@ Main states:
 ## Technician (`TECHNICIAN`) – `/technician`
 
 - Lab and imaging queues.
-- **Start** and **enter results** (value, unit, reference range, conclusion, file link). The patient is notified.
+- **Start** and **enter results** (value, unit, reference range, conclusion). Lab results accept JPG/PNG images uploaded from the workstation (up to 10 MB); images are stored privately and can only be downloaded by users authorized to view the record. The patient is notified.
 
 ## Cashier (`CASHIER`) – `/cashier`
 
@@ -76,6 +76,7 @@ Main states:
 - Prescription queue with payment status: *Paid*, *Unpaid*, *No invoice*.
 - **Only paid prescriptions can be dispensed.** Dispensing follows FEFO (non-expired batch with the earliest expiry first). Stock is deducted in the same transaction and recorded in the stock ledger.
 - Receive new batches, adjust stock, see batches close to expiry.
+- Open **Medicine catalog** from the navigation to add, edit or deactivate medicines (requires `medicines.manage`).
 
 ## Chief accountant (`ACCOUNTANT`) – `/accounting`
 

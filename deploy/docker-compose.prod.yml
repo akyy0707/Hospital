@@ -34,6 +34,7 @@ services:
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=${DB_NAME:-HospitalDb};User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True;"
     volumes:
       - uploads:/app/wwwroot/uploads
+      - clinical-results:/app/App_Data/lab-results
     expose:
       - "8080"
 
@@ -52,3 +53,4 @@ services:
 volumes:
   mssql-data:
   uploads:
+  clinical-results:

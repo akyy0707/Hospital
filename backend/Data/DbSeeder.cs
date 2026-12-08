@@ -7,7 +7,7 @@ namespace backend.Data;
 /// Seed dữ liệu khởi tạo.
 /// - Luôn chạy: migration, danh mục khoa, danh mục dịch vụ (dữ liệu tham chiếu, không chứa tài khoản).
 /// - Khi Seed:Enabled: mỗi vai trò một tài khoản lấy từ cấu hình (backend/.env), kèm hồ sơ bác sĩ / bệnh nhân.
-/// - Khi thêm Seed:SampleData: bác sĩ mẫu, lịch làm việc, thuốc + lô và hóa đơn mẫu.
+/// - Khi Seed:SampleData: dữ liệu nghiệp vụ mẫu có khóa ổn định, không ghi đè nội dung người dùng.
 /// - Seed:Content độc lập: bổ sung tin tức và bài viết sức khỏe khi backend khởi động.
 /// Tài khoản đã tồn tại không bị đổi mật khẩu; seeder chỉ bổ sung vai trò còn thiếu.
 /// </summary>
@@ -79,10 +79,11 @@ public static partial class DbSeeder
             await SeedDoctorSchedulesAsync(context);
             await SeedSampleMedicinesAsync(context, options);
             await SeedDemoInvoiceAsync(context, options);
+            await SeedSampleBusinessBatchAsync(context, options);
         }
 
         if (options.ShouldSeedContent)
-            await SeedContentAsync(context);
+            await SeedContentAsync(context, options.Enabled && options.SampleData);
     }
 
     // =========================================================
@@ -291,6 +292,741 @@ public static partial class DbSeeder
                 });
                 await context.SaveChangesAsync();
             }
+        }
+    }
+
+    private const int SampleBatchSize = 30;
+    private const string SampleBatchPrefix = "SEED-BATCH-";
+
+    private static async Task SeedSampleBusinessBatchAsync(
+        HospitalDbContext context,
+        SeedOptions options)
+    {
+        var services = await context.Services
+            .AsNoTracking()
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.ServiceId)
+            .ToListAsync();
+        if (services.Count == 0)
+            return;
+
+        var patientRoleId = await GetRoleIdAsync(context, "PATIENT");
+        var doctorRoleId = await GetRoleIdAsync(context, "DOCTOR");
+        await EnsureSampleBatchUsersAsync(context, options, patientRoleId, doctorRoleId, services);
+        await SeedSampleMedicineBatchAsync(context);
+
+        var doctors = await context.Doctors
+            .Include(x => x.User)
+            .Where(x => x.User.Username.StartsWith($"{SampleBatchPrefix}DOCTOR-"))
+            .OrderBy(x => x.User.Username)
+            .ToListAsync();
+        var patients = await context.Patients
+            .Include(x => x.User)
+            .Where(x => x.User.Username.StartsWith($"{SampleBatchPrefix}PATIENT-"))
+            .OrderBy(x => x.User.Username)
+            .ToListAsync();
+
+        for (var index = 1; index <= SampleBatchSize; index++)
+        {
+            var doctor = doctors.SingleOrDefault(x =>
+                x.User.Username == SampleBatchUserName("DOCTOR", index));
+            var patient = patients.SingleOrDefault(x =>
+                x.User.Username == SampleBatchUserName("PATIENT", index));
+            if (doctor == null || patient == null)
+                continue;
+
+            var service = services.FirstOrDefault(x => x.DepartmentId == doctor.DepartmentId);
+            if (service == null)
+                continue;
+
+            var appointmentCode = $"{SampleBatchPrefix}APPT-{index:D3}";
+            var appointment = await context.Appointments
+                .Include(x => x.Slot)
+                .FirstOrDefaultAsync(x => x.AppointmentCode == appointmentCode);
+            var encounter = appointment == null
+                ? null
+                : await context.Encounters.FirstOrDefaultAsync(x => x.AppointmentId == appointment.AppointmentId);
+            var appointmentDate = appointment == null || encounter == null
+                ? DateTime.Today
+                : appointment.AppointmentDate.Date;
+            var dayOfWeek = DayOfWeekNumber(appointmentDate);
+            var schedule = await context.DoctorSchedules.FirstOrDefaultAsync(x =>
+                x.DoctorId == doctor.DoctorId &&
+                (encounter == null || x.DayOfWeek == dayOfWeek) &&
+                x.StartTime == new TimeSpan(13, 0, 0) &&
+                x.EndTime == new TimeSpan(17, 0, 0) &&
+                x.Session == "SampleBatch");
+            if (schedule == null)
+            {
+                schedule = new DoctorSchedule
+                {
+                    DoctorId = doctor.DoctorId,
+                    DayOfWeek = dayOfWeek,
+                    StartTime = new TimeSpan(13, 0, 0),
+                    EndTime = new TimeSpan(17, 0, 0),
+                    DurationMinutes = 30,
+                    Session = "SampleBatch",
+                    MaxPatients = 1,
+                    IsActive = true,
+                    Status = "Approved"
+                };
+                context.DoctorSchedules.Add(schedule);
+                await context.SaveChangesAsync();
+            }
+            else if (encounter == null && schedule.DayOfWeek != dayOfWeek)
+            {
+                schedule.DayOfWeek = dayOfWeek;
+                await context.SaveChangesAsync();
+            }
+
+            if (encounter == null)
+            {
+                var slot = appointment?.Slot ?? await context.AppointmentSlots.FirstOrDefaultAsync(x =>
+                    x.ScheduleId == schedule.ScheduleId &&
+                    x.SlotDate == appointmentDate &&
+                    x.StartTime == new TimeSpan(13, 0, 0));
+                if (slot == null)
+                {
+                    slot = new AppointmentSlot
+                    {
+                        ScheduleId = schedule.ScheduleId,
+                        SlotDate = appointmentDate,
+                        StartTime = new TimeSpan(13, 0, 0),
+                        EndTime = new TimeSpan(13, 30, 0),
+                        Status = "Available",
+                        MaxPatients = 1,
+                        BookedCount = 0,
+                        IsAutoGenerated = true
+                    };
+                    context.AppointmentSlots.Add(slot);
+                }
+                else if (appointment == null &&
+                         await context.Appointments.AnyAsync(x => x.SlotId == slot.SlotId))
+                {
+                    continue;
+                }
+
+                slot.SlotDate = appointmentDate;
+                slot.StartTime = new TimeSpan(13, 0, 0);
+                slot.EndTime = new TimeSpan(13, 30, 0);
+                slot.MaxPatients = 1;
+                slot.BookedCount = 1;
+                slot.Status = "Full";
+                slot.IsAutoGenerated = true;
+
+                if (appointment == null)
+                {
+                    appointment = new Appointment
+                    {
+                        PatientId = patient.PatientId,
+                        DoctorId = doctor.DoctorId,
+                        DepartmentId = doctor.DepartmentId,
+                        ServiceId = service.ServiceId,
+                        AppointmentCode = appointmentCode,
+                        CreatedAt = DateTime.UtcNow,
+                        Slot = slot
+                    };
+                    context.Appointments.Add(appointment);
+                }
+
+                appointment.AppointmentDate = appointmentDate;
+                appointment.Reason = $"Lịch hẹn dữ liệu mẫu {appointmentCode}; đã check-in.";
+                appointment.Status = "CheckedIn";
+                if (encounter == null)
+                {
+                    encounter = new Encounter
+                    {
+                        PatientId = patient.PatientId,
+                        Appointment = appointment,
+                        DoctorId = doctor.DoctorId,
+                        DepartmentId = doctor.DepartmentId,
+                        Status = "Open",
+                        CheckedInAt = DateTime.UtcNow
+                    };
+                    context.Encounters.Add(encounter);
+                }
+
+                await context.SaveChangesAsync();
+            }
+            else if (encounter.Status == "Open")
+            {
+                appointment!.Status = "CheckedIn";
+                await context.SaveChangesAsync();
+            }
+
+            await EnsureSampleClinicalDataAsync(context, encounter!, appointment!, doctor, patient, doctors, index);
+            await EnsureSampleAppointmentNotificationAsync(context, patient.UserId, appointment!);
+        }
+    }
+
+    private static async Task EnsureSampleClinicalDataAsync(
+        HospitalDbContext context,
+        Encounter encounter,
+        Appointment appointment,
+        Doctor doctor,
+        Patient patient,
+        IReadOnlyList<Doctor> doctors,
+        int index)
+    {
+        if (encounter.Status != "Open")
+            return;
+
+        var now = DateTime.UtcNow;
+        var sampleKey = $"{SampleBatchPrefix}{index:D3}";
+        var record = await context.MedicalRecords
+            .FirstOrDefaultAsync(x => x.AppointmentId == appointment.AppointmentId);
+        if (record != null &&
+            record.Note?.Contains($"Dữ liệu lâm sàng giả lập {sampleKey}", StringComparison.Ordinal) != true)
+            return;
+
+        if (record == null)
+        {
+            record = new MedicalRecord
+            {
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                AppointmentId = appointment.AppointmentId,
+                EncounterId = encounter.EncounterId,
+                DepartmentId = doctor.DepartmentId,
+                Status = "Draft",
+                VisitDate = appointment.AppointmentDate,
+                Symptoms = "Triệu chứng mô phỏng, chỉ phục vụ kiểm thử.",
+                Examination = "Kết quả khám mô phỏng, chỉ phục vụ kiểm thử.",
+                Conclusion = "Kết luận mô phỏng; cần bác sĩ đánh giá.",
+                Treatment = "Kế hoạch mô phỏng; không phải chỉ định thực.",
+                Note = $"Dữ liệu lâm sàng giả lập {sampleKey}; không phải bệnh án thực."
+            };
+            context.MedicalRecords.Add(record);
+            await context.SaveChangesAsync();
+        }
+
+        var diagnosisCode = $"{sampleKey}-DX";
+        if (!await context.Diagnoses.AnyAsync(x =>
+                x.MedicalRecordId == record.MedicalRecordId && x.DiagnosisCode == diagnosisCode))
+        {
+            context.Diagnoses.Add(new Diagnosis
+            {
+                MedicalRecordId = record.MedicalRecordId,
+                DiagnosisCode = diagnosisCode,
+                DiagnosisName = $"Chẩn đoán mẫu {index:D3}",
+                Description = $"Dữ liệu chẩn đoán giả lập {sampleKey}; không phải chẩn đoán thực.",
+                IsPrimary = true
+            });
+        }
+
+        var medicine = await context.Medicines
+            .FirstOrDefaultAsync(x => x.MedicineCode == $"{SampleBatchPrefix}MED-{index:D3}");
+        if (medicine != null)
+        {
+            var prescriptionCode = $"{SampleBatchPrefix}RX-{index:D3}";
+            var prescription = await context.Prescriptions
+                .FirstOrDefaultAsync(x => x.PrescriptionCode == prescriptionCode);
+            if (prescription == null)
+            {
+                prescription = new Prescription
+                {
+                    MedicalRecordId = record.MedicalRecordId,
+                    DoctorId = doctor.DoctorId,
+                    PatientId = patient.PatientId,
+                    EncounterId = encounter.EncounterId,
+                    PrescriptionCode = prescriptionCode,
+                    PrescriptionDate = now,
+                    Note = $"Đơn thuốc giả lập {sampleKey}; không phải chỉ định thực."
+                };
+                context.Prescriptions.Add(prescription);
+                await context.SaveChangesAsync();
+            }
+
+            var instruction = $"Chỉ dùng để kiểm thử ({sampleKey}); không sử dụng như chỉ định y tế.";
+            if (!await context.PrescriptionItems.AnyAsync(x =>
+                    x.PrescriptionId == prescription.PrescriptionId &&
+                    x.MedicineId == medicine.MedicineId &&
+                    x.Instruction == instruction))
+            {
+                context.PrescriptionItems.Add(new PrescriptionItem
+                {
+                    PrescriptionId = prescription.PrescriptionId,
+                    MedicineId = medicine.MedicineId,
+                    Quantity = 1,
+                    Dosage = "1 đơn vị",
+                    Frequency = "1 lần/ngày",
+                    Duration = "1 ngày",
+                    Instruction = instruction
+                });
+            }
+        }
+
+        await context.SaveChangesAsync();
+
+        var itemMarker = $"{SampleBatchPrefix}CLS-{index:D3}";
+        var order = await context.ServiceOrders
+            .Include(x => x.Items)
+            .FirstOrDefaultAsync(x =>
+                x.EncounterId == encounter.EncounterId &&
+                x.Items.Any(item => item.Name.StartsWith(itemMarker)));
+        if (order == null)
+        {
+            order = new ServiceOrder
+            {
+                EncounterId = encounter.EncounterId,
+                DoctorId = doctor.DoctorId,
+                Status = "Pending",
+                CreatedAt = now
+            };
+            context.ServiceOrders.Add(order);
+            await context.SaveChangesAsync();
+        }
+
+        var orderedType = index % 2 == 0 ? "Lab" : "Imaging";
+        await EnsureSampleServiceOrderItemAsync(
+            context,
+            order,
+            record,
+            patient,
+            itemMarker,
+            orderedType,
+            $"{itemMarker} - {(orderedType == "Lab" ? "xét nghiệm" : "hình ảnh")} mẫu",
+            index,
+            now);
+        var standaloneType = orderedType == "Lab" ? "Imaging" : "Lab";
+        await EnsureSampleStandaloneResultAsync(
+            context,
+            record,
+            patient,
+            itemMarker,
+            standaloneType,
+            now);
+
+        var orderItems = await context.ServiceOrderItems
+            .Where(x => x.ServiceOrderId == order.ServiceOrderId)
+            .ToListAsync();
+        var resultingOrderStatus = orderItems.All(x => x.Status is "Completed" or "Cancelled")
+            ? orderItems.All(x => x.Status == "Cancelled") ? "Cancelled" : "Completed"
+            : orderItems.Any(x => x.Status is "InProgress" or "Completed") ? "InProgress" : "Pending";
+        if (order.Status is "Pending" or "InProgress")
+        {
+            order.Status = resultingOrderStatus;
+        }
+
+        await context.SaveChangesAsync();
+        await EnsureSampleReferralAsync(context, encounter, doctors, sampleKey, index, now);
+    }
+
+    private static async Task EnsureSampleStandaloneResultAsync(
+        HospitalDbContext context,
+        MedicalRecord record,
+        Patient patient,
+        string itemMarker,
+        string type,
+        DateTime now)
+    {
+        if (type == "Lab")
+        {
+            var testName = $"{itemMarker} - xét nghiệm mẫu nguồn ngoài";
+            if (await context.LabResults.AnyAsync(x =>
+                    x.MedicalRecordId == record.MedicalRecordId &&
+                    x.ServiceOrderItemId == null &&
+                    x.TestName == testName))
+                return;
+
+            context.LabResults.Add(new LabResult
+            {
+                MedicalRecordId = record.MedicalRecordId,
+                PatientId = patient.PatientId,
+                TestName = testName,
+                Result = "5.0",
+                Unit = "mmol/L",
+                ReferenceRange = "3.9-5.5",
+                Conclusion = $"Kết quả giả lập {itemMarker} từ nguồn ngoài; không dùng làm chẩn đoán.",
+                ResultDate = now.AddMinutes(-5)
+            });
+        }
+        else
+        {
+            var imagingType = $"{itemMarker} - hình ảnh mẫu nguồn ngoài";
+            if (await context.ImagingResults.AnyAsync(x =>
+                    x.MedicalRecordId == record.MedicalRecordId &&
+                    x.ServiceOrderItemId == null &&
+                    x.ImagingType == imagingType))
+                return;
+
+            context.ImagingResults.Add(new ImagingResult
+            {
+                MedicalRecordId = record.MedicalRecordId,
+                PatientId = patient.PatientId,
+                ImagingType = imagingType,
+                Description = $"Mô tả giả lập {itemMarker} từ nguồn ngoài; không phải ảnh y tế thực.",
+                Conclusion = $"Kết quả giả lập {itemMarker} từ nguồn ngoài; không dùng làm chẩn đoán.",
+                ResultDate = now.AddMinutes(-5)
+            });
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureSampleServiceOrderItemAsync(
+        HospitalDbContext context,
+        ServiceOrder order,
+        MedicalRecord record,
+        Patient patient,
+        string itemMarker,
+        string type,
+        string name,
+        int index,
+        DateTime now)
+    {
+        var item = await context.ServiceOrderItems.FirstOrDefaultAsync(x =>
+            x.ServiceOrderId == order.ServiceOrderId && x.Name == name);
+        if (item == null)
+        {
+            item = new ServiceOrderItem
+            {
+                ServiceOrderId = order.ServiceOrderId,
+                Type = type,
+                Name = name,
+                Status = "InProgress",
+                OrderedAt = now,
+                StartedAt = now
+            };
+            context.ServiceOrderItems.Add(item);
+            await context.SaveChangesAsync();
+        }
+        else if (item.Status == "Cancelled")
+        {
+            return;
+        }
+
+        var hasResult = false;
+        if (type == "Lab")
+        {
+            hasResult = await context.LabResults.AnyAsync(x => x.ServiceOrderItemId == item.ServiceOrderItemId);
+            if (!hasResult)
+            {
+                context.LabResults.Add(new LabResult
+                {
+                    MedicalRecordId = record.MedicalRecordId,
+                    ServiceOrderItemId = item.ServiceOrderItemId,
+                    PatientId = patient.PatientId,
+                    TestName = name,
+                    Result = "5.0",
+                    Unit = "mmol/L",
+                    ReferenceRange = "3.9-5.5",
+                    Conclusion = $"Kết quả giả lập {itemMarker}; không dùng làm chẩn đoán.",
+                    ResultDate = now
+                });
+            }
+        }
+        else
+        {
+            hasResult = await context.ImagingResults.AnyAsync(x => x.ServiceOrderItemId == item.ServiceOrderItemId);
+            if (!hasResult)
+            {
+                context.ImagingResults.Add(new ImagingResult
+                {
+                    MedicalRecordId = record.MedicalRecordId,
+                    ServiceOrderItemId = item.ServiceOrderItemId,
+                    PatientId = patient.PatientId,
+                    ImagingType = name,
+                    Description = $"Mô tả hình ảnh giả lập {itemMarker}; không phải ảnh y tế thực.",
+                    Conclusion = $"Kết quả giả lập {itemMarker}; không dùng làm chẩn đoán.",
+                    ResultDate = now
+                });
+            }
+        }
+
+        if (!hasResult)
+        {
+            item.StartedAt ??= now;
+            item.CompletedAt ??= now;
+            item.Status = "Completed";
+        }
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task EnsureSampleReferralAsync(
+        HospitalDbContext context,
+        Encounter encounter,
+        IReadOnlyList<Doctor> doctors,
+        string sampleKey,
+        int index,
+        DateTime now)
+    {
+        if (encounter.Status != "Open")
+            return;
+
+        var reason = $"Chuyển khoa dữ liệu mẫu {sampleKey}; không phải chỉ định chuyển viện thực.";
+        if (await context.EncounterReferrals.AnyAsync(x =>
+                x.EncounterId == encounter.EncounterId && x.Reason == reason))
+            return;
+
+        var target = doctors
+            .Where(x => x.IsActive && x.DoctorId != encounter.DoctorId &&
+                        x.DepartmentId != encounter.DepartmentId)
+            .OrderBy(x => x.User.Username)
+            .FirstOrDefault();
+        if (target == null)
+            return;
+
+        var source = doctors.FirstOrDefault(x => x.DoctorId == encounter.DoctorId);
+        if (source == null)
+            return;
+
+        context.EncounterReferrals.Add(new EncounterReferral
+        {
+            EncounterId = encounter.EncounterId,
+            FromDepartmentId = encounter.DepartmentId,
+            ToDepartmentId = target.DepartmentId,
+            FromDoctorId = encounter.DoctorId,
+            ToDoctorId = target.DoctorId,
+            CreatedByUserId = source.UserId,
+            Reason = reason,
+            CreatedAt = now
+        });
+        encounter.DepartmentId = target.DepartmentId;
+        encounter.DoctorId = target.DoctorId;
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task<int> GetRoleIdAsync(HospitalDbContext context, string roleName)
+    {
+        var roleId = await context.Roles
+            .Where(x => x.RoleName == roleName)
+            .Select(x => (int?)x.RoleId)
+            .FirstOrDefaultAsync();
+        return roleId ?? throw new InvalidOperationException($"Không tìm thấy role {roleName}.");
+    }
+
+    private static async Task EnsureSampleBatchUsersAsync(
+        HospitalDbContext context,
+        SeedOptions options,
+        int patientRoleId,
+        int doctorRoleId,
+        IReadOnlyList<Service> services)
+    {
+        var departments = services.Select(x => x.DepartmentId).Distinct().OrderBy(x => x).ToArray();
+        var userNames = Enumerable.Range(1, SampleBatchSize)
+            .SelectMany(index => new[]
+            {
+                SampleBatchUserName("PATIENT", index),
+                SampleBatchUserName("DOCTOR", index)
+            })
+            .ToArray();
+        var existingUsers = await context.Users
+            .Where(x => userNames.Contains(x.Username))
+            .ToDictionaryAsync(x => x.Username);
+        var password = options.PasswordFor(new SeedAccount(), "tài khoản mẫu");
+        var now = DateTime.UtcNow;
+
+        for (var index = 1; index <= SampleBatchSize; index++)
+        {
+            var departmentId = departments[(index - 1) % departments.Length];
+            var patientUserName = SampleBatchUserName("PATIENT", index);
+            var doctorUserName = SampleBatchUserName("DOCTOR", index);
+            if (!existingUsers.ContainsKey(patientUserName))
+            {
+                var email = SampleBatchEmail("patient", index);
+                if (await context.Users.AnyAsync(x => x.Email == email))
+                    throw new InvalidOperationException($"Email seed đã được tài khoản khác sử dụng: {email}.");
+
+                var user = NewSampleBatchUser(patientUserName, email, $"Bệnh nhân mẫu {index:D3}", password, now);
+                context.Users.Add(user);
+                existingUsers.Add(patientUserName, user);
+            }
+
+            if (!existingUsers.ContainsKey(doctorUserName))
+            {
+                var email = SampleBatchEmail("doctor", index);
+                if (await context.Users.AnyAsync(x => x.Email == email))
+                    throw new InvalidOperationException($"Email seed đã được tài khoản khác sử dụng: {email}.");
+
+                var user = NewSampleBatchUser(doctorUserName, email, $"Bác sĩ mẫu {index:D3}", password, now);
+                context.Users.Add(user);
+                existingUsers.Add(doctorUserName, user);
+            }
+        }
+
+        await context.SaveChangesAsync();
+
+        for (var index = 1; index <= SampleBatchSize; index++)
+        {
+            var departmentId = departments[(index - 1) % departments.Length];
+            var patientUserName = SampleBatchUserName("PATIENT", index);
+            var doctorUserName = SampleBatchUserName("DOCTOR", index);
+            var doctor = await context.Doctors
+                .FirstOrDefaultAsync(x => x.UserId == existingUsers[doctorUserName].UserId);
+            if (doctor == null)
+            {
+                var doctorCode = $"SBD{index:D3}";
+                if (await context.Doctors.AnyAsync(x => x.DoctorCode == doctorCode))
+                    doctorCode = $"SBD{existingUsers[doctorUserName].UserId:D6}";
+
+                context.Doctors.Add(new Doctor
+                {
+                    UserId = existingUsers[doctorUserName].UserId,
+                    DepartmentId = departmentId,
+                    DoctorCode = doctorCode,
+                    Degree = "Bác sĩ",
+                    Position = "Bác sĩ",
+                    Specialization = services.First(x => x.DepartmentId == departmentId).ServiceName,
+                    ExperienceYears = 5 + (index % 16),
+                    Introduction = "Hồ sơ bác sĩ mẫu dùng cho dữ liệu thử nghiệm.",
+                    ConsultationFee = 250000m + (index % 4) * 50000m,
+                    IsActive = true,
+                    CreatedAt = now,
+                    UpdatedAt = now
+                });
+            }
+
+            var patient = await context.Patients
+                .FirstOrDefaultAsync(x => x.UserId == existingUsers[patientUserName].UserId);
+            if (patient == null)
+            {
+                var patientCode = $"SBP{index:D3}";
+                if (await context.Patients.AnyAsync(x => x.PatientCode == patientCode))
+                    patientCode = $"SBP{existingUsers[patientUserName].UserId:D6}";
+
+                context.Patients.Add(new Patient
+                {
+                    UserId = existingUsers[patientUserName].UserId,
+                    PatientCode = patientCode,
+                    CreatedAt = now
+                });
+            }
+        }
+
+        await context.SaveChangesAsync();
+
+        var userIds = existingUsers.Values.Select(x => x.UserId).ToArray();
+        var existingRoles = await context.UserRoles
+            .Where(x => userIds.Contains(x.UserId) &&
+                (x.RoleId == patientRoleId || x.RoleId == doctorRoleId))
+            .Select(x => new { x.UserId, x.RoleId })
+            .ToListAsync();
+        var existingRoleKeys = existingRoles.Select(x => (x.UserId, x.RoleId)).ToHashSet();
+        for (var index = 1; index <= SampleBatchSize; index++)
+        {
+            var patientUser = existingUsers[SampleBatchUserName("PATIENT", index)];
+            var doctorUser = existingUsers[SampleBatchUserName("DOCTOR", index)];
+            if (existingRoleKeys.Add((patientUser.UserId, patientRoleId)))
+                context.UserRoles.Add(new UserRole { UserId = patientUser.UserId, RoleId = patientRoleId });
+            if (existingRoleKeys.Add((doctorUser.UserId, doctorRoleId)))
+                context.UserRoles.Add(new UserRole { UserId = doctorUser.UserId, RoleId = doctorRoleId });
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    private static User NewSampleBatchUser(
+        string username,
+        string email,
+        string fullName,
+        string password,
+        DateTime createdAt) =>
+        new()
+        {
+            Username = username,
+            Email = email,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            FullName = fullName,
+            Gender = "Female",
+            IsActive = true,
+            CreatedAt = createdAt,
+            UpdatedAt = createdAt
+        };
+
+    private static string SampleBatchUserName(string type, int index) =>
+        $"{SampleBatchPrefix}{type}-{index:D3}";
+
+    private static string SampleBatchEmail(string type, int index) =>
+        $"{SampleBatchPrefix.ToLowerInvariant()}{type.ToLowerInvariant()}-{index:D3}@hospital.vn";
+
+    private static byte DayOfWeekNumber(DateTime date)
+    {
+        return date.DayOfWeek == DayOfWeek.Sunday ? (byte)7 : (byte)date.DayOfWeek;
+    }
+
+    private static async Task EnsureSampleAppointmentNotificationAsync(
+        HospitalDbContext context,
+        int userId,
+        Appointment appointment)
+    {
+        var existing = await context.Notifications.FirstOrDefaultAsync(x =>
+            x.Type == "SampleData" &&
+            x.UserId == userId &&
+            x.ReferenceId == appointment.AppointmentId);
+        if (existing != null)
+        {
+            var oldSeedMessage = $"Lịch hẹn {appointment.AppointmentCode} đang chờ xác nhận.";
+            if (existing.Title == "Lịch hẹn mẫu đã được tạo" && existing.Message == oldSeedMessage)
+            {
+                existing.Title = "Lượt khám mẫu đã sẵn sàng";
+                existing.Message = $"Lịch hẹn {appointment.AppointmentCode} được liên kết với lượt khám dữ liệu mẫu.";
+                await context.SaveChangesAsync();
+            }
+            return;
+        }
+
+        context.Notifications.Add(new Notification
+        {
+            UserId = userId,
+            Title = "Lượt khám mẫu đã sẵn sàng",
+            Message = $"Lịch hẹn {appointment.AppointmentCode} được liên kết với lượt khám dữ liệu mẫu.",
+            Type = "SampleData",
+            ReferenceId = appointment.AppointmentId,
+            IsRead = false,
+            CreatedAt = DateTime.UtcNow
+        });
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task SeedSampleMedicineBatchAsync(HospitalDbContext context)
+    {
+        for (var index = 1; index <= SampleBatchSize; index++)
+        {
+            var medicineCode = $"{SampleBatchPrefix}MED-{index:D3}";
+            var medicine = await context.Medicines
+                .FirstOrDefaultAsync(x => x.MedicineCode == medicineCode);
+            if (medicine == null)
+            {
+                medicine = new Medicine
+                {
+                    MedicineCode = medicineCode,
+                    MedicineName = $"Thuốc mẫu {index:D3}",
+                    Unit = index % 2 == 0 ? "viên" : "hộp",
+                    Description = "Thuốc mẫu; số lượng tồn ban đầu bằng không.",
+                    Price = 1000m + index * 500m,
+                    IsActive = true
+                };
+                context.Medicines.Add(medicine);
+                await context.SaveChangesAsync();
+            }
+
+            if (!await context.InventoryMedicines.AnyAsync(x => x.MedicineId == medicine.MedicineId))
+            {
+                context.InventoryMedicines.Add(new InventoryMedicine
+                {
+                    MedicineId = medicine.MedicineId,
+                    MinimumStock = 10,
+                    TrackExpiry = true
+                });
+            }
+
+            var batchNumber = $"{SampleBatchPrefix}STOCK-{index:D3}";
+            if (!await context.MedicineBatches.AnyAsync(x =>
+                    x.MedicineId == medicine.MedicineId && x.BatchNumber == batchNumber))
+            {
+                context.MedicineBatches.Add(new MedicineBatch
+                {
+                    MedicineId = medicine.MedicineId,
+                    BatchNumber = batchNumber,
+                    ExpiryDate = DateTime.UtcNow.Date.AddYears(2),
+                    CostPrice = medicine.Price * 0.6m,
+                    QuantityOnHand = 0,
+                    IsActive = true
+                });
+            }
+
+            await context.SaveChangesAsync();
         }
     }
 

@@ -16,7 +16,7 @@ Browser ──HTTP(S)──> frontend (nginx :80)
 
 - Only the `frontend` container publishes a port (`HTTP_PORT`, default 8080). Backend and SQL Server stay on Docker's internal network.
 - The frontend calls the API through the relative path `/api`, so everything shares one origin and CORS is not involved.
-- Data lives in two volumes: `mssql-data` (database) and `uploads` (images).
+- Data lives in named volumes: `mssql-data` (database), `uploads` (avatars), and `clinical-results` (private lab images).
 
 | File | Purpose |
 |---|---|
@@ -76,7 +76,7 @@ docker compose ps
 docker compose logs --tail=200 backend
 docker compose restart backend          # after editing .env
 docker compose down                     # stop, keep data
-docker compose down -v                  # stop and DELETE the database + uploads
+docker compose down -v                  # stop and DELETE the database, avatars, and private lab images
 ```
 
 ## 2. CI (`.github/workflows/ci.yml`)
@@ -196,6 +196,9 @@ docker compose cp db:/var/opt/mssql/backup/HospitalDb.bak ./HospitalDb-$(date +%
 
 # Uploaded images
 docker run --rm -v healhub_uploads:/data -v "$PWD":/backup alpine tar czf /backup/uploads-$(date +%F).tgz -C /data .
+
+# Private lab result images
+docker run --rm -v healhub_clinical-results:/data -v "$PWD":/backup alpine tar czf /backup/clinical-results-$(date +%F).tgz -C /data .
 ```
 
 `BACKUP` needs the `/var/opt/mssql/backup` directory. Create it once: `docker compose exec db mkdir -p /var/opt/mssql/backup`.

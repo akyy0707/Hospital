@@ -58,7 +58,7 @@ Trạng thái chính:
 ## Kỹ thuật viên (`TECHNICIAN`) – `/technician`
 
 - Hàng đợi xét nghiệm và chẩn đoán hình ảnh.
-- **Bắt đầu** và **nhập kết quả** (giá trị, đơn vị, khoảng tham chiếu, kết luận, link tệp). Bệnh nhân được báo khi có kết quả.
+- **Bắt đầu** và **nhập kết quả** (giá trị, đơn vị, khoảng tham chiếu, kết luận). Kết quả xét nghiệm nhận ảnh JPG/PNG tải từ máy (tối đa 10 MB); ảnh được lưu riêng tư và chỉ người có quyền xem hồ sơ mới tải được. Bệnh nhân được báo khi có kết quả.
 
 ## Thu ngân (`CASHIER`) – `/cashier`
 
@@ -76,6 +76,7 @@ Trạng thái chính:
 - Hàng đợi đơn thuốc kèm trạng thái thanh toán: *Đã thanh toán*, *Chưa thanh toán*, *Chưa lập hóa đơn*.
 - **Chỉ cấp được đơn đã thanh toán.** Cấp theo FEFO (lô còn hạn, hết hạn sớm nhất trước). Tồn kho trừ trong cùng giao dịch, có sổ kho.
 - Nhập lô thuốc mới, điều chỉnh tồn kho, cảnh báo lô sắp hết hạn.
+- Mở **Danh mục thuốc** trên thanh điều hướng để thêm/sửa/ngừng cung cấp thuốc (cần quyền `medicines.manage`).
 
 ## Kế toán trưởng (`ACCOUNTANT`) – `/accounting`
 

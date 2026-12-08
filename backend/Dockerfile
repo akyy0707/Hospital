@@ -21,7 +21,7 @@ ENV ASPNETCORE_URLS=http://+:8080 \
 COPY --from=build /app/publish ./
 
 # Thư mục ảnh upload (gắn volume ở docker-compose); chạy bằng user không phải root có sẵn trong image.
-RUN mkdir -p /app/wwwroot/uploads/avatars && chown -R $APP_UID /app/wwwroot/uploads
+RUN mkdir -p /app/wwwroot/uploads/avatars /app/App_Data/lab-results && chown -R $APP_UID /app/wwwroot/uploads /app/App_Data
 USER $APP_UID
 
 EXPOSE 8080

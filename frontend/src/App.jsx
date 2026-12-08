@@ -1,4 +1,5 @@
 import { NotificationProvider } from "./context/NotificationContext";
+import { PackagePlus } from "lucide-react";
 
 import {
   BrowserRouter,
@@ -238,7 +239,13 @@ function App() {
                   roleLabel="CỔNG DƯỢC SĨ"
                   workspaceTitle="Nhà thuốc bệnh viện"
                   workspaceDescription="Quản lý đơn thuốc, cấp phát và tồn kho lô thuốc."
-                  navigation={PHARMACY_NAVIGATION}
+                  navigation={hasPermission(P.MEDICINES_MANAGE)
+                    ? [...PHARMACY_NAVIGATION, {
+                      label: "Danh mục thuốc",
+                      path: "/medicine-management",
+                      icon: PackagePlus,
+                    }]
+                    : PHARMACY_NAVIGATION}
                 >
                   <PharmacyWorkspace />
                 </StaffDashboardLayout>

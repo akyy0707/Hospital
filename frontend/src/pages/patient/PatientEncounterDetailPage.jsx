@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import patientService from "../../services/patientService";
+import api from "../../services/api";
 import { formatDate, formatMoney } from "../../utils/format";
 
 const ITEM_STATUS = {
@@ -15,6 +16,27 @@ const DISPENSE_STATUS = {
     PartiallyDispensed: "Đã cấp một phần",
     Dispensed: "Đã cấp đủ",
 };
+
+async function downloadResultFile(fileUrl, setError) {
+    if (!fileUrl.startsWith("/api/LabResults/items/")) {
+        window.open(fileUrl, "_blank", "noopener,noreferrer");
+        return;
+    }
+
+    try {
+        const { data } = await api.get(fileUrl.slice("/api".length), { responseType: "blob" });
+        const objectUrl = URL.createObjectURL(data);
+        const link = document.createElement("a");
+        link.href = objectUrl;
+        link.download = `lab-result.${data.type === "image/png" ? "png" : "jpg"}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch (requestError) {
+        setError(requestError?.response?.data?.message || "Không thể tải ảnh kết quả.");
+    }
+}
 
 function Section({ title, children }) {
     return (
@@ -155,7 +177,11 @@ export default function PatientEncounterDetailPage() {
                                         <td>
                                             {item.result && <div>{item.result} {item.unit}{item.referenceRange ? ` (tham chiếu ${item.referenceRange})` : ""}</div>}
                                             {item.description && <div>{item.description}</div>}
-                                            {item.fileUrl && <a href={item.fileUrl} target="_blank" rel="noreferrer">Xem tệp</a>}
+                                            {item.fileUrl && (
+                                                item.fileUrl.startsWith("/api/LabResults/items/")
+                                                    ? <button className="btn btn-link btn-sm p-0" type="button" onClick={() => downloadResultFile(item.fileUrl, setError)}>Tải ảnh kết quả</button>
+                                                    : <a href={item.fileUrl} target="_blank" rel="noreferrer">Xem tệp</a>
+                                            )}
                                             {!item.result && !item.description && !item.fileUrl && "—"}
                                         </td>
                                         <td>{item.conclusion || "—"}</td>

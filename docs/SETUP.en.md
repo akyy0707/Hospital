@@ -88,7 +88,7 @@ One account per role, read from `backend/.env`:
 
 ```dotenv
 Seed__Enabled=true
-Seed__SampleData=true           # sample doctors, schedules, medicines + batches, a demo invoice
+Seed__SampleData=true           # linked business demo data; repeat runs do not duplicate the batch
 Seed__Content=true              # news + health articles, independent of Seed__Enabled
 Seed__DefaultPassword=ChangeMe@123
 Seed__Admin__Username=admin

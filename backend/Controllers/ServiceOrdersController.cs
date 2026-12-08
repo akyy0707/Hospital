@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using backend.Data;
+using backend.Services.LabResultService;
 
 namespace backend.Controllers;
 
@@ -16,11 +17,16 @@ public sealed class ServiceOrdersController : ControllerBase
 {
     private readonly ServiceOrderService _service;
     private readonly HospitalDbContext _context;
+    private readonly LabResultFileStorage _labResultFileStorage;
 
-    public ServiceOrdersController(ServiceOrderService service, HospitalDbContext context)
+    public ServiceOrdersController(
+        ServiceOrderService service,
+        HospitalDbContext context,
+        LabResultFileStorage labResultFileStorage)
     {
         _service = service;
         _context = context;
+        _labResultFileStorage = labResultFileStorage;
     }
 
     [HttpPost]
@@ -184,6 +190,79 @@ public sealed class ServiceOrdersController : ControllerBase
         catch (DbUpdateException)
         {
             return Conflict(new { message = "Kết quả của order đã được nhập." });
+        }
+    }
+
+    [HttpPost("items/{itemId:int}/lab-result/upload")]
+    [HasPermission(Permissions.ServiceOrdersResults)]
+    [RequestSizeLimit(LabResultFileStorage.MaxFileSize + 256 * 1024)]
+    public async Task<IActionResult> UploadLabResult(
+        int itemId,
+        [FromForm] CreateLabOrderResultUploadRequest request)
+    {
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
+        {
+            return Forbid();
+        }
+
+        if (request.File == null)
+        {
+            return BadRequest(new { message = "Vui lòng chọn ảnh xét nghiệm." });
+        }
+
+        var fileCreated = false;
+        var resultSaved = false;
+        try
+        {
+            await _labResultFileStorage.SaveForItemAsync(
+                itemId,
+                request.File,
+                HttpContext.RequestAborted);
+            fileCreated = true;
+
+            var result = await _service.CreateLabResultAsync(
+                itemId,
+                doctorId,
+                new CreateLabOrderResultRequest
+                {
+                    Result = request.Result,
+                    Unit = request.Unit,
+                    ReferenceRange = request.ReferenceRange,
+                    Conclusion = request.Conclusion,
+                    ResultDate = request.ResultDate,
+                    FileUrl = LabResultFileStorage.FileUrlForItem(itemId)
+                });
+            if (result == null)
+            {
+                return NotFound();
+            }
+
+            resultSaved = true;
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new { message = "Kết quả của order đã được nhập." });
+        }
+        finally
+        {
+            if (fileCreated && !resultSaved)
+            {
+                _labResultFileStorage.DeleteForItem(itemId);
+            }
         }
     }
 

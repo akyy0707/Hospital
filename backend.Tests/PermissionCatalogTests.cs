@@ -112,6 +112,7 @@ public class PermissionCatalogTests
     [InlineData("PATIENT", Permissions.ServicesManage, false)]
     [InlineData("PATIENT", Permissions.ClinicalReadAll, false)]
     [InlineData("PHARMACIST", Permissions.PharmacyDispense, true)]
+    [InlineData("PHARMACIST", Permissions.MedicinesManage, true)]
     [InlineData("RECEPTIONIST", Permissions.EncountersCheckIn, true)]
     public void Default_permissions_match_previous_role_access(string role, string permission, bool expected)
     {

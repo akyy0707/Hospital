@@ -16,7 +16,7 @@ Trình duyệt ──HTTP(S)──> frontend (nginx :80)
 
 - Chỉ container `frontend` mở cổng ra ngoài (`HTTP_PORT`, mặc định 8080). Backend và SQL Server chỉ nằm trong mạng nội bộ của Docker.
 - Frontend gọi API bằng đường dẫn tương đối `/api`, nên chạy chung một domain và không cần CORS.
-- Dữ liệu được giữ trong hai volume: `mssql-data` (database) và `uploads` (ảnh).
+- Dữ liệu được giữ trong các volume: `mssql-data` (database), `uploads` (ảnh đại diện) và `clinical-results` (ảnh xét nghiệm riêng tư).
 
 | File | Vai trò |
 |---|---|
@@ -76,7 +76,7 @@ docker compose ps
 docker compose logs --tail=200 backend
 docker compose restart backend          # sau khi sửa .env
 docker compose down                     # dừng, giữ dữ liệu
-docker compose down -v                  # dừng và XÓA database + ảnh upload
+docker compose down -v                  # dừng và XÓA database + ảnh đại diện + ảnh xét nghiệm
 ```
 
 ## 2. CI (`.github/workflows/ci.yml`)
@@ -196,6 +196,9 @@ docker compose cp db:/var/opt/mssql/backup/HospitalDb.bak ./HospitalDb-$(date +%
 
 # Sao lưu ảnh upload
 docker run --rm -v healhub_uploads:/data -v "$PWD":/backup alpine tar czf /backup/uploads-$(date +%F).tgz -C /data .
+
+# Sao lưu ảnh xét nghiệm riêng tư
+docker run --rm -v healhub_clinical-results:/data -v "$PWD":/backup alpine tar czf /backup/clinical-results-$(date +%F).tgz -C /data .
 ```
 
 Lệnh `BACKUP` cần thư mục `/var/opt/mssql/backup` đã tồn tại. Chạy một lần: `docker compose exec db mkdir -p /var/opt/mssql/backup`.

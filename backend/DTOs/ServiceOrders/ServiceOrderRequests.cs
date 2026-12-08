@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Http;
+
 namespace backend.DTOs.ServiceOrders;
 
 public sealed class CreateServiceOrderRequest
@@ -27,6 +29,21 @@ public sealed class CreateLabOrderResultRequest
     public DateTime? ResultDate { get; set; }
 
     public string? FileUrl { get; set; }
+}
+
+public sealed class CreateLabOrderResultUploadRequest
+{
+    public string? Result { get; set; }
+
+    public string? Unit { get; set; }
+
+    public string? ReferenceRange { get; set; }
+
+    public string? Conclusion { get; set; }
+
+    public DateTime? ResultDate { get; set; }
+
+    public IFormFile? File { get; set; }
 }
 
 public sealed class CreateImagingOrderResultRequest

@@ -94,6 +94,7 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<IServiceService, ServiceService>();
 builder.Services.AddScoped<IEncounterService, EncounterService>();
 builder.Services.AddScoped<ServiceOrderService>();
+builder.Services.AddSingleton<LabResultFileStorage>();
 
 // Services - Module Bệnh án / Chẩn đoán / Đơn thuốc (Người 4)
 builder.Services.AddScoped<ClinicalAccessService>();

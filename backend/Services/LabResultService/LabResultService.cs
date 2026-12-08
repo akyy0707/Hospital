@@ -42,6 +42,17 @@ public class LabResultService
             .FirstOrDefaultAsync();
     }
 
+    public async Task<LabResultDto?> GetByServiceOrderItemIdAsync(
+        int itemId,
+        int userId,
+        string role)
+    {
+        return await ApplyAccessScope(_context.LabResults.AsNoTracking(), userId, role)
+            .Where(x => x.ServiceOrderItemId == itemId)
+            .Select(ToDto())
+            .FirstOrDefaultAsync();
+    }
+
     private static IQueryable<LabResult> ApplyAccessScope(
         IQueryable<LabResult> query,
         int userId,

@@ -116,6 +116,7 @@ appsettings.example.json
 
 # User uploads
 backend/wwwroot/uploads/
+backend/App_Data/lab-results/
 
 
 # Node

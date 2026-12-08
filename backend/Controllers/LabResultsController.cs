@@ -13,10 +13,12 @@ namespace backend.Controllers;
 public class LabResultsController : ControllerBase
 {
     private readonly LabResultService _service;
+    private readonly LabResultFileStorage _fileStorage;
 
-    public LabResultsController(LabResultService service)
+    public LabResultsController(LabResultService service, LabResultFileStorage fileStorage)
     {
         _service = service;
+        _fileStorage = fileStorage;
     }
 
     [HttpGet]
@@ -51,6 +53,34 @@ public class LabResultsController : ControllerBase
 
         var result = await _service.GetByIdAsync(id, userId.Value, GetCurrentRole());
         return result == null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("items/{itemId:int}/file")]
+    public async Task<IActionResult> GetServiceOrderFile(int itemId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.GetByServiceOrderItemIdAsync(
+            itemId,
+            userId.Value,
+            GetCurrentRole());
+        if (result?.FileUrl != LabResultFileStorage.FileUrlForItem(itemId))
+        {
+            return NotFound();
+        }
+
+        var file = _fileStorage.OpenForItem(itemId);
+        if (file == null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return File(file.Value.Stream, file.Value.ContentType, file.Value.FileName);
     }
 
     [HttpPost]

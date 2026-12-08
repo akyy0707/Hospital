@@ -23,12 +23,18 @@ public static partial class DbSeeder
         "\n\nLưu ý: Bài viết mang tính tham khảo, không thay thế chẩn đoán và chỉ định điều trị của bác sĩ. " +
         "Khi có dấu hiệu bất thường, hãy đặt lịch khám hoặc đến cơ sở y tế gần nhất.";
 
-    private static async Task SeedContentAsync(HospitalDbContext context)
+    private static async Task SeedContentAsync(HospitalDbContext context, bool includeBatch)
     {
         var newsSlugs = await context.News.Select(x => x.Slug).ToListAsync();
-        var missingNews = SampleNews.Where(p => !newsSlugs.Contains(p.Slug)).ToArray();
+        var allNews = includeBatch
+            ? SampleNews.Concat(CreateSampleBatchPosts("tin-tuc")).ToArray()
+            : SampleNews;
+        var missingNews = allNews.Where(p => !newsSlugs.Contains(p.Slug)).ToArray();
         var articleSlugs = await context.HealthArticles.Select(x => x.Slug).ToListAsync();
-        var missingArticles = SampleArticles.Where(p => !articleSlugs.Contains(p.Slug)).ToArray();
+        var allArticles = includeBatch
+            ? SampleArticles.Concat(CreateSampleBatchPosts("bai-viet")).ToArray()
+            : SampleArticles;
+        var missingArticles = allArticles.Where(p => !articleSlugs.Contains(p.Slug)).ToArray();
         if (missingNews.Length == 0 && missingArticles.Length == 0)
             return;
 
@@ -79,6 +85,23 @@ public static partial class DbSeeder
 
         await context.SaveChangesAsync();
     }
+
+    private static IEnumerable<SeedPost> CreateSampleBatchPosts(string kind) =>
+        Enumerable.Range(1, 30).Select(index =>
+        {
+            var isNews = kind == "tin-tuc";
+            var title = isNews
+                ? $"Tin tức mẫu {index:D3}"
+                : $"Bài viết sức khỏe mẫu {index:D3}";
+            return new SeedPost(
+                $"du-lieu-mau-{kind}-{index:D3}",
+                title,
+                "Dữ liệu mẫu",
+                $"{title} chỉ dùng để kiểm thử các màn hình quản lý nội dung.",
+                $"{title}. Đây là nội dung giữ chỗ, chưa được biên tập và không được dùng làm thông tin y tế.",
+                index,
+                Published: false);
+        });
 
     // =========================================================
     // TIN TỨC (danh mục khớp với frontend: Tin tức, Sự kiện, Góc người bệnh, Công tác xã hội)

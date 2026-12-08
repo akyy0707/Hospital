@@ -9,6 +9,7 @@ const emptyResult = {
     description: "",
     conclusion: "",
     fileUrl: "",
+    file: null,
 };
 
 function DiagnosticQueue({ type, className = "" }) {
@@ -91,10 +92,17 @@ function DiagnosticQueue({ type, className = "" }) {
                     conclusion: resultForm.conclusion || null,
                     fileUrl: resultForm.fileUrl || null,
                 };
-            const save = type === "Lab"
-                ? medicalModuleService.enterLabOrderResult
-                : medicalModuleService.enterImagingOrderResult;
-            await save(item.serviceOrderItemId, payload);
+            if (type === "Lab" && resultForm.file) {
+                await medicalModuleService.uploadLabOrderResult(
+                    item.serviceOrderItemId,
+                    { ...payload, file: resultForm.file },
+                );
+            } else {
+                const save = type === "Lab"
+                    ? medicalModuleService.enterLabOrderResult
+                    : medicalModuleService.enterImagingOrderResult;
+                await save(item.serviceOrderItemId, payload);
+            }
             setActiveItemId(null);
             setResultForm(emptyResult);
             await loadQueue();
@@ -197,8 +205,41 @@ function DiagnosticQueue({ type, className = "" }) {
                                         <textarea className="form-control" rows="2" value={resultForm.conclusion} onChange={(event) => setResultForm({ ...resultForm, conclusion: event.target.value })} />
                                     </div>
                                     <div className="col-md-6">
-                                        <label className="form-label">Liên kết tệp (nếu có)</label>
-                                        <input className="form-control" type="url" value={resultForm.fileUrl} onChange={(event) => setResultForm({ ...resultForm, fileUrl: event.target.value })} />
+                                        {type === "Lab" ? (
+                                            <>
+                                                <label className="form-label">Ảnh xét nghiệm từ máy (JPG/PNG, tối đa 10 MB)</label>
+                                                <input
+                                                    className="form-control"
+                                                    type="file"
+                                                    accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                                    onChange={(event) => {
+                                                        const file = event.target.files?.[0] ?? null;
+                                                        if (file && file.size > 10 * 1024 * 1024) {
+                                                            setError("Ảnh xét nghiệm không được vượt quá 10 MB.");
+                                                            setResultForm({ ...resultForm, file: null });
+                                                            event.target.value = "";
+                                                            return;
+                                                        }
+                                                        if (file && !["image/jpeg", "image/png"].includes(file.type)) {
+                                                            setError("Chỉ chấp nhận ảnh JPG hoặc PNG.");
+                                                            setResultForm({ ...resultForm, file: null });
+                                                            event.target.value = "";
+                                                            return;
+                                                        }
+                                                        setError("");
+                                                        setResultForm({ ...resultForm, file });
+                                                    }}
+                                                />
+                                                {resultForm.file && (
+                                                    <div className="form-text">{resultForm.file.name}</div>
+                                                )}
+                                            </>
+                                        ) : (
+                                            <>
+                                                <label className="form-label">Liên kết tệp (nếu có)</label>
+                                                <input className="form-control" type="url" value={resultForm.fileUrl} onChange={(event) => setResultForm({ ...resultForm, fileUrl: event.target.value })} />
+                                            </>
+                                        )}
                                     </div>
                                     <div className="col-12 d-flex gap-2">
                                         <button className="btn btn-success btn-sm" type="submit" disabled={savingItemId === item.serviceOrderItemId}>
