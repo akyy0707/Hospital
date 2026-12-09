@@ -1,6 +1,7 @@
 using backend.Authorization;
 using System.Security.Claims;
 using backend.Services.ImagingResultService;
+using backend.Services.LabResultService;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,10 +14,14 @@ namespace backend.Controllers;
 public class ImagingResultsController : ControllerBase
 {
     private readonly ImagingResultService _service;
+    private readonly LabResultFileStorage _fileStorage;
 
-    public ImagingResultsController(ImagingResultService service)
+    public ImagingResultsController(
+        ImagingResultService service,
+        LabResultFileStorage fileStorage)
     {
         _service = service;
+        _fileStorage = fileStorage;
     }
 
     [HttpGet]
@@ -51,6 +56,34 @@ public class ImagingResultsController : ControllerBase
 
         var result = await _service.GetByIdAsync(id, userId.Value, GetCurrentRole());
         return result == null ? NotFound() : Ok(result);
+    }
+
+    [HttpGet("items/{itemId:int}/file")]
+    public async Task<IActionResult> GetServiceOrderFile(int itemId)
+    {
+        var userId = GetCurrentUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _service.GetByServiceOrderItemIdAsync(
+            itemId,
+            userId.Value,
+            GetCurrentRole());
+        if (result?.FileUrl != LabResultFileStorage.ImagingFileUrlForItem(itemId))
+        {
+            return NotFound();
+        }
+
+        var file = _fileStorage.OpenForItem(itemId);
+        if (file == null)
+        {
+            return NotFound();
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return File(file.Value.Stream, file.Value.ContentType);
     }
 
     [HttpPost]

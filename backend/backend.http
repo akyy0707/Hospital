@@ -1,6 +1,7 @@
 @backend_HostAddress = http://localhost:5139
 @doctorToken = replace-with-doctor-jwt
 @patientToken = replace-with-patient-jwt
+@technicianToken = replace-with-technician-jwt
 
 GET {{backend_HostAddress}}/weatherforecast/
 Accept: application/json
@@ -51,3 +52,28 @@ Content-Type: application/json
   "toDoctorId": 3,
   "reason": "Cần hội chẩn chuyên khoa phù hợp."
 }
+
+### Upload an imaging result captured by the technician (replace the sample image path)
+POST {{backend_HostAddress}}/api/service-orders/items/1/imaging-result/upload
+Authorization: Bearer {{technicianToken}}
+Content-Type: multipart/form-data; boundary=HealHubImageBoundary
+
+--HealHubImageBoundary
+Content-Disposition: form-data; name="description"
+
+Ảnh chụp X-quang ngực
+--HealHubImageBoundary
+Content-Disposition: form-data; name="conclusion"
+
+Chưa ghi nhận tổn thương.
+--HealHubImageBoundary
+Content-Disposition: form-data; name="file"; filename="imaging.png"
+Content-Type: image/png
+
+< ./App_Data/imaging.png
+--HealHubImageBoundary--
+
+### View an uploaded imaging result as its authorized owner
+GET {{backend_HostAddress}}/api/ImagingResults/items/1/file
+Authorization: Bearer {{doctorToken}}
+Accept: image/*

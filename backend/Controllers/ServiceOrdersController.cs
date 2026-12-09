@@ -304,6 +304,96 @@ public sealed class ServiceOrdersController : ControllerBase
         }
     }
 
+    [HttpPost("items/{itemId:int}/imaging-result/upload")]
+    [HasPermission(Permissions.ServiceOrdersResults)]
+    [RequestSizeLimit(LabResultFileStorage.MaxFileSize + 256 * 1024)]
+    public async Task<IActionResult> UploadImagingResult(
+        int itemId,
+        [FromForm] CreateImagingOrderResultUploadRequest request)
+    {
+        var (allowed, doctorId) = await ResolveDoctorScopeAsync();
+        if (!allowed)
+        {
+            return Forbid();
+        }
+
+        if (request.File == null)
+        {
+            return BadRequest(new { message = "Vui lòng chọn ảnh chẩn đoán hình ảnh." });
+        }
+
+        var fileCreated = false;
+        var resultSaved = false;
+        var updatesExistingResult = false;
+        try
+        {
+            updatesExistingResult = await _service.HasCompletedImagingResultAsync(
+                itemId,
+                doctorId);
+            if (updatesExistingResult)
+            {
+                await _labResultFileStorage.ReplaceForItemAsync(
+                    itemId,
+                    request.File,
+                    HttpContext.RequestAborted);
+            }
+            else
+            {
+                await _labResultFileStorage.SaveForItemAsync(
+                    itemId,
+                    request.File,
+                    HttpContext.RequestAborted);
+            }
+            fileCreated = true;
+
+            var result = updatesExistingResult
+                ? await _service.UpdateImagingResultFileAsync(
+                    itemId,
+                    doctorId,
+                    LabResultFileStorage.ImagingFileUrlForItem(itemId))
+                : await _service.CreateImagingResultAsync(
+                    itemId,
+                    doctorId,
+                    new CreateImagingOrderResultRequest
+                    {
+                        Description = request.Description,
+                        Conclusion = request.Conclusion,
+                        ResultDate = request.ResultDate,
+                        FileUrl = LabResultFileStorage.ImagingFileUrlForItem(itemId)
+                    });
+            if (result == null)
+            {
+                return NotFound();
+            }
+
+            resultSaved = true;
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new { message = "Kết quả của order đã được nhập." });
+        }
+        finally
+        {
+            if (fileCreated && !resultSaved && !updatesExistingResult)
+            {
+                _labResultFileStorage.DeleteForItem(itemId);
+            }
+        }
+    }
+
     // Bác sĩ chỉ thao tác trên chỉ định của mình; admin, điều dưỡng, kỹ thuật viên không bị giới hạn theo bác sĩ.
     private async Task<(bool Allowed, int? DoctorId)> ResolveDoctorScopeAsync()
     {

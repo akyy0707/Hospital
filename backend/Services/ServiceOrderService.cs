@@ -324,6 +324,43 @@ public sealed class ServiceOrderService
         return ToResponse(item);
     }
 
+    public async Task<bool> HasCompletedImagingResultAsync(int itemId, int? doctorId)
+    {
+        var item = await GetItemAsync(itemId);
+        if (item == null)
+        {
+            return false;
+        }
+
+        EnsureDoctorAccess(item, doctorId);
+        return item.Type == ImagingType &&
+            item.Status == "Completed" &&
+            item.ImagingResult != null;
+    }
+
+    public async Task<ServiceOrderItemResponse?> UpdateImagingResultFileAsync(
+        int itemId,
+        int? doctorId,
+        string fileUrl)
+    {
+        var item = await GetItemAsync(itemId);
+        if (item == null)
+        {
+            return null;
+        }
+
+        EnsureDoctorAccess(item, doctorId);
+        if (item.Type != ImagingType || item.Status != "Completed" || item.ImagingResult == null)
+        {
+            throw new InvalidOperationException("Chỉ có thể cập nhật ảnh cho kết quả chẩn đoán hình ảnh đã hoàn tất.");
+        }
+
+        ValidateMaxLength(fileUrl, 500, nameof(fileUrl));
+        item.ImagingResult.FileUrl = fileUrl;
+        await _context.SaveChangesAsync();
+        return ToResponse(item);
+    }
+
     private async Task<ServiceOrderItem?> GetItemAsync(int itemId)
     {
         return await _context.ServiceOrderItems
@@ -445,7 +482,11 @@ public sealed class ServiceOrderService
             patient.User.FullName,
             labResult?.LabResultId ?? imagingResult?.ImagingResultId,
             labResult?.Result ?? imagingResult?.Description,
-            labResult?.Conclusion ?? imagingResult?.Conclusion);
+            labResult?.Conclusion ?? imagingResult?.Conclusion,
+            labResult?.Unit,
+            labResult?.ReferenceRange,
+            labResult?.ResultDate ?? imagingResult?.ResultDate,
+            labResult?.FileUrl ?? imagingResult?.FileUrl);
     }
 
     private static ServiceOrderItemResponse ToResponse(
@@ -454,7 +495,11 @@ public sealed class ServiceOrderService
         string patientName,
         int? resultId = null,
         string? resultSummary = null,
-        string? conclusion = null)
+        string? conclusion = null,
+        string? unit = null,
+        string? referenceRange = null,
+        DateTime? resultDate = null,
+        string? fileUrl = null)
     {
         return new ServiceOrderItemResponse
         {
@@ -471,7 +516,11 @@ public sealed class ServiceOrderService
             CompletedAt = item.CompletedAt,
             ResultId = resultId,
             ResultSummary = resultSummary,
-            Conclusion = conclusion
+            Conclusion = conclusion,
+            Unit = unit,
+            ReferenceRange = referenceRange,
+            ResultDate = resultDate,
+            FileUrl = fileUrl
         };
     }
 }

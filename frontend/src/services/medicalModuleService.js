@@ -170,6 +170,19 @@ const medicalModuleService = {
     return request(`/service-orders/items/${itemId}/imaging-result`, jsonRequest("POST", data));
   },
 
+  uploadImagingOrderResult(itemId, data) {
+    const formData = new FormData();
+    for (const key of ["description", "conclusion"]) {
+      if (data[key]) formData.append(key, data[key]);
+    }
+    if (data.file) formData.append("file", data.file);
+    return request(`/service-orders/items/${itemId}/imaging-result/upload`, {
+      method: "POST",
+      body: formData,
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+
   getMedicineBatches(medicineId) {
     const params = medicineId ? `?medicineId=${encodeURIComponent(medicineId)}` : "";
     return request(`/pharmacist/inventory/batches${params}`);

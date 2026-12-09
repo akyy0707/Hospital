@@ -42,6 +42,17 @@ public class ImagingResultService
             .FirstOrDefaultAsync();
     }
 
+    public async Task<ImagingResultDto?> GetByServiceOrderItemIdAsync(
+        int serviceOrderItemId,
+        int userId,
+        string role)
+    {
+        return await ApplyAccessScope(_context.ImagingResults.AsNoTracking(), userId, role)
+            .Where(x => x.ServiceOrderItemId == serviceOrderItemId)
+            .Select(ToDto())
+            .FirstOrDefaultAsync();
+    }
+
     private static IQueryable<ImagingResult> ApplyAccessScope(
         IQueryable<ImagingResult> query,
         int userId,

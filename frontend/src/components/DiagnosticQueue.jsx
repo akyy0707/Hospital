@@ -74,6 +74,24 @@ function DiagnosticQueue({ type, className = "" }) {
         }
     };
 
+    const handleImageFileChange = (event) => {
+        const file = event.target.files?.[0] ?? null;
+        if (file && file.size > 10 * 1024 * 1024) {
+            setError("Ảnh kết quả không được vượt quá 10 MB.");
+            setResultForm((current) => ({ ...current, file: null }));
+            event.target.value = "";
+            return;
+        }
+        if (file && !["image/jpeg", "image/png"].includes(file.type)) {
+            setError("Chỉ chấp nhận ảnh JPG hoặc PNG.");
+            setResultForm((current) => ({ ...current, file: null }));
+            event.target.value = "";
+            return;
+        }
+        setError("");
+        setResultForm((current) => ({ ...current, file }));
+    };
+
     const saveResult = async (event, item) => {
         event.preventDefault();
         setSavingItemId(item.serviceOrderItemId);
@@ -94,6 +112,11 @@ function DiagnosticQueue({ type, className = "" }) {
                 };
             if (type === "Lab" && resultForm.file) {
                 await medicalModuleService.uploadLabOrderResult(
+                    item.serviceOrderItemId,
+                    { ...payload, file: resultForm.file },
+                );
+            } else if (type === "Imaging" && resultForm.file) {
+                await medicalModuleService.uploadImagingOrderResult(
                     item.serviceOrderItemId,
                     { ...payload, file: resultForm.file },
                 );
@@ -212,23 +235,7 @@ function DiagnosticQueue({ type, className = "" }) {
                                                     className="form-control"
                                                     type="file"
                                                     accept="image/jpeg,image/png,.jpg,.jpeg,.png"
-                                                    onChange={(event) => {
-                                                        const file = event.target.files?.[0] ?? null;
-                                                        if (file && file.size > 10 * 1024 * 1024) {
-                                                            setError("Ảnh xét nghiệm không được vượt quá 10 MB.");
-                                                            setResultForm({ ...resultForm, file: null });
-                                                            event.target.value = "";
-                                                            return;
-                                                        }
-                                                        if (file && !["image/jpeg", "image/png"].includes(file.type)) {
-                                                            setError("Chỉ chấp nhận ảnh JPG hoặc PNG.");
-                                                            setResultForm({ ...resultForm, file: null });
-                                                            event.target.value = "";
-                                                            return;
-                                                        }
-                                                        setError("");
-                                                        setResultForm({ ...resultForm, file });
-                                                    }}
+                                                    onChange={handleImageFileChange}
                                                 />
                                                 {resultForm.file && (
                                                     <div className="form-text">{resultForm.file.name}</div>
@@ -236,8 +243,23 @@ function DiagnosticQueue({ type, className = "" }) {
                                             </>
                                         ) : (
                                             <>
-                                                <label className="form-label">Liên kết tệp (nếu có)</label>
-                                                <input className="form-control" type="url" value={resultForm.fileUrl} onChange={(event) => setResultForm({ ...resultForm, fileUrl: event.target.value })} />
+                                                <label className="form-label">Ảnh chụp (JPG/PNG, tối đa 10 MB)</label>
+                                                <input
+                                                    className="form-control"
+                                                    type="file"
+                                                    accept="image/jpeg,image/png,.jpg,.jpeg,.png"
+                                                    onChange={handleImageFileChange}
+                                                />
+                                                {resultForm.file && (
+                                                    <div className="form-text">{resultForm.file.name}</div>
+                                                )}
+                                                <label className="form-label mt-2">Hoặc liên kết tệp (nếu có)</label>
+                                                <input
+                                                    className="form-control"
+                                                    type="url"
+                                                    value={resultForm.fileUrl}
+                                                    onChange={(event) => setResultForm({ ...resultForm, fileUrl: event.target.value })}
+                                                />
                                             </>
                                         )}
                                     </div>

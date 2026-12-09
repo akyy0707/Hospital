@@ -57,6 +57,17 @@ public sealed class CreateImagingOrderResultRequest
     public string? FileUrl { get; set; }
 }
 
+public sealed class CreateImagingOrderResultUploadRequest
+{
+    public string? Description { get; set; }
+
+    public string? Conclusion { get; set; }
+
+    public DateTime? ResultDate { get; set; }
+
+    public IFormFile? File { get; set; }
+}
+
 public sealed class ServiceOrderItemResponse
 {
     public int ServiceOrderItemId { get; set; }
@@ -86,4 +97,12 @@ public sealed class ServiceOrderItemResponse
     public string? ResultSummary { get; set; }
 
     public string? Conclusion { get; set; }
+
+    public string? Unit { get; set; }
+
+    public string? ReferenceRange { get; set; }
+
+    public DateTime? ResultDate { get; set; }
+
+    public string? FileUrl { get; set; }
 }

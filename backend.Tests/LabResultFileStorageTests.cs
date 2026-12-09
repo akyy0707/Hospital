@@ -91,6 +91,37 @@ public sealed class LabResultFileStorageTests
         }
     }
 
+    [Fact]
+    public async Task ReplaceForItemAsync_ReplacesThePreviousImageAndKeepsTheNewestExtension()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var storage = new LabResultFileStorage(new TestWebHostEnvironment(root));
+            await storage.SaveForItemAsync(
+                12,
+                CreateFile("old.jpg", "image/jpeg", [0xFF, 0xD8, 0xFF, 0x00]),
+                CancellationToken.None);
+
+            await storage.ReplaceForItemAsync(
+                12,
+                CreateFile("new.png", "image/png", [137, 80, 78, 71, 13, 10, 26, 10]),
+                CancellationToken.None);
+
+            var saved = storage.OpenForItem(12);
+            Assert.NotNull(saved);
+            Assert.Equal("image/png", saved.Value.ContentType);
+            await saved.Value.Stream.DisposeAsync();
+            Assert.False(File.Exists(Path.Combine(root, "App_Data", "lab-results", "item-12.jpg")));
+            Assert.True(File.Exists(Path.Combine(root, "App_Data", "lab-results", "item-12.png")));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static FormFile CreateFile(string fileName, string contentType, byte[] contents) =>
         new(new MemoryStream(contents), 0, contents.Length, "File", fileName)
         {

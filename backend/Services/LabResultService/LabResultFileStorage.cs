@@ -17,6 +17,9 @@ public sealed class LabResultFileStorage
     public static string FileUrlForItem(int itemId) =>
         $"/api/LabResults/items/{itemId}/file";
 
+    public static string ImagingFileUrlForItem(int itemId) =>
+        $"/api/ImagingResults/items/{itemId}/file";
+
     public async Task SaveForItemAsync(int itemId, IFormFile file, CancellationToken cancellationToken)
     {
         if (itemId <= 0)
@@ -62,21 +65,74 @@ public sealed class LabResultFileStorage
         }
     }
 
-    public (FileStream Stream, string ContentType, string FileName)? OpenForItem(int itemId)
+    public async Task ReplaceForItemAsync(
+        int itemId,
+        IFormFile file,
+        CancellationToken cancellationToken)
     {
-        foreach (var extension in new[] { ".jpg", ".jpeg", ".png" })
+        if (itemId <= 0)
         {
-            var path = GetPath(itemId, extension);
-            if (!System.IO.File.Exists(path))
-            {
-                continue;
-            }
-
-            var contentType = extension == ".png" ? "image/png" : "image/jpeg";
-            return (System.IO.File.OpenRead(path), contentType, $"lab-result-{itemId}{extension}");
+            throw new ArgumentOutOfRangeException(nameof(itemId));
         }
 
-        return null;
+        var extension = await ValidateImageAsync(file, cancellationToken);
+        Directory.CreateDirectory(_directory);
+        var temporaryPath = Path.Combine(_directory, $"item-{itemId}-{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            await using (var output = new FileStream(
+                temporaryPath,
+                FileMode.CreateNew,
+                FileAccess.Write,
+                FileShare.None,
+                81920,
+                FileOptions.Asynchronous))
+            {
+                await file.CopyToAsync(output, cancellationToken);
+            }
+
+            var destinationPath = GetPath(itemId, extension);
+            File.Move(temporaryPath, destinationPath, overwrite: true);
+            foreach (var oldExtension in new[] { ".jpg", ".jpeg", ".png" })
+            {
+                if (oldExtension != extension)
+                {
+                    var oldPath = GetPath(itemId, oldExtension);
+                    if (System.IO.File.Exists(oldPath))
+                    {
+                        System.IO.File.Delete(oldPath);
+                    }
+                }
+            }
+        }
+        finally
+        {
+            if (System.IO.File.Exists(temporaryPath))
+            {
+                System.IO.File.Delete(temporaryPath);
+            }
+        }
+    }
+
+    public (FileStream Stream, string ContentType, string FileName)? OpenForItem(int itemId)
+    {
+        var images = new[] { ".jpg", ".jpeg", ".png" }
+            .Select(extension => (Extension: extension, Path: GetPath(itemId, extension)))
+            .Where(x => System.IO.File.Exists(x.Path))
+            .OrderByDescending(x => System.IO.File.GetLastWriteTimeUtc(x.Path))
+            .ToList();
+        if (images.Count == 0)
+        {
+            return null;
+        }
+
+        var image = images[0];
+        var contentType = image.Extension == ".png" ? "image/png" : "image/jpeg";
+        return (
+            System.IO.File.OpenRead(image.Path),
+            contentType,
+            $"clinical-result-{itemId}{image.Extension}");
     }
 
     public void DeleteForItem(int itemId)
